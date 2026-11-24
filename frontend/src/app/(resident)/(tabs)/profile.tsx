@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { useModerationQueue } from '@/api/hooks';
+import { useModerationQueue, useMyRequests } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthProvider';
 import {
   ASSURANCE,
@@ -11,6 +11,7 @@ import {
   Button,
   Caption,
   Card,
+  Collapsible,
   HeroScreen,
   Icon,
   type IconName,
@@ -129,15 +130,24 @@ function CompactThemePicker() {
 
 export default function Profile() {
   const { theme } = useTheme();
-  const { signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const queue = useModerationQueue();
   const waiting = queue.data?.length ?? 0;
+  const requests = useMyRequests();
+  const allRequests = requests.data ?? [];
 
-  // Mock user stats — wired to real API in Part B
-  const mockStats: { icon: IconName; value: number; label: string }[] = [
-    { icon: 'handshake', value: 3, label: 'Loans made' },
-    { icon: 'inventory_2', value: 2, label: 'Items shared' },
-    { icon: 'task_alt', value: 5, label: 'Completed' },
+  // Live database stats
+  const loansMade = allRequests.filter((r) => r.your_role === 'LENDER').length;
+  const loansBorrowed = allRequests.filter((r) => r.your_role === 'BORROWER').length;
+  const completed = allRequests.filter((r) => r.state === 'COMPLETED').length;
+
+  const displayName = user?.name || user?.email || null;
+  const displayInitial = displayName ? displayName.charAt(0).toUpperCase() : '?';
+
+  const stats: { icon: IconName; value: number; label: string }[] = [
+    { icon: 'handshake', value: loansMade, label: 'Loans made' },
+    { icon: 'sync_alt', value: loansBorrowed, label: 'Borrowed' },
+    { icon: 'task_alt', value: completed, label: 'Completed' },
   ];
 
   return (
@@ -146,9 +156,26 @@ export default function Profile() {
       height={190}
       hero={
         <View style={{ flex: 1, justifyContent: 'space-between' }}>
-          {/* Theme picker in top-right of hero */}
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+          {/* Theme picker & Settings button in top-right of hero */}
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
             <CompactThemePicker />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              onPress={() => router.push('/profile/settings' as any)}
+              style={({ pressed }) => ({
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: theme.colors.surface,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+                opacity: pressed ? 0.7 : 1,
+              })}>
+              <Icon name="settings" size={20} color={theme.colors.textSecondary} />
+            </Pressable>
           </View>
           <View style={{ gap: 4 }}>
             <SectionLabel color={theme.hero.textSoft}>Profile</SectionLabel>
@@ -159,7 +186,7 @@ export default function Profile() {
         </View>
       }>
 
-      {/* User identity + stats card */}
+      {/* User identity + live database stats */}
       <Card style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <View
@@ -172,20 +199,26 @@ export default function Profile() {
               justifyContent: 'center',
             }}>
             <Text style={{ fontFamily: theme.fonts.black, fontSize: 24, color: theme.colors.primary }}>
-              A
+              {displayInitial}
             </Text>
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontFamily: theme.fonts.bold, fontSize: 18, color: theme.colors.text }}>
-              Areeba K.
-            </Text>
-            <Caption>Member of Gulberg Mohalla</Caption>
+            {displayName ? (
+              <Text style={{ fontFamily: theme.fonts.bold, fontSize: 18, color: theme.colors.text }}>
+                {displayName}
+              </Text>
+            ) : (
+              <Text style={{ fontFamily: theme.fonts.medium, fontSize: 15, color: theme.colors.textMuted }}>
+                Name not present in database
+              </Text>
+            )}
+            <Caption>Community not present in database</Caption>
           </View>
         </View>
 
-        {/* Stats row */}
+        {/* Live database stats row */}
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {mockStats.map(({ icon, value, label }) => (
+          {stats.map(({ icon, value, label }) => (
             <View
               key={label}
               style={{
@@ -202,6 +235,9 @@ export default function Profile() {
             </View>
           ))}
         </View>
+        <Caption style={{ textAlign: 'center', fontSize: 11 }}>
+          Live statistics from your database transactions ({allRequests.length} total)
+        </Caption>
 
         {/* My Evidence link */}
         <Pressable
@@ -222,6 +258,92 @@ export default function Profile() {
         </Pressable>
       </Card>
 
+      {/* Settings & FAQs Quick Link (inspired by reference design) */}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/profile/settings' as any)}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: 16,
+          borderRadius: theme.radius.md,
+          backgroundColor: theme.colors.surface,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+          boxShadow: theme.shadow.card,
+          opacity: pressed ? 0.85 : 1,
+        })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              backgroundColor: theme.colors.primarySoft,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <Icon name="settings" size={20} color={theme.colors.primary} />
+          </View>
+          <View style={{ gap: 2 }}>
+            <Text style={{ fontFamily: theme.fonts.bold, fontSize: 15, color: theme.colors.text }}>
+              Settings & FAQs
+            </Text>
+            <Caption>Profile, change password, how it works & promises</Caption>
+          </View>
+        </View>
+        <Icon name="chevron_right" size={20} color={theme.colors.textMuted} />
+      </Pressable>
+
+      {/* Community Directory & Verification links (W9 & W10) */}
+      <Card style={{ gap: 10 }}>
+        <SectionLabel>My Community</SectionLabel>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/community/join')}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            padding: 12,
+            borderRadius: theme.radius.sm,
+            backgroundColor: theme.colors.surface2,
+            opacity: pressed ? 0.75 : 1,
+          })}>
+          <Icon name="location_city" size={20} color={theme.colors.primary} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ fontFamily: theme.fonts.bold, fontSize: 14, color: theme.colors.text }}>
+              Community directory
+            </Text>
+            <Caption>Switch or join a new mohalla</Caption>
+          </View>
+          <Icon name="chevron_right" size={18} color={theme.colors.textSecondary} />
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/community/verify')}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            padding: 12,
+            borderRadius: theme.radius.sm,
+            backgroundColor: theme.colors.surface2,
+            opacity: pressed ? 0.75 : 1,
+          })}>
+          <Icon name="my_location" size={20} color={theme.colors.accent} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ fontFamily: theme.fonts.bold, fontSize: 14, color: theme.colors.text }}>
+              Verify neighbourhood locality
+            </Text>
+            <Caption>One-time boundary check or invite code</Caption>
+          </View>
+          <Icon name="chevron_right" size={18} color={theme.colors.textSecondary} />
+        </Pressable>
+      </Card>
+
       {waiting > 0 ? (
         <Card>
           <SectionLabel>Moderation</SectionLabel>
@@ -232,45 +354,52 @@ export default function Profile() {
         </Card>
       ) : null}
 
-      <Card>
-        <SectionLabel>How Digital Mohalla works</SectionLabel>
-        <Body muted style={{ fontSize: 13 }}>
-          Lenders see a summary of verified loans — not a score about you. It is one of four states:
-        </Body>
-        {Object.entries(ASSURANCE).map(([state, a]) => {
-          const tone = assuranceTone(theme, state);
-          return (
-            <View key={state} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-              <View
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 10,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: tone.bg,
-                  borderWidth: 1,
-                  borderColor: tone.border,
-                }}>
-                <Icon name={a.icon} size={18} color={tone.fg} />
-              </View>
-              <View style={{ flex: 1, gap: 1 }}>
-                <Text style={{ fontFamily: theme.fonts.bold, fontSize: 14, color: tone.fg }}>{a.label}</Text>
-                <Caption style={{ color: theme.colors.textSecondary }}>{STATE_TEXT[state]}</Caption>
-              </View>
-            </View>
-          );
-        })}
-      </Card>
-
-      <Card>
-        <SectionLabel>Our promises</SectionLabel>
-        {PROMISES.map(([icon, text]) => (
-          <View key={icon} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <Icon name={icon} size={20} color={theme.colors.accent} />
-            <Body style={{ flex: 1, fontSize: 13 }}>{text}</Body>
+      {/* FAQs: How Digital Mohalla works & Our promises */}
+      <Card style={{ gap: 10 }}>
+        <Collapsible label="How Digital Mohalla works">
+          <Body muted style={{ fontSize: 13, marginBottom: 8, marginTop: 4 }}>
+            Lenders see a summary of verified loans — not a score about you. It is one of four states:
+          </Body>
+          <View style={{ gap: 8 }}>
+            {Object.entries(ASSURANCE).map(([state, a]) => {
+              const tone = assuranceTone(theme, state);
+              return (
+                <View key={state} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+                  <View
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: 8,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: tone.bg,
+                      borderWidth: 1,
+                      borderColor: tone.border,
+                    }}>
+                    <Icon name={a.icon} size={16} color={tone.fg} />
+                  </View>
+                  <View style={{ flex: 1, gap: 1 }}>
+                    <Text style={{ fontFamily: theme.fonts.bold, fontSize: 13, color: tone.fg }}>{a.label}</Text>
+                    <Caption style={{ color: theme.colors.textSecondary }}>{STATE_TEXT[state]}</Caption>
+                  </View>
+                </View>
+              );
+            })}
           </View>
-        ))}
+        </Collapsible>
+
+        <View style={{ height: 1, backgroundColor: theme.colors.hairline }} />
+
+        <Collapsible label="Our privacy and security promises">
+          <View style={{ gap: 8, marginTop: 4 }}>
+            {PROMISES.map(([icon, text]) => (
+              <View key={icon} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                <Icon name={icon} size={18} color={theme.colors.accent} />
+                <Body style={{ flex: 1, fontSize: 13 }}>{text}</Body>
+              </View>
+            ))}
+          </View>
+        </Collapsible>
       </Card>
 
       <Button label="Sign out" variant="outline" icon="logout" onPress={signOut} />
