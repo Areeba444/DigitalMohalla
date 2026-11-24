@@ -60,3 +60,19 @@ def test_baselines() -> None:
     # Beta(1 + 1, 1 + 0.5) has mean 2 / 3.5
     assert b3_beta_mean(hist, T, 180.0) == pytest.approx(2 / 3.5)
     assert b3_beta_mean([], T, 180.0) == 0.5
+
+
+def test_grouped_bootstrap_resamples_whole_borrowers() -> None:
+    """Review R03: a borrower's loans are resampled together. With one borrower owning every
+    loan, each resample is the whole set, so the interval collapses to the point value."""
+    from app.evaluation.metrics import grouped_bootstrap_ci
+
+    p, y = [0.9, 0.2, 0.5], [1, 0, 1]
+
+    def stat(i: list[int]) -> float:
+        return brier([p[k] for k in i], [y[k] for k in i])
+
+    low, high = grouped_bootstrap_ci(stat, [[0, 1, 2]], resamples=50)
+    assert low == high == pytest.approx(0.1)  # (0.01 + 0.04 + 0.25) / 3
+    # one loan per borrower: the same draws as the loan-level bootstrap
+    assert grouped_bootstrap_ci(stat, [[0], [1], [2]], resamples=50) == bootstrap_ci(stat, 3, 50)
