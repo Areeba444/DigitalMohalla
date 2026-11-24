@@ -1,126 +1,93 @@
-/**
- * W8 — Registration, Terms & Privacy (FR-A-01, NFR-PR-01, UC-A1)
- *
- * HCI notes:
- * - Single primary CTA "Create Account"; secondary link only.
- * - Privacy banner uses neutral INFO tone, never warning/red (zero GPS stored is a feature, not a risk).
- * - Inline field-level validation — errors appear below each field, not as a modal.
- */
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
+import { MailCheck } from 'lucide-react-native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
 
-import {
-  BackButton,
-  Banner,
-  Body,
-  Button,
-  Caption,
-  Check,
-  ErrorText,
-  Field,
-  Screen,
-  SectionLabel,
-} from '@/components/ui';
-import { useTheme } from '@/theme/ThemeProvider';
+import { useRegister } from '@/api/hooks';
+import { useAuth } from '@/auth/AuthProvider';
+import { space } from '@/theme/tokens';
+import { Button, Card, Stack, T, ToneIcon } from '@/ui/core';
+import { CheckRow, Field, FormError } from '@/ui/form';
+import { Screen } from '@/ui/layout';
+import { Logo } from '@/ui/Logo';
 
+/** W8, FR-A-01: register with terms. The server answers 202 with one generic message whether or not
+ *  the e-mail exists, so the screen never reveals existing accounts. */
 export default function Register() {
-  const { theme } = useTheme();
-
+  const reg = useRegister();
+  const { signIn } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [agreedStandards, setAgreedStandards] = useState(false);
-  const [agreedIdentity, setAgreedIdentity] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [terms, setTerms] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [sent, setSent] = useState<string | null>(null);
+  const [signInError, setSignInError] = useState<string | null>(null);
 
-  const valid =
-    name.trim().length >= 2 &&
-    email.includes('@') &&
-    password.length >= 8 &&
-    password === confirm &&
-    agreedStandards &&
-    agreedIdentity;
+  const submit = () => {
+    const e: Record<string, string> = {};
+    if (name.trim().length < 2) e.name = 'Enter the name neighbours will see.';
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) e.email = 'Enter a valid e-mail address.';
+    if (password.length < 8) e.password = 'Use at least 8 characters.';
+    if (!terms) e.terms = 'You need to accept the terms to continue.';
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    reg.mutate(
+      { display_name: name.trim(), email: email.trim().toLowerCase(), password, accepted_terms: true },
+      { onSuccess: (r) => setSent(r.message) },
+    );
+  };
 
-  async function handleSubmit() {
-    setError(null);
-    setSubmitting(true);
-    // Stub: simulate registration success and continue to community onboarding
-    await new Promise((r) => setTimeout(r, 600));
-    setSubmitting(false);
-    router.replace('/community/join');
-  }
+  if (sent)
+    return (
+      <Screen backFallback="/welcome" title="Check your next step">
+        <Card style={{ alignItems: 'center', gap: space.md, paddingVertical: space.x3 }}>
+          <ToneIcon icon={MailCheck} tone="green" size={64} />
+          <T v="body" center>
+            {sent}
+          </T>
+        </Card>
+        <Stack gap={space.sm} style={{ marginTop: space.xl }}>
+          <FormError>{signInError}</FormError>
+          <Button
+            label="Log in now"
+            block
+            onPress={() => signIn(email.trim(), password, name.trim()).catch((err) => setSignInError(err.message))}
+          />
+          <Button label="Back to the start" kind="ghost" block onPress={() => router.replace('/welcome')} />
+        </Stack>
+      </Screen>
+    );
 
   return (
-    <Screen title="Join your Mohalla" subtitle="Create your account">
-      <BackButton />
-
-      {/* Privacy assurance — neutral info, never a warning */}
-      <Banner tone={theme.colors.info} title="Your privacy is protected" icon="shield">
-        <Body muted style={{ fontSize: 13 }}>
-          Your exact location and GPS are never stored or shared.
-        </Body>
-      </Banner>
-
-      <View style={{ gap: 12 }}>
-        <SectionLabel>Your details</SectionLabel>
-        <Field label="Full name" value={name} onChangeText={setName} placeholder="e.g. Areeba Khan" />
-        <Field label="Email address" value={email} onChangeText={setEmail} placeholder="you@example.com" />
-        <Field
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          placeholder="At least 8 characters"
-          secureTextEntry
-        />
-        <Field
-          label="Confirm password"
-          value={confirm}
-          onChangeText={setConfirm}
-          placeholder="Repeat your password"
-          secureTextEntry
-        />
-        {confirm.length > 0 && password !== confirm && (
-          <Caption style={{ color: theme.colors.danger.fg }}>Passwords do not match.</Caption>
-        )}
-      </View>
-
-      <View style={{ gap: 10 }}>
-        <SectionLabel>Community agreement</SectionLabel>
-        <Check
-          label="I agree to the Digital Mohalla Community Standards and care-of-borrowed-goods policy."
-          checked={agreedStandards}
-          onToggle={() => setAgreedStandards((v) => !v)}
-        />
-        <Check
-          label="I understand that identity verification is used only to protect community members, not shared publicly."
-          checked={agreedIdentity}
-          onToggle={() => setAgreedIdentity((v) => !v)}
-        />
-      </View>
-
-      <ErrorText message={error} />
-
-      <Button
-        label="Create account"
-        icon="person_add"
-        onPress={handleSubmit}
-        disabled={!valid || submitting}
-        loading={submitting}
-      />
-
-      <View style={{ alignItems: 'center' }}>
-        <Text style={{ fontFamily: theme.fonts.regular, fontSize: 14, color: theme.colors.textSecondary }}>
+    <Screen backFallback="/welcome" eyebrow={<Logo size={36} />} title="Join Digital Mohalla" sub="Create your account, then join your mohalla with a quick location check or an invitation.">
+      <Stack gap={space.lg}>
+        <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" error={errors.name} max={60} help="Shown to neighbours you lend to or borrow from." />
+        <Field label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" error={errors.email} />
+        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" error={errors.password} help="At least 8 characters." />
+        <Card tone="muted" pad={space.md}>
+          <CheckRow
+            label="I accept the terms and privacy notice"
+            sub="Only your approximate area is kept. No exact address, no CNIC. Every assessment is decision support, not a guarantee."
+            checked={terms}
+            onChange={setTerms}
+          />
+          {errors.terms ? (
+            <T v="xs" color="coral">
+              {errors.terms}
+            </T>
+          ) : null}
+        </Card>
+        <FormError>{reg.error?.message}</FormError>
+        <Button label="Create account" block loading={reg.isPending} onPress={submit} />
+        <T v="small" color="text2" center>
           Already a member?{' '}
-          <Text
-            style={{ fontFamily: theme.fonts.semibold, color: theme.colors.primary }}
-            onPress={() => {/* router.replace('/login') */}}>
-            Sign in
-          </Text>
-        </Text>
-      </View>
+          <Link href="/login" replace>
+            <T v="smallStrong" color="primary">
+              Log in
+            </T>
+          </Link>
+        </T>
+      </Stack>
     </Screen>
   );
 }
