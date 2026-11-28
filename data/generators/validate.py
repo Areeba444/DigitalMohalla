@@ -49,7 +49,32 @@ TABLES = [
     "moderator_decision",
     "booking",
     "locality_verification",
+    # schema v2.4 (iteration 2)
+    "invitation",
+    "membership_decision",
+    "case_statement",
+    "user_block",
+    "notification",
 ]
+OPTIONAL_TABLES = {
+    "invitation",
+    "membership_decision",
+    "case_statement",
+    "user_block",
+    "notification",
+}
+UNDECIDED = {"PENDING", "AWAITING_INFORMATION"}
+LOCATION_KEYS = {
+    "lat",
+    "lng",
+    "lon",
+    "latitude",
+    "longitude",
+    "coordinates",
+    "address",
+    "location",
+    "accuracy",
+}
 TERMINAL = {"COMPLETED", "DECLINED", "CANCELLED", "EXPIRED", "NO_SHOW"}
 BORROWER_KEYS = {"punctuality", "care_for_item", "communication", "follow_terms"}
 LENDER_KEYS = {"fair_terms", "condition_accuracy", "responsiveness", "dispute_fairness"}
@@ -78,7 +103,12 @@ def T(s: str) -> datetime:
 
 
 def load(folder: Path) -> dict[str, list[dict[str, str]]]:
-    d = {t: read_csv(folder / f"{t}.csv") for t in TABLES}
+    d = {
+        t: read_csv(folder / f"{t}.csv")
+        if (folder / f"{t}.csv").exists() or t not in OPTIONAL_TABLES
+        else []
+        for t in TABLES
+    }
     for name in (
         "user_truth",
         "item_value_pkr",
@@ -135,11 +165,15 @@ def validate(folder: Path) -> tuple[Report, dict[str, Any]]:
     live = Counter()
     for m in d["membership"]:
         r.check(m["user_id"] in users and m["community_id"] in comms, "membership: bad foreign key")
-        live[(m["user_id"], m["community_id"])] += 1
-        r.check(
-            bool(m["decided_at"]) and T(m["decided_at"]) > T(m["requested_at"]),
-            "membership decided_at missing/early",
-        )
+        if m["status"] not in ("REJECTED", "WITHDRAWN", "REVOKED"):
+            live[(m["user_id"], m["community_id"])] += 1
+        if m["status"] in UNDECIDED:  # membership_decided_ck
+            r.check(m["decided_at"] == "", "an undecided membership has no decided_at")
+        else:
+            r.check(
+                bool(m["decided_at"]) and T(m["decided_at"]) > T(m["requested_at"]),
+                "membership decided_at missing/early",
+            )
         r.check(
             T(m["requested_at"]) >= T(users[m["user_id"]]["created_at"]),
             "membership requested before account existed",
@@ -148,12 +182,17 @@ def validate(folder: Path) -> tuple[Report, dict[str, Any]]:
     r.check(
         all(v == 1 for v in live.values()), "more than one live membership for a user and community"
     )
-    mods = {m["community_id"]: m["user_id"] for m in d["membership"] if m["role"] == "MODERATOR"}
+    mods = {
+        m["community_id"]: m["user_id"]
+        for m in d["membership"]
+        if m["role"] == "MODERATOR" and m["status"] == "APPROVED"
+    }
     r.check(set(mods) == set(comms), "each community needs exactly one moderator")
 
     def in_community(user: str, comm: str, at: datetime) -> bool:
         return any(
-            m["community_id"] == comm and T(m["decided_at"]) <= at for m in mem_by_user[user]
+            m["community_id"] == comm and m["status"] == "APPROVED" and T(m["decided_at"]) <= at
+            for m in mem_by_user[user]
         )
 
     # ---- items
@@ -344,8 +383,8 @@ def validate(folder: Path) -> tuple[Report, dict[str, Any]]:
         if o["flagged_by_decision_id"]:
             dec = decisions.get(o["flagged_by_decision_id"])
             r.check(
-                dec is not None and dec["kind"] == "REVERSAL",
-                "flagged outcome must point at a REVERSAL decision",
+                dec is not None and dec["kind"] in ("REVERSAL", "APPEAL_OVERTURNED"),
+                "flagged outcome must point at a REVERSAL or APPEAL_OVERTURNED decision",
             )
     for eid in close_events:
         got = per_source.get(eid, set())
@@ -450,19 +489,47 @@ def validate(folder: Path) -> tuple[Report, dict[str, Any]]:
             "case closed_at inconsistent with status",
         )
         it = items[txns[c["transaction_id"]]["item_id"]]
+        appealed = (
+            any(
+                x["case_id"] == c["id"] and x["kind"].startswith("APPEAL")
+                for x in d["moderator_decision"]
+            )
+            or c["status"] == "APPEALED"
+        )
+        # an appeal goes to a moderator other than the first decider, or an admin when there is none (C08)
+        second = users.get(c["assigned_to"])
         r.check(
-            c["assigned_to"] == mods[it["community_id"]],
-            "case not assigned to the community moderator",
+            c["assigned_to"] == mods[it["community_id"]]
+            or (appealed and second is not None and second["platform_role"] == "ADMIN"),
+            "case not assigned to the community moderator (or, after an appeal, an admin)",
         )
         if c["status"] in ("OPEN", "AWAITING_INFORMATION"):
             live_cases[c["transaction_id"]] += 1
     r.check(all(v == 1 for v in live_cases.values()), "more than one live case for a transaction")
     for x in d["moderator_decision"]:
         c = cases.get(x["case_id"])
+        first_instance = x["kind"] in (
+            "CLEARED",
+            "SAFEGUARDS_IMPOSED",
+            "RESTRICTED",
+            "DISPUTE_RESOLVED",
+            "REVERSAL",
+        )
+        it_c = items[txns[c["transaction_id"]]["item_id"]]["community_id"] if c else None
         r.check(
-            c is not None and x["decided_by"] == c["assigned_to"],
+            c is not None
+            and (
+                x["decided_by"] == c["assigned_to"]
+                or (first_instance and x["decided_by"] == mods.get(it_c))
+            ),
             "decision by someone other than the assigned moderator",
         )
+        if c is not None and x["kind"].startswith("APPEAL"):
+            r.check(
+                users[x["decided_by"]]["platform_role"] == "ADMIN"
+                or x["decided_by"] != mods.get(it_c),
+                "an appeal is decided by someone other than the first decider",
+            )
         r.check(x["safeguards"] == "[]", "safeguards only allowed for SAFEGUARDS_IMPOSED")
         r.check(
             (x["kind"] in ("REVERSAL", "APPEAL_OVERTURNED")) == (x["reverses_decision_id"] != ""),
@@ -483,6 +550,7 @@ def validate(folder: Path) -> tuple[Report, dict[str, Any]]:
         )
 
     check_trigger_rules(r, d)
+    check_iteration2(r, d)
 
     # ---- scenario manifest
     for m in d["labels/scenario_manifest"]:
@@ -761,6 +829,88 @@ DECISION_FOR_EVENT = {
 }
 
 
+def check_iteration2(r: Report, d: dict[str, list[dict[str, str]]]) -> None:
+    """Schema v2.4 tables: foreign keys and the constraints PostgreSQL would enforce."""
+    users = {u["id"]: u for u in d["app_user"]}
+    comms = {c["id"]: c for c in d["community"]}
+    mems = {m["id"]: m for m in d["membership"]}
+    cases = {c["id"]: c for c in d["escalation_case"]}
+    txns = {t["id"]: t for t in d["borrowing_transaction"]}
+    for u in users.values():
+        r.check(
+            u["status"] == "PENDING_VERIFICATION" or u["terms_accepted_at"] != "",
+            "an active account has accepted the terms (app_user_terms_ck)",
+        )
+    for c in comms.values():
+        r.check(c["join_policy"] in ("MODERATED", "OPEN"), "community join_policy")
+    for i in d["item"]:
+        if i["status"] == "PUBLISHED":
+            r.check(
+                i["description"] != "" and i["condition"] != "",
+                "a published item has a description and a condition (item_published_complete_ck)",
+            )
+    invs = {x["id"]: x for x in d["invitation"]}
+    for x in invs.values():
+        r.check(
+            x["community_id"] in comms and x["inviter_id"] in users, "invitation: bad foreign key"
+        )
+        r.check(T(x["expires_at"]) > T(x["created_at"]), "invitation_expiry_ck")
+        r.check(
+            x["code_hash"].startswith("\\x") and len(x["code_hash"]) == 66,
+            "invitation code_hash is 32 bytes",
+        )
+    used = [lv["invitation_id"] for lv in d["locality_verification"] if lv["invitation_id"]]
+    r.check(len(used) == len(set(used)), "an invitation is used once")
+    r.check(all(u in invs for u in used), "locality_verification: unknown invitation")
+    for x in d["membership_decision"]:
+        m = mems.get(x["membership_id"])
+        r.check(m is not None and x["decided_by"] in users, "membership_decision: bad foreign key")
+        if m is None:
+            continue
+        r.check(bool(x["reason"].strip()), "membership decision needs a reason")
+        want = {"APPROVED": "APPROVED", "REJECTED": "REJECTED", "INFO_REQUESTED": None}[x["kind"]]
+        r.check(
+            want is None or m["status"] == want,
+            "membership status follows its decision",
+        )
+        r.check(
+            x["kind"] != "INFO_REQUESTED"
+            or m["status"] in ("AWAITING_INFORMATION", "APPROVED", "REJECTED"),
+            "an information request leaves the membership AWAITING_INFORMATION until answered",
+        )
+    for x in d["case_statement"]:
+        c = cases.get(x["case_id"])
+        r.check(c is not None and x["author_id"] in users, "case_statement: bad foreign key")
+        if c is None:
+            continue
+        t = txns[c["transaction_id"]]
+        party = {"BORROWER": t["borrower_id"], "LENDER": t["lender_id"]}.get(x["author_role"])
+        r.check(party == x["author_id"], "a case statement is written by that party")
+        r.check(bool(x["statement"].strip()), "a case statement is not empty")
+        r.check(T(x["created_at"]) >= T(c["opened_at"]), "statement before the case opened")
+    for x in d["user_block"]:
+        r.check(
+            x["blocker_id"] in users and x["blocked_id"] in users, "user_block: bad foreign key"
+        )
+        r.check(x["blocker_id"] != x["blocked_id"], "user_block_self_ck")
+    seen = set()
+    for x in d["notification"]:
+        r.check(x["user_id"] in users, "notification: bad foreign key")
+        r.check(
+            re.fullmatch(r"[a-z][a-z0-9_]*", x["type"]) is not None,
+            "notification type is snake_case",
+        )
+        pl = json.loads(x["payload"])
+        r.check(
+            isinstance(pl, dict) and not (LOCATION_KEYS & set(pl)),
+            "notification payload has no location",
+        )
+        r.check(1 <= len(x["dedupe_key"]) <= 200, "notification dedupe_key length")
+        r.check((x["user_id"], x["dedupe_key"]) not in seen, "notification_once_uq")
+        seen.add((x["user_id"], x["dedupe_key"]))
+        r.check(x["read_at"] == "" or T(x["read_at"]) >= T(x["created_at"]), "notification_read_ck")
+
+
 def check_trigger_rules(r: Report, d: dict[str, list[dict[str, str]]]) -> None:
     """Re-implements, from the CSV files, the rules that the schema's triggers (event_validate,
     event_apply, party_guard, review_guard, txn_guard_create) enforce when events are appended
@@ -793,20 +943,42 @@ def check_trigger_rules(r: Report, d: dict[str, list[dict[str, str]]]) -> None:
         evs = sorted(ev_by[tid], key=lambda e: int(e["stream_seq"]))
         it = items[t["item_id"]]
         b, lend = users[t["borrower_id"]], t["lender_id"]
-        r.check(
-            b["status"] == "ACTIVE"
-            and VERIF_RANK[b["verification_level"]] >= VERIF_RANK[it["required_verification"]],
-            "G1: borrower not active or not verified to the level the item requires",
-        )
+        if t["current_state"] not in TERMINAL:
+            r.check(
+                b["status"] == "ACTIVE"
+                and VERIF_RANK[b["verification_level"]] >= VERIF_RANK[it["required_verification"]],
+                "G1: borrower not active or not verified to the level the item requires",
+            )
         due = None
         for k, e in enumerate(evs):
             et, tt = e["event_type"], T(e["occurred_at"])
             pl, refs = json.loads(e["payload"]), json.loads(e["evidence_refs"])
             if et == "request_created":
+                # an accepted counter-offer (T29) moves the request to its dates (event_apply_v3)
+                moved = [
+                    json.loads(x["payload"]).get("requested_period")
+                    for x in evs
+                    if x["event_type"] == "counter_accepted"
+                ]
                 r.check(
                     pl.get("item_id") == t["item_id"]
-                    and pl.get("requested_period") == t["requested_period"],
+                    and (moved[-1] if moved else pl.get("requested_period"))
+                    == t["requested_period"],
                     "request_created payload must carry item_id and requested_period",
+                )
+            if et == "counter_offered":
+                r.check(
+                    bool(pl.get("proposed_period"))
+                    and pl["proposed_period"] != t["requested_period"]
+                    or any(x["event_type"] == "counter_accepted" for x in evs[k:]),
+                    "counter_offered needs a proposed_period different from the request's",
+                )
+            if et in ("extension_requested", "extension_approved", "extension_declined"):
+                r.check(bool(pl.get("new_due")), f"{et} needs payload.new_due")
+            if et == "reminder_sent":
+                r.check(
+                    pl.get("kind") in ("handover", "return_due", "confirm_return"),
+                    "reminder_sent needs payload.kind",
                 )
             if et == "locality_checked":
                 m = members.get((t["borrower_id"], it["community_id"]))
@@ -897,6 +1069,13 @@ def check_trigger_rules(r: Report, d: dict[str, list[dict[str, str]]]) -> None:
                     default=None,
                 )
                 due_at = T(PERIOD.match(t["requested_period"]).group(2))
+                ext = [
+                    json.loads(x["payload"])["new_due"]
+                    for x in evs
+                    if x["event_type"] == "extension_approved"
+                ]
+                if ext:  # an approved extension moves the due date (event_apply, I04)
+                    due_at = T(ext[-1])
                 r.check(
                     rc is not None and pl.get("outcome") == ("on_time" if rc <= due_at else "late"),
                     "transaction_closed payload.outcome must match return time against the due date",
@@ -954,9 +1133,18 @@ def check_trigger_rules(r: Report, d: dict[str, list[dict[str, str]]]) -> None:
                 ),
                 "",
             )
+            period = txns[tid]["requested_period"]
+            ext = [
+                json.loads(e["payload"])["new_due"]
+                for e in evs
+                if e["event_type"] == "extension_approved"
+            ]
+            if ext:  # an approved extension moves the held booking's end (event_apply, I04)
+                lo = PERIOD.match(period).group(1)
+                period = f"[{lo},{ext[-1]})"
             derived_book[tid] = (
                 txns[tid]["item_id"],
-                txns[tid]["requested_period"],
+                period,
                 acc["occurred_at"],
                 rel,
             )
@@ -1005,14 +1193,27 @@ def check_trigger_rules(r: Report, d: dict[str, list[dict[str, str]]]) -> None:
             )
             if closer is None:
                 r.check(
-                    c["status"] == "OPEN" and c["closed_at"] == "",
-                    "case without a closing event must be OPEN",
+                    c["status"] in ("OPEN", "AWAITING_INFORMATION") and c["closed_at"] == "",
+                    "case without a closing event must be OPEN or AWAITING_INFORMATION",
+                )
+                r.check(
+                    (c["status"] == "AWAITING_INFORMATION") == (c["info_deadline"] != ""),
+                    "an information request needs its deadline (and only then)",
                 )
             elif closer["authorisation"].startswith("role:moderator@"):
+                appeal_dec = [
+                    x["decided_at"]
+                    for x in d["moderator_decision"]
+                    if x["case_id"] == c["id"] and x["kind"] == "APPEAL_UPHELD"
+                ]
                 r.check(
-                    c["status"] in ("DECIDED", "REVERSED")
-                    and (c["status"] == "REVERSED" or c["closed_at"] == closer["occurred_at"]),
-                    "case closed by a moderator event must be DECIDED (or REVERSED later)",
+                    c["status"] in ("DECIDED", "REVERSED", "APPEALED")
+                    and (
+                        c["status"] in ("REVERSED", "APPEALED")
+                        or c["closed_at"] == closer["occurred_at"]
+                        or c["closed_at"] in appeal_dec
+                    ),
+                    "case closed by a moderator event must be DECIDED (or REVERSED or APPEALED later)",
                 )
             else:
                 r.check(
@@ -1029,10 +1230,20 @@ def check_trigger_rules(r: Report, d: dict[str, list[dict[str, str]]]) -> None:
             lv is not None
             and lv["outcome"] in ("VERIFIED", "CONFLICTING", "INCONCLUSIVE")
             and T(lv["valid_until"]) > ref
-            and T(lv["checked_at"]) >= T(m["decided_at"]),
+            and (
+                m["status"] in UNDECIDED
+                or T(lv["checked_at"]) >= T(m["decided_at"])
+                or lv["method"] == "GEOFENCE_INVITATION"
+            ),
             "member without a valid locality result",
         )
-        if lv and lv["outcome"] == "VERIFIED":
+        if lv and lv["method"] == "GEOFENCE_INVITATION":
+            r.check(lv["approved_by"] == "", "a geofence result has no approver")
+            r.check(
+                lv["outcome"] != "VERIFIED" or lv["invitation_id"] != "",
+                "a VERIFIED geofence result needs an invitation",
+            )
+        elif lv and lv["outcome"] == "VERIFIED":
             appr = users.get(lv["approved_by"])
             r.check(
                 appr is not None and appr["platform_role"] == "ADMIN",

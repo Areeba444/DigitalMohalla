@@ -193,6 +193,22 @@ def write_csv(path: Path, fields: list[str], rows: Iterable[dict[str, Any]]) -> 
     return n
 
 
+def append_csv(path: Path, rows: Iterable[dict[str, Any]]) -> int:
+    """Append rows to a file written by write_csv, in its header's column order."""
+    with path.open(newline="", encoding="utf-8") as f:
+        fields = next(csv.reader(f))
+    n = 0
+    with path.open("a", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, lineterminator=chr(10))
+        for r in rows:
+            extra = set(r) - set(fields)
+            if extra:
+                raise KeyError(f"{path.name}: unexpected columns {sorted(extra)}")
+            w.writerow([_cell(r.get(c)) for c in fields])
+            n += 1
+    return n
+
+
 def read_csv(path: Path) -> list[dict[str, str]]:
     with path.open(newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))

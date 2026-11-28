@@ -36,11 +36,15 @@ from common import (
     load_transitions,
     range_literal,
     rng_for,
+    ts,
     uid,
     value_band,
 )
 
-CATEGORIES = ["tools", "appliances", "electronics", "furniture", "sports", "outdoor", "media"]
+CATEGORIES = [
+    "tools", "appliances", "electronics", "furniture", "sports", "outdoor", "media",
+    "valuables",  # restricted (FR-B-02); used only by the iteration 2 cast
+]  # fmt: skip
 
 # (title, typical value in PKR, category). Values are jittered per item. The first fifteen come from
 # the earlier community generator; the rest add the high-value items it lacked (band HIGH > 15,000).
@@ -81,6 +85,15 @@ TERMINAL = {"COMPLETED", "DECLINED", "CANCELLED", "EXPIRED", "NO_SHOW"}
 BORROWER_METRICS = ["punctuality", "care_for_item", "communication", "follow_terms"]
 LENDER_METRICS = ["fair_terms", "condition_accuracy", "responsiveness", "dispute_fairness"]
 HALF_LIFE_DAYS = 180.0
+# Scheduler timers (config section scheduler_b13 on develop, ADR-0012). Used to place the reminder
+# events the scheduler writes; read from the engine config when it has the section.
+DEFAULT_TIMERS = {
+    "return_reminder_before_due_hours": 24.0,
+    "overdue_limit_hours": 72.0,
+    "min_reminders_before_escalation": 2,
+    "confirmation_reminder_hours": 24.0,
+    "handover_grace_hours": 24.0,
+}
 
 
 @dataclass
@@ -102,6 +115,8 @@ class User:
     group_role: str | None = None
     split: str = ""
     tags: list[str] = field(default_factory=list)
+    status: str = "ACTIVE"  # account_status: PENDING_VERIFICATION | ACTIVE | SUSPENDED | BANNED
+    joined: bool = True  # False: registered but not (yet) a member of any community
 
     @property
     def id(self) -> str:
@@ -119,6 +134,10 @@ class Item:
     created_at: datetime
     deposit: int = 0
     busy: list[tuple[datetime, datetime]] = field(default_factory=list)
+    status: str = "PUBLISHED"  # item_status
+    condition: str = "GOOD"  # item_condition
+    required_verification: str = "COMMUNITY_VERIFIED"
+    description: str | None = None
 
     @property
     def id(self) -> str:
@@ -161,6 +180,11 @@ class LoanPlan:
     group: str | None = None
     is_attack: bool = False
     note: str = ""
+    # iteration 2
+    stop_at: str | None = None  # stop the timeline at this event type (a loan still in progress)
+    counter: str | None = None  # open | accepted | declined (ADR-0015, I07, I08, T29)
+    extension: str | None = None  # pending | approved | declined (I03 to I05)
+    reminders: bool = True  # the scheduler's reminder_sent events (I01, I02)
 
 
 @dataclass
@@ -205,6 +229,16 @@ class World:
         self._review_keys: set[tuple[str, str]] = set()
         self._rv_grams: dict[str, list[Counter[str]]] = {}
         self.locality_overrides: dict[str, dict[str, Any]] = {}  # alias -> override fields
+        # iteration 2 records (iteration2.py fills them; build.py writes them)
+        self.join_requests: list[dict[str, Any]] = []
+        self.invitations: list[dict[str, Any]] = []
+        self.membership_decisions: list[dict[str, Any]] = []
+        self.blocks: list[dict[str, Any]] = []
+        self.statements: list[dict[str, Any]] = []
+        self.open_policy: set[str] = set()  # communities with join_policy OPEN
+        self.ui_states: list[dict[str, Any]] = []  # labels/ui_states.csv: where each UI state is
+        sched = self.cfg.get("scheduler_b13") or {}
+        self.timers = {k: float(sched.get(k, v)) for k, v in DEFAULT_TIMERS.items()}
 
     # ------------------------------------------------------------------ people and things
 
@@ -340,7 +374,7 @@ class World:
                     "txn": txn.alias,
                     "item": txn.plan.item,
                     "start": txn.start,
-                    "end": txn.end,
+                    "end": txn.facts.get("due", txn.end),  # an approved extension moves the end
                     "created_at": acc["t"],
                     "released_at": rel,
                 }
@@ -390,11 +424,12 @@ class World:
         resolved_outcome: dict[str, Any] | None = None,
         reverses: dict[str, Any] | None = None,
         status: str = "DECIDED",
+        decided_by: str | None = None,
     ) -> dict[str, Any]:
         dec = {
             "alias": f"D{len(self.decisions) + 1:04d}",
             "case": case["alias"],
-            "decided_by": case["assigned_to"],
+            "decided_by": decided_by or case["assigned_to"],
             "kind": kind,
             "reason": reason,
             "resolved_outcome": resolved_outcome,
@@ -603,6 +638,7 @@ class _Timeline:
         self.mod = w.moderator(self.it.community)
         self.drafts: list[dict[str, Any]] = []
         self.txn: Txn  # set in build()
+        self.halted = False  # set once the plan's stop_at event is written
 
     # -- helpers
     def add(
@@ -614,6 +650,8 @@ class _Timeline:
         payload: dict[str, Any] | None = None,
         effect: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
+        if self.halted:
+            return
         if who == "borrower":
             actor, auth = self.b.alias, "party:borrower"
         elif who == "lender":
@@ -633,11 +671,13 @@ class _Timeline:
                 "effect": effect,
             }
         )
+        if self.p.stop_at == typ:
+            self.halted = True
 
     def report(
         self, t: datetime, phase: str, who: str, agreed: bool, deposit: bool | None = None
     ) -> None:
-        if t > REF_DATE:
+        if t > REF_DATE or self.halted:
             return
         u = self.b if who == "borrower" else self.l
         self.w.cond_reports.append(
@@ -728,6 +768,11 @@ class _Timeline:
         else:
             self.add("assessment_generated", "ASSESSED", t_assessed, "system")
 
+        if p.counter:
+            start, end, t_assessed = self._counter(start, end, t_assessed)
+            if self.halted:
+                return self._finish()
+
         if p.path == "cancelled":
             self.add(
                 "request_cancelled",
@@ -767,6 +812,9 @@ class _Timeline:
 
         t_h = start + timedelta(minutes=rng.uniform(-20, 80))
         t_h = max(t_h, t_resp + timedelta(minutes=30))
+        t_rem = start + timedelta(minutes=10)  # the next scheduler run after the period starts
+        if p.reminders and t_resp < t_rem < t_h:
+            self.add("reminder_sent", "ACCEPTED", t_rem, "system", {"kind": "handover"})
         self.report(
             t_h - timedelta(minutes=8),
             "HANDOVER",
@@ -777,20 +825,119 @@ class _Timeline:
         self.report(t_h - timedelta(minutes=3), "HANDOVER", "borrower", True)
         self.add("handover_confirmed", "ACTIVE", t_h, "borrower")
         due = end
+        txn.facts["due"] = due
+        if p.extension:
+            due = self._extension(t_h, due)
+            if self.halted:
+                return self._finish()
 
         if dp and dp.stage == "ACTIVE":
+            self._return_reminders(t_h, due, due + timedelta(hours=dp.open_delay_h))
             return self._dispute_non_return(t_h, due, dp)
 
         if p.late_days > 0:
             t_ri = due + timedelta(days=p.late_days, hours=rng.uniform(0, 10))
         else:
             t_ri = max(due - timedelta(hours=rng.uniform(6, 30)), t_h + timedelta(hours=1))
+        t_floor = self.drafts[-1]["t"]  # after any extension decision
+        t_ri = max(t_ri, t_floor + timedelta(hours=1))
+        self._return_reminders(t_floor, due, t_ri)
         late = p.late_days > 0
         facts["on_time"] = not late
         if dp and dp.stage == "RETURN_INITIATED":
             return self._dispute_at_return(t_ri, due, dp)
         self._return_and_close(t_ri, due, late)
         return self._finish()
+
+    # -- iteration 2 pieces
+    def _return_reminders(self, t_h: datetime, due: datetime, until: datetime) -> None:
+        """I02: reminder 1 `return_reminder_before_due_hours` before the due date and reminder 2 at
+        it, each only while the loan is still out (before `until`). The payload is the scheduler's."""
+        if not self.p.reminders:
+            return
+        before = timedelta(hours=self.w.timers["return_reminder_before_due_hours"])
+        for n, t in ((1, due - before), (2, due)):
+            t = t + timedelta(minutes=7)  # the next scheduler run
+            if t_h < t < until and t <= REF_DATE:
+                payload = {"kind": "return_due", "n": n, "due": ts(due)}
+                self.add("reminder_sent", "ACTIVE", t, "system", payload)
+
+    def _counter(
+        self, start: datetime, end: datetime, t_assessed: datetime
+    ) -> tuple[datetime, datetime, datetime]:
+        """ADR-0015: the lender proposes other dates (I07); the borrower declines (I08) or accepts
+        (T29), and an accepted counter-offer goes back through the engine with the new dates."""
+        rng, p = self.rng, self.p
+        shift = timedelta(days=1)
+        new_start, new_end = start + shift, end + shift
+        t_co = t_assessed + timedelta(hours=max(0.5, p.respond_h * 0.5))
+        self.add(
+            "counter_offered",
+            "ASSESSED",
+            t_co,
+            "lender",
+            {
+                "proposed_period": range_literal(new_start, new_end),
+                "message": texts.counter_message(rng),
+            },
+        )
+        if self.halted or p.counter == "open":
+            self.halted = True
+            return start, end, t_co
+        t_ans = t_co + timedelta(hours=rng.uniform(1, 8))
+        if p.counter == "declined":
+            self.add("counter_declined", "ASSESSED", t_ans, "borrower")
+            return start, end, t_ans
+        if (
+            not self.w.item_free(p.item, new_start, new_end)
+            or t_ans + timedelta(seconds=10) > REF_DATE
+        ):
+            self.add("counter_declined", "ASSESSED", t_ans, "borrower")
+            return start, end, t_ans
+        self.add(
+            "counter_accepted",
+            "LOCALITY_CHECKED",
+            t_ans,
+            "borrower",
+            {"requested_period": range_literal(new_start, new_end)},
+        )
+        t_re = t_ans + timedelta(seconds=rng.randint(3, 9))
+        self.add("assessment_generated", "ASSESSED", t_re, "system")
+        self.txn.start, self.txn.end = new_start, new_end
+        return new_start, new_end, t_re
+
+    def _extension(self, t_h: datetime, due: datetime) -> datetime:
+        """I03 to I05: the borrower asks for a later due date; the lender approves or declines.
+        An approval moves the due date and the held booking's end (event_apply), not the request."""
+        rng, p = self.rng, self.p
+        new_due = (due + timedelta(days=2)).replace(microsecond=0)
+        t_x = t_h + (due - t_h) / 4
+        self.add(
+            "extension_requested",
+            "ACTIVE",
+            t_x,
+            "borrower",
+            {"new_due": ts(new_due), "reason": texts.extension_reason(rng)},
+        )
+        if self.halted or p.extension == "pending":
+            self.halted = True
+            return due
+        t_d = t_x + (due - t_h) / 8 + timedelta(minutes=rng.uniform(5, 90))
+        busy = [b for b in self.it.busy if b != (self.txn.start, self.txn.end)]
+        free = all(new_due <= s or due >= e for s, e in busy)
+        if p.extension == "approved" and free and t_d <= REF_DATE:
+            self.add("extension_approved", "ACTIVE", t_d, "lender", {"new_due": ts(new_due)})
+            self.it.busy = busy + [(self.txn.start, new_due)]
+            self.txn.facts["due"] = new_due
+            return new_due
+        self.add(
+            "extension_declined",
+            "ACTIVE",
+            t_d,
+            "lender",
+            {"new_due": ts(new_due), "reason": "I need it back on the agreed date."},
+        )
+        return due
 
     # -- pieces
     def _return_and_close(self, t_ri: datetime, due: datetime, late: bool) -> None:
@@ -915,6 +1062,7 @@ class _Timeline:
             possession, end_state = "NOT_HANDED_OVER", "NO_SHOW"
         elif dp.reason == "NON_RETURN":
             possession, end_state = "LOST", "COMPLETED"
+            self.txn.facts["item_lost"] = True
         else:
             possession, end_state = "RETURNED", "COMPLETED"
         t_res = t_open + timedelta(days=dp.resolve_after_days, hours=self.rng.uniform(0, 8))
