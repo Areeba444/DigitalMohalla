@@ -108,6 +108,47 @@ def load(path: Path) -> tuple[list[str], list[str]]:
     return legit, spam
 
 
+def threshold_check(legit_sims: list[float], target: float = 0.70) -> list[str]:
+    """The verdict lines for the validator's threshold, tested at `target` itself (DM20).
+
+    Kept separate from run() so the adverse case (legitimate pairs at 0.75: all reach 0.70,
+    none reach 0.80) can be tested without the Yelp file."""
+    out: list[str] = []
+    # DM20 fix: test the target threshold (0.70) directly instead of inferring safety
+    # from a higher threshold passing.  The old code kept overwriting safe_thr with
+    # higher values and then concluded 0.70 was safe if *any* higher threshold was —
+    # logically wrong (a pair with similarity 0.75 would have been missed).
+    target_above_pct = sum(1 for s in legit_sims if s >= target) / len(legit_sims) * 100
+    out.append(f"  Current validate.py legit lookalike threshold: {target:.2f}")
+    out.append(
+        f"  Legit pairs >= {target:.2f}: {target_above_pct:.4f}%"
+        f"  ({sum(1 for s in legit_sims if s >= target):,} / {len(legit_sims):,} pairs)"
+    )
+    if target_above_pct < 1.0:
+        out.append(
+            f"  VERDICT: {target:.2f} threshold is SAFE — only {target_above_pct:.4f}%"
+            " of legit pairs exceed it (< 1% false-positive rate)."
+        )
+    else:
+        out.append(
+            f"  VERDICT: {target:.2f} threshold flags {target_above_pct:.3f}% of legit"
+            " pairs — consider raising it to reduce false positives."
+        )
+    # Also report the highest threshold still meeting the < 1% criterion (informational only)
+    safe_thr = None
+    for thr in LEGIT_THRESHOLDS:
+        above_pct = sum(1 for s in legit_sims if s >= thr) / len(legit_sims) * 100
+        if above_pct < 1.0:
+            safe_thr = thr
+    if safe_thr:
+        out.append(
+            f"  (Informational) Highest threshold still below 1% false-positive rate: {safe_thr:.2f}"
+        )
+    else:
+        out.append("  (Informational) All tested thresholds have >= 1% legit false-positive rate.")
+    return out
+
+
 def run(csv_path: Path) -> str:
     rng = random.Random(SEED)
 
@@ -153,25 +194,7 @@ def run(csv_path: Path) -> str:
     lines.append(f"\n  mean: {sum(spam_sims) / len(spam_sims):.4f}")
 
     lines.append("\n--- Threshold recommendation ---")
-    # Find the highest threshold where < 1% of legit pairs exceed it
-    safe_thr = None
-    for thr in LEGIT_THRESHOLDS:
-        above_pct = sum(1 for s in legit_sims if s >= thr) / len(legit_sims) * 100
-        if above_pct < 1.0:
-            safe_thr = thr
-    if safe_thr:
-        lines.append(f"  Highest threshold where < 1% of legit pairs are flagged: {safe_thr:.2f}")
-        lines.append("  Current validate.py legit lookalike threshold: 0.70")
-        if safe_thr >= 0.70:
-            lines.append("  VERDICT: 0.70 threshold is SAFE — confirmed by real data.")
-        else:
-            lines.append(
-                f"  VERDICT: Consider raising threshold to {safe_thr:.2f} to avoid false positives."
-            )
-    else:
-        lines.append(
-            "  VERDICT: All thresholds have >= 1% legit false-positive rate. Review manually."
-        )
+    lines.extend(threshold_check(legit_sims))
 
     result = "\n".join(lines)
     print("\n" + result)
