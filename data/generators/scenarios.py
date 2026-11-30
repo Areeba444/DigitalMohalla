@@ -653,7 +653,10 @@ def build_scenarios(w: World, c1: str, c2: str) -> None:
     # state is REVIEW_RECOMMENDED through rule R9 (community-only evidence).
     rng = rng_for(w.seed, "cast:ES-09")
     cast_user(w, "es09.borrower", c1, 90, archetype="cast_reliable", p_on_time=0.90, p_cond=0.90)
-    _clean_history(w, rng, "es09.borrower", 8, 12, 80, [L1, L2, L3], "es09")
+    # Spread over all five synthetic lenders: under config 1.3.7 the pair-repeat discount counts
+    # repeated loans with the same lender for little, so 8 loans from 3 lenders weighed only
+    # 2.8 effective outcomes and R9 was never reached after clearance.
+    _clean_history(w, rng, "es09.borrower", 8, 12, 80, [L1, L2, L3, L4, L5], "es09")
     # Set locality override: GPS outside the boundary → CONFLICTING
     w.locality_overrides["es09.borrower"] = {
         "method": "GEOFENCE_INVITATION",

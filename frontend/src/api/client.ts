@@ -67,11 +67,49 @@ export async function saveToken(token: string | null): Promise<void> {
   }
 }
 
+/** Platform role from the login token ("MEMBER" or "ADMIN"). Moderators are per community, so the
+ *  app learns that from whether the moderation queue answers, not from the token. */
+export function tokenRole(): string | null {
+  if (!memoryToken) return null;
+  try {
+    const part = memoryToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = JSON.parse(globalThis.atob(part.padEnd(part.length + ((4 - (part.length % 4)) % 4), '=')));
+    return typeof json.role === 'string' ? json.role : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Multipart photo upload (POST /items/{id}/photos, POST /transactions/{id}/photos).
+ * `uri` comes from expo-image-picker: a file:// path on Android, a blob: or data: URL on the web.
+ */
+export async function uploadPhoto(path: string, uri: string, fields: Record<string, string> = {}) {
+  const form = new FormData();
+  const name = `photo-${Date.now()}.jpg`;
+  if (Platform.OS === 'web') {
+    const blob = await (await fetch(uri)).blob();
+    form.append('file', blob, name);
+  } else {
+    form.append('file', { uri, name, type: 'image/jpeg' } as unknown as Blob);
+  }
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
+  const res = await fetch(`${API_URL}/api/v1${path}`, {
+    method: 'POST',
+    headers: memoryToken ? { Authorization: `Bearer ${memoryToken}` } : {},
+    body: form,
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, errorMessage(body));
+  return body as { id: string; url: string; expires_at: number; mime_type: string };
+}
+
 export const api = createClient<paths>({ baseUrl: API_URL });
 
 api.use({
   onRequest({ request }) {
-    if (memoryToken) request.headers.set('Authorization', `Bearer ${memoryToken}`);
+    // A call that brings its own Authorization (the scheduled-jobs token) keeps it.
+    if (memoryToken && !request.headers.has('Authorization')) request.headers.set('Authorization', `Bearer ${memoryToken}`);
     return request;
   },
 });

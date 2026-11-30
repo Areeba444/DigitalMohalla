@@ -2,7 +2,7 @@
 
 Neighbourhood resource-sharing platform (FAST-NUCES FYP). The technical core (the complex computing problem) is a **trust and risk decision engine**: it estimates whether a physical handover is safe from sparse, indirect, manipulable evidence, reports its own uncertainty, and recommends safeguards or human escalation. Listings, workflow, search and UI exist to feed or act on that decision.
 
-**Current stage:** Iteration 2 (FYP-1 Final). `main` holds iteration 1 (Slices A to C), the possession-aware dispute closure (DM14), the iteration 2 datasets and the HTML UI prototype. Iteration 2 backend Slices 1 and 2 are on `develop`; Slice 3 is in open PR #71. Neither is merged to `main` yet, and 15 screen files on `main` still use mock data. Present one build at a time; never add test counts across branches.
+**Current stage:** Iteration 2 (FYP-1 Final). The `release/iteration2` branch brings `develop` (iteration 2 backend Slices 1 to 3, PR #71; the native React Native frontend wired to all 55 API operations, PR #77) together with `main` (the iteration 2 datasets, loader and HTML prototype). Until that release PR is merged, `main` and the Render deployment still run iteration 1. Present one build at a time; never add test counts across branches.
 
 ## Read first
 - `docs/DigitalMohalla_Project_Context.md` — full handoff: modules, lifecycle, engine maths, scope, plan, tests, decisions log. Where it and a source file disagree, the source file wins; flag the conflict.
@@ -20,12 +20,11 @@ Open this context file for any task touching the lifecycle, assurance engine, ev
 ```text
 backend/   app/{api, domain/{lifecycle, assurance/{estimation,indirect,detection,policy}, moderation, accounts}, infra/{db,eventstore}, config}
            config/engine.yaml (to create), alembic/, tests/{unit,integration,scenarios}
-frontend/  src/app/(resident), src/app/(moderator), src/api (generated client)
+frontend/  src/app/(app) (signed-in screens: (tabs), request/, case/, console/ …), src/ui (primitives), src/api (generated client + hooks)
 infra/     docker-compose.yml, Caddyfile, deploy/ (to create)
 scripts/   seed, reset, load tests
 docs/      adr/, design/, ai-usage-log.md, dependency-disclosure.md (to create)
 ```
-The Expo template's demo screens are still present in `frontend/src/`.
 
 ## Commands
 Backend (run from `backend/`):
@@ -53,7 +52,7 @@ cd backend && uv run uvicorn app.main:app --port 8000          # API
 cd frontend && npm run web -- --port 8081                      # Expo web app (first bundle takes minutes)
 cd frontend && npm run api:generate                            # after any backend schema change (export openapi.json first)
 ```
-The UI has two themes in `frontend/src/theme/themes.ts` (Terracotta and Cream Green), built from the HCI analysis in `docs/design/Digital-MohallaUI/`. Slice A screens only; W5 to W7 (dispute, moderator) come with Slice C.
+The UI follows the v3 prototype (`prototype/`): design tokens in `frontend/src/theme/tokens.ts` (light and dark, emerald primary; saffron, coral, sky and violet carry meaning only), primitives in `frontend/src/ui/`, one hook per API operation in `frontend/src/api/hooks.ts`. Routes: `src/app/(app)/` for signed-in screens, `(tabs)` for Home, Borrow, Community and Activity, `console/` for moderators and admins. Later modules (forum, events, vendors, kameti, assistant, insights, ask the mohalla) are labelled previews in `src/lib/soon.ts` with no backend.
 
 ## Rules (summary; full text in the context doc §2)
 - Small diffs; no rewrites; don't touch files outside the task; don't delete things unasked. Simplest thing that meets the spec: no extra frameworks.
@@ -73,6 +72,6 @@ The UI has two themes in `frontend/src/theme/themes.ts` (Terracotta and Cream Gr
 - Write nothing the team couldn't explain at a viva; add a plain-language note on complex code or maths.
 
 ## Open items
-Awaiting the supervisor (R03 action plan, 24 November): the scope count and CR-01 to CR-10, the R3/R4 order for a high-value newcomer (ADR-0010 unwritten; `main` checks R3 first, `develop` and PR #71 R4 first), OPEN joining against FR-A-09, one ES-09/ES-10 definition across `main` and PR #71, and the real dates. Don't record any of these as decided until they are.
+Awaiting the supervisor (R03 action plan, 24 November): the scope count and CR-01 to CR-10, the R3/R4 order for a high-value newcomer (ADR-0010 unwritten; `develop`, and `main` once the release merges, check R4 first; iteration 1 checked R3 first), OPEN joining against FR-A-09, the ES-09/ES-10 definition (the release keeps `main`'s cast from #72 and #78 by team choice on 2 December; supervisor confirmation still open), and the real dates. Don't record any of these as decided until they are.
 Mid-eval date, hosting (number to be fixed: ADR-0006 is already the trust-edge weight rule), event-specific data field (N-6), locality method: see context doc §15. Don't invent values for these; ask.
 Decided 13 October (`docs/design/00_management/Team_Decisions_2026-10-13.md`): S1 Fatima Khursheed, S2 Areeba Javed, S3 Minahil Kashif; ADR-0006 accepted as experimental; outcome mapping; SUFFICIENT_EVIDENCE thresholds as in engine.json (initial); ES-05 = R8; ES-13 = R9; Android only for device testing.

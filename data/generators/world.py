@@ -808,7 +808,7 @@ class _Timeline:
 
         dp = p.dispute
         if dp and dp.stage == "ACCEPTED":
-            return self._dispute_at_handover(start, dp)
+            return self._dispute_at_handover(start, dp, t_resp)
 
         t_h = start + timedelta(minutes=rng.uniform(-20, 80))
         t_h = max(t_h, t_resp + timedelta(minutes=30))
@@ -1117,9 +1117,12 @@ class _Timeline:
             effect=eff,
         )
 
-    def _dispute_at_handover(self, start: datetime, dp: DisputePlan) -> Txn:
+    def _dispute_at_handover(self, start: datetime, dp: DisputePlan, t_resp: datetime) -> Txn:
         rng = self.rng
         t = start + timedelta(minutes=rng.uniform(10, 50))
+        # as on the normal path: the checklists come after the acceptance, even when a
+        # counter-offer pushed the acceptance late (otherwise they predate ACCEPTED)
+        t = max(t, t_resp + timedelta(minutes=30))
         self.report(
             t - timedelta(minutes=6),
             "HANDOVER",
