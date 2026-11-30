@@ -2,7 +2,7 @@
 
 Neighbourhood resource-sharing platform (FAST-NUCES FYP). The technical core (the complex computing problem) is a **trust and risk decision engine**: it estimates whether a physical handover is safe from sparse, indirect, manipulable evidence, reports its own uncertainty, and recommends safeguards or human escalation. Listings, workflow, search and UI exist to feed or act on that decision.
 
-**Current stage:** Iteration 1 (FYP-1 Mid), Part B. Slice A backend done (lifecycle loop, event store, API, login); frontend UI, Slices B and C pending.
+**Current stage:** Iteration 2 (FYP-1 Final). `main` holds iteration 1 (Slices A to C), the possession-aware dispute closure (DM14), the iteration 2 datasets and the HTML UI prototype. Iteration 2 backend Slices 1 and 2 are on `develop`; Slice 3 is in open PR #71. Neither is merged to `main` yet, and 15 screen files on `main` still use mock data. Present one build at a time; never add test counts across branches.
 
 ## Read first
 - `docs/DigitalMohalla_Project_Context.md` — full handoff: modules, lifecycle, engine maths, scope, plan, tests, decisions log. Where it and a source file disagree, the source file wins; flag the conflict.
@@ -73,5 +73,6 @@ The UI has two themes in `frontend/src/theme/themes.ts` (Terracotta and Cream Gr
 - Write nothing the team couldn't explain at a viva; add a plain-language note on complex code or maths.
 
 ## Open items
+Awaiting the supervisor (R03 action plan, 24 November): the scope count and CR-01 to CR-10, the R3/R4 order for a high-value newcomer (ADR-0010 unwritten; `main` checks R3 first, `develop` and PR #71 R4 first), OPEN joining against FR-A-09, one ES-09/ES-10 definition across `main` and PR #71, and the real dates. Don't record any of these as decided until they are.
 Mid-eval date, hosting (number to be fixed: ADR-0006 is already the trust-edge weight rule), event-specific data field (N-6), locality method: see context doc §15. Don't invent values for these; ask.
 Decided 13 October (`docs/design/00_management/Team_Decisions_2026-10-13.md`): S1 Fatima Khursheed, S2 Areeba Javed, S3 Minahil Kashif; ADR-0006 accepted as experimental; outcome mapping; SUFFICIENT_EVIDENCE thresholds as in engine.json (initial); ES-05 = R8; ES-13 = R9; Android only for device testing.
