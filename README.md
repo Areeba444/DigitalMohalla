@@ -66,10 +66,10 @@ These are throwaway accounts for synthetic demo data only (`DEMO_PASSWORD` in `s
 | REST API (`/api/v1`) | Done: 21 endpoints plus `/health` |
 | Web UI (Expo) | Done: resident app (browse, request, lender evidence summary, handover, return, dispute) and moderator app (queue, case adjudication). Two themes (Terracotta, Cream Green) |
 | Privacy checks | Done: no location or identity fields in any response or log line; request bodies refuse unknown fields; fuzzing |
-| Tests | 623 backend tests (97% line coverage in CI) and 29 frontend tests, all passing; all 7 mid-term evaluation scenarios pass |
+| Tests | 701 backend tests (98% line coverage) and 49 frontend tests, all passing in CI run 46152166851 on `main` at f58f67d (28 November 2026). The scenario tests are part of these counts. Counts from `develop` or open pull requests are separate builds and are not added to these |
 | CI pipeline | GitHub Actions (`.github/workflows/ci.yml`): backend, frontend and API-client checks on every push and pull request; Dependabot weekly |
 | Docker, deployment (CD) | Live on Render: web app https://digitalmohalla-web.onrender.com (static site) and API https://digitalmohalla-api.onrender.com (Docker), database on Neon (PostgreSQL 16). Each deploys from `main` after CI passes. Setup and limits: `infra/deploy/README.md`. Hosting is recorded as a design change; its ADR is pending |
-| Not yet built (Iteration 2) | Locality method (designed in A11), photo uploads, scheduler jobs, reviews and signals S2, S3, S5, information requests and appeals, audit-log screen, notifications |
+| Iteration 2, not on `main` yet | On `develop`: communities, membership and locality checks, notifications, information requests and appeals, scheduler jobs, extensions and counter-offers, reviews and signals S2, S3, S5, photo uploads, keyword and meaning-based search. In open PR #71: registration, the admin audit-log API, evidence per role, search re-ranking, evaluation and latency tooling. On `main`, 15 screen files for these features still use mock data |
 
 The plan, slices and gates are in `docs/DigitalMohalla_Project_Context.md` (sections 9 to 13). The FYP-1 mid report is in `docs/MidEvalReport/`.
 
@@ -255,7 +255,7 @@ uv run bandit -q -r app            # security scan
 
 PowerShell sets the variable with `$env:TEST_DATABASE_URL = "..."`.
 
-What the suite covers today (623 tests; 97% line coverage in CI): the 294-pair transition matrix, event replay, rejected-command audit, the full loop, locality and engine-failure holds, the no-double-booking race (5 simultaneous acceptances, exactly one wins), authorisation, the Beta posterior and its properties, k-hop search, manipulation checks, the decision rules, explanations, disputes and moderator decisions, the evaluation scenarios on fixtures and end to end, privacy checks and API fuzzing.
+What the suite covers on `main` (701 tests, 98% line coverage, CI run 46152166851): the 294-pair transition matrix, event replay, rejected-command audit, the full loop, locality and engine-failure holds, the no-double-booking race (5 simultaneous acceptances, exactly one wins), authorisation, the Beta posterior and its properties, k-hop search, manipulation checks, the decision rules, explanations, disputes and moderator decisions, the evaluation scenarios on fixtures and end to end, privacy checks and API fuzzing.
 
 ### Design checks
 
