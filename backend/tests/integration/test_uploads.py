@@ -157,3 +157,43 @@ def test_tc270_no_storage_means_503_and_the_checklist_still_works(
     get_settings.cache_clear()
     r = upload(client, f"/api/v1/items/{world.items[7]}/photos", "lender", photo())
     assert r.status_code == 503 and "checklist" in r.json()["detail"]
+
+
+def test_tc271_listing_photos_come_back_with_the_item_browse_and_search(
+    client: TestClient, world: World
+) -> None:
+    """Input: the lender uploads two photos to an item; a member opens the item, browses and
+    searches. Expected: GET /items/{id} lists both signed links (oldest first) and each link serves
+    the file; the browse and search rows of that item carry the first link."""
+    item = str(world.items[7])
+    member = login(client, "borrower@example.test")
+    before = len(client.get(f"/api/v1/items/{item}", headers=member).json()["photos"])
+    first = upload(client, f"/api/v1/items/{item}/photos", "lender", photo())
+    second = upload(client, f"/api/v1/items/{item}/photos", "lender", photo("PNG"))
+    assert first.status_code == second.status_code == 201
+    detail = client.get(f"/api/v1/items/{item}", headers=member).json()
+    assert len(detail["photos"]) == before + 2
+    assert ".png?" in detail["photos"][-1]  # oldest first: the PNG went up last
+    assert all(client.get(u).status_code == 200 for u in detail["photos"][-2:])
+    rows = {r["id"]: r for r in client.get("/api/v1/items", headers=member).json()}
+    path = detail["photos"][0].split("?")[0]  # links are re-signed per request; compare the file
+    assert rows[item]["photo_url"].split("?")[0] == path
+    found = client.get("/api/v1/search", params={"q": detail["title"]}, headers=member).json()
+    hit = next(r for r in found["results"] if r["item_id"] == item)
+    assert hit["photo_url"].split("?")[0] == path
+
+
+def test_tc272_no_storage_means_no_photo_links_and_the_item_still_loads(
+    client: TestClient, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Input: a photo is stored, then STORAGE_DIR is removed. Expected: the item and browse still
+    answer 200, with no photo links (the app shows category art instead)."""
+    item = str(world.items[7])
+    assert upload(client, f"/api/v1/items/{item}/photos", "lender", photo()).status_code == 201
+    monkeypatch.delenv("STORAGE_DIR")
+    get_settings.cache_clear()
+    member = login(client, "borrower@example.test")
+    detail = client.get(f"/api/v1/items/{item}", headers=member)
+    assert detail.status_code == 200 and detail.json()["photos"] == []
+    rows = {r["id"]: r for r in client.get("/api/v1/items", headers=member).json()}
+    assert rows[item]["photo_url"] is None

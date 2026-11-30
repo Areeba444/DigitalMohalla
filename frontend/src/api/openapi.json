@@ -3326,6 +3326,17 @@
           "owner_name": {
             "type": "string",
             "title": "Owner Name"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
           }
         },
         "type": "object",
@@ -4540,6 +4551,14 @@
                 "type": "null"
               }
             ]
+          },
+          "photos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Photos",
+            "default": []
           }
         },
         "type": "object",
@@ -5670,6 +5689,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
           }
         },
         "type": "object",
@@ -6298,6 +6328,17 @@
                 "type": "null"
               }
             ]
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
           }
         },
         "type": "object",

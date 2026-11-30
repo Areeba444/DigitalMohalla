@@ -1072,6 +1072,8 @@ export interface components {
             deposit_amount: number;
             /** Owner Name */
             owner_name: string;
+            /** Photo Url */
+            photo_url?: string | null;
         };
         /**
          * CaseOut
@@ -1542,6 +1544,11 @@ export interface components {
             /** Booked Periods */
             booked_periods: string[];
             lender_evidence?: components["schemas"]["LenderEvidenceOut"] | null;
+            /**
+             * Photos
+             * @default []
+             */
+            photos: string[];
         };
         /**
          * ItemPhotoForm
@@ -1912,6 +1919,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Photo Url */
+            photo_url?: string | null;
         };
         /** MyRequestOut */
         MyRequestOut: {
@@ -2172,6 +2181,8 @@ export interface components {
             /** Reason */
             reason: string;
             lender_evidence?: components["schemas"]["LenderEvidenceOut"] | null;
+            /** Photo Url */
+            photo_url?: string | null;
         };
         /** StatementCreatedOut */
         StatementCreatedOut: {

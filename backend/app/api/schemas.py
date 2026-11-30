@@ -185,6 +185,7 @@ class BrowseItemOut(BaseModel):
     value_band: str
     deposit_amount: float
     owner_name: str
+    photo_url: str | None = None  # first listing photo, a short-lived signed link
 
 
 class EventOut(BaseModel):
@@ -403,6 +404,7 @@ class MyListingOut(BaseModel):
     status: str
     condition: str | None
     updated_at: datetime
+    photo_url: str | None = None  # first listing photo, a short-lived signed link
 
 
 # ----------------------------------------------------------------------------- evidence factors (D2, B4)
@@ -447,6 +449,7 @@ class ItemOut(ListingOut):
 
     booked_periods: list[str]
     lender_evidence: LenderEvidenceOut | None = None  # None for the lender's own listing
+    photos: list[str] = []  # the listing's photos, oldest first, as short-lived signed links
 
 
 # ----------------------------------------------------------------------------- notifications (G3)
@@ -674,6 +677,7 @@ class SearchResultOut(BaseModel):
     available: bool | None  # true when dates were given (booked items are filtered out)
     reason: str
     lender_evidence: LenderEvidenceOut | None = None
+    photo_url: str | None = None  # first listing photo, a short-lived signed link
 
 
 class SearchOut(BaseModel):

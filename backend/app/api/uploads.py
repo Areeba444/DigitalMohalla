@@ -55,6 +55,11 @@ def _service(conn: Connection) -> AttachmentService:
     )
 
 
+def item_photos(conn: Connection, item_ids: list[UUID]) -> dict[UUID, list[str]]:
+    """Signed links to listing photos, for items the viewer is already allowed to see."""
+    return _service(conn).item_photo_urls(item_ids)
+
+
 async def _read(file: UploadFile) -> bytes:
     """Read at most one byte over the limit, so a huge upload is refused without being held."""
     return await file.read(get_settings().upload_max_bytes + 1)
