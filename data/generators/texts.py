@@ -249,6 +249,60 @@ def decline_reason(rng: random.Random) -> str:
     return rng.choice(_DECLINE)
 
 
+# ---- iteration 2 phrase banks (synthetic, short, no names or places)
+_COUNTER = [
+    "I need it myself that day; could you take it a day later?",
+    "One day later works better for me.",
+    "Can we move it by a day? I am out that morning.",
+]
+_EXTENSION = [
+    "The job is taking longer than planned.",
+    "Guests are staying two more days.",
+    "Could I keep it for the weekend as well?",
+]
+_STATEMENT = {
+    "BORROWER": [
+        "I returned it in the same condition and have the handover photos.",
+        "The scratch was already there when I collected it.",
+        "I asked for one more day and kept the lender informed.",
+    ],
+    "LENDER": [
+        "It came back with a part missing that was there at handover.",
+        "It was returned two days late without a message.",
+        "The damage was not on the handover checklist.",
+    ],
+}
+_JOIN_NOTE = [
+    "Moved into the block last month.",
+    "Living here with family; a neighbour can confirm.",
+    "Joining to lend our tools.",
+]
+_APPEAL = [
+    "The decision did not consider the handover photos.",
+    "I was not given a chance to respond before the decision.",
+]
+
+
+def counter_message(rng: random.Random) -> str:
+    return rng.choice(_COUNTER)
+
+
+def extension_reason(rng: random.Random) -> str:
+    return rng.choice(_EXTENSION)
+
+
+def case_statement(rng: random.Random, role: str) -> str:
+    return rng.choice(_STATEMENT[role])
+
+
+def join_note(rng: random.Random) -> str:
+    return rng.choice(_JOIN_NOTE)
+
+
+def appeal_reason(rng: random.Random) -> str:
+    return rng.choice(_APPEAL)
+
+
 FIRST_NAMES = [
     "Ali",
     "Zara",
