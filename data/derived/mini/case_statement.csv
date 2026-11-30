@@ -1,0 +1,7 @@
+id,case_id,author_id,author_role,statement,created_at
+57e6129d-b5d3-58f8-bc9e-01ff89cd7490,3b76e436-0860-55ac-bf68-df867fe7215b,758df31f-c27f-5a0b-9a8d-1f1c1d887b42,LENDER,It came back with a part missing that was there at handover.,2026-09-27T04:07:58+00:00
+70fd981d-b18c-5adb-ad7c-a69f77012fd2,b5df04b3-8800-5e00-ac18-0b58c784bfae,758df31f-c27f-5a0b-9a8d-1f1c1d887b42,LENDER,It came back with a part missing that was there at handover.,2026-09-26T10:29:15+00:00
+9699096f-f925-589e-84e6-a0ccffb467a9,b5df04b3-8800-5e00-ac18-0b58c784bfae,d547868e-9be2-5662-a605-609354096bb7,BORROWER,I asked for one more day and kept the lender informed.,2026-09-26T17:29:15+00:00
+5749fa4e-8c99-576e-aff3-522bae256c22,39523661-2405-5153-af24-156d63f8411c,1d68d42f-cf3d-5b6d-b9f5-0fb4b1323de3,BORROWER,I was not given a chance to respond before the decision.,2026-09-17T10:54:30+00:00
+190e73b9-b5eb-57b5-a57e-d599ebfa86cd,f0bcd181-e6f8-5421-b310-45117ffb3a12,91d57ef5-a6ac-5f98-a5d2-6b42765321e5,BORROWER,The decision did not consider the handover photos.,2026-09-21T23:52:04+00:00
+9e350967-8251-5965-b0e3-6c159c5356d9,03cc6df9-aa30-56d8-bf38-cefb47984746,7e2b0c52-b058-5387-9a0c-4a7b23424f71,BORROWER,I was not given a chance to respond before the decision.,2026-09-25T09:54:17+00:00

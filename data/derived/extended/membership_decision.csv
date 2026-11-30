@@ -1,0 +1,4 @@
+id,membership_id,decided_by,kind,reason,reverses_decision_id,decided_at
+074001a6-f10a-5d6d-aef5-8b19f5dc0a5f,c92fd49d-98e1-5f0f-9f39-21fd0b488355,1c592e2f-30fe-5451-bb2e-383ffec09378,INFO_REQUESTED,Please tell us which lane you live on (no house number).,,2026-09-28T14:00:00+00:00
+9df01703-6642-54b0-8ceb-4a3208467058,9ad06c08-6a82-5cad-8869-2144c99db1cd,1c592e2f-30fe-5451-bb2e-383ffec09378,REJECTED,The location check did not match this block.,,2026-09-23T04:00:00+00:00
+36a8fa9b-0f09-5ba5-ba91-1f542e965a39,b06b5779-9be9-55f0-9f9a-109a250f453f,1c592e2f-30fe-5451-bb2e-383ffec09378,APPROVED,Invitation and location check match this block.,,2026-09-14T04:00:00+00:00

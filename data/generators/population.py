@@ -373,6 +373,13 @@ def _make_plan(
         lead_h=rng.uniform(8, 96),
         respond_h=min(48.0, max(0.5, math.exp(rng.gauss(math.log(6.0), 0.9)))),
     )
+    # iteration 2: counter-offers (ADR-0015) and extensions (I03 to I05). A separate random stream,
+    # so adding them leaves every other draw of the background unchanged.
+    r2 = rng_for(w.seed, f"it2:{b.alias}:{item_alias}:{t.isoformat()}")
+    if r2.random() < 0.08:
+        p.counter = "accepted" if r2.random() < 0.5 else "declined"
+    if r2.random() < 0.06:
+        p.extension = "approved" if r2.random() < 0.7 else "declined"
     # lifecycle shape
     r = rng.random()
     p_decline = 0.06 + (0.10 if prior == 0 else 0.0) + (0.04 if it.band == "HIGH" else 0.0)
