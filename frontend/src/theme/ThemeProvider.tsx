@@ -1,46 +1,51 @@
+import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
-import { themes, terracotta, type Theme } from './themes';
+import { palettes, type Palette } from './tokens';
 
-const STORAGE_KEY = 'dm-theme';
+/** "system" follows the device setting until the person picks a theme in Settings. */
+export type ThemeChoice = 'system' | 'light' | 'dark';
+type Ctx = { c: Palette; scheme: 'light' | 'dark'; choice: ThemeChoice; setChoice: (t: ThemeChoice) => void };
 
-type Ctx = { theme: Theme; themes: Theme[]; setTheme: (name: string) => void };
-const ThemeContext = createContext<Ctx>({ theme: terracotta, themes, setTheme: () => {} });
+const KEY = 'dm-theme';
+const ThemeContext = createContext<Ctx>({
+  c: palettes.light,
+  scheme: 'light',
+  choice: 'system',
+  setChoice: () => {},
+});
 
-// Per-viewer convenience only: remembered on web, ignored if storage is unavailable.
-function readSaved(): string | null {
+async function readChoice(): Promise<ThemeChoice | null> {
   try {
-    return Platform.OS === 'web' ? window.localStorage.getItem(STORAGE_KEY) : null;
+    const v = Platform.OS === 'web' ? window.localStorage.getItem(KEY) : await SecureStore.getItemAsync(KEY);
+    return v === 'light' || v === 'dark' || v === 'system' ? v : null;
   } catch {
     return null;
   }
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [name, setName] = useState('terracotta');
+  const system = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const [choice, setChoiceState] = useState<ThemeChoice>('system');
 
   useEffect(() => {
-    const saved = readSaved();
-    // The web build is pre-rendered (app.json web.output = "static"), so storage is read after the first
-    // render; reading it in useState would make the browser's first render differ from the pre-rendered page.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (saved && themes.some((t) => t.name === saved)) setName(saved);
+    // Read after the first render: the web build is pre-rendered, so the first pass must match it.
+    readChoice().then((v) => v && setChoiceState(v));
   }, []);
 
-  const setTheme = useCallback((next: string) => {
-    setName(next);
+  const setChoice = useCallback((next: ThemeChoice) => {
+    setChoiceState(next);
     try {
-      if (Platform.OS === 'web') window.localStorage.setItem(STORAGE_KEY, next);
+      if (Platform.OS === 'web') window.localStorage.setItem(KEY, next);
+      else SecureStore.setItemAsync(KEY, next).catch(() => {});
     } catch {
-      /* storage blocked: the choice just lasts for this visit */
+      /* storage blocked: the choice lasts for this visit only */
     }
   }, []);
 
-  const value = useMemo(
-    () => ({ theme: themes.find((t) => t.name === name) ?? terracotta, themes, setTheme }),
-    [name, setTheme],
-  );
+  const scheme = choice === 'system' ? system : choice;
+  const value = useMemo(() => ({ c: palettes[scheme], scheme, choice, setChoice }), [scheme, choice, setChoice]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
