@@ -2,84 +2,108 @@
  "about": "SYNTHETIC data for testing Digital Mohalla. No real person, address or identifier. Not real fraud data.",
  "files": {
   "app_user.csv": {
-   "rows": 92,
-   "sha256": "4f70ce795bb406f61320ee6fce6b6b326cd99f82f285cf764f160207b5d54859"
+   "rows": 109,
+   "sha256": "818e7e557def5cea56bb1bd1a5a1baa02f0419c4082a03d35df6e5dd9796db91"
   },
   "booking.csv": {
-   "rows": 265,
-   "sha256": "81a506cf3582f5a43e5c9c7ae89e6ec34468749c2d3aee83dfc3d6be2fc475e4"
+   "rows": 299,
+   "sha256": "a44eaa8bb0c492e3ea7e7f0a4c1e822ffcfc05b7b3d3c70e8db91c90cb046f0f"
   },
   "borrowing_transaction.csv": {
-   "rows": 299,
-   "sha256": "c02f6708fdc3d0631fb281a9e749370d2973fc9ac610234ef8ebfdf4608d1d7b"
+   "rows": 336,
+   "sha256": "98c89875ab118945e390a99cfdbc8e1df8d8ba2b627d3dbefadf924b5c224646"
+  },
+  "case_statement.csv": {
+   "rows": 6,
+   "sha256": "34e6663184fb6f02bfa0a628aa7b72352156093fce2f4838e3b95d3c219e06f6"
   },
   "category.csv": {
-   "rows": 7,
-   "sha256": "921d88b09316781c35329c6966c6f870e6324c2d3e777a5c652d7fdd96b54a1a"
+   "rows": 8,
+   "sha256": "c86b22bbcdb67f90471e270eaa44d800f86b7368af33f93c2b0e8536e27dd5f0"
   },
   "community.csv": {
    "rows": 3,
-   "sha256": "957e05cb6fdb7f7ac6737d8e9ed18bfa0f44d2eb710aa4b54467790a19a151ff"
+   "sha256": "6d8b4212ff3fd2b23ef28471cfae43118cf7f71b48e3e8d264ab28ce1c4f6fcf"
   },
   "condition_report.csv": {
-   "rows": 1006,
-   "sha256": "721a9270fe79715eae05d0754f18748c3da4ed669aff43e482c3c9bd69f6f376"
+   "rows": 1134,
+   "sha256": "a4861475aebf676b4198221cc4da76fd91925e0b271a87262740aa6f0607ebb0"
   },
   "escalation_case.csv": {
-   "rows": 38,
-   "sha256": "39e6dcebda2a8f13879de83da07d6b6252832bea3f04a7c3b0be9f8fcc633648"
+   "rows": 44,
+   "sha256": "172b9fbbe77f4ff636bd5213873d645153fe0736499b1e76210eee1509441b72"
+  },
+  "invitation.csv": {
+   "rows": 5,
+   "sha256": "0f6862e3d398c4fe8af4fa7f214c17389f80e6576a5f94dd60cf47b39882a1fc"
   },
   "item.csv": {
-   "rows": 108,
-   "sha256": "051f8b16a9034a851a2950a142e364c58c2f413d68d5f146f05c33b283641392"
+   "rows": 128,
+   "sha256": "2bfa6f00415cd01621cbf283ed84ab7e1ccf3b3dae1c921b7dc8d18a590a8236"
   },
   "labels/item_value_pkr.csv": {
-   "rows": 108,
-   "sha256": "4e8a9b4aadca6919995f710f9a98574a6b828a1c42dd4bcf52ae7126c83bb515"
+   "rows": 128,
+   "sha256": "ed3c4571e619b5988a013ea21f08ed5299c2246d20de7737ab1f7c4002f27b19"
   },
   "labels/review_truth.csv": {
-   "rows": 356,
-   "sha256": "4e0adbc90af5805d5c7ea45d24f972f797579ef1e41ffe5665b6ecc57524b6b7"
+   "rows": 392,
+   "sha256": "36010d146c1ae06f4aee990c451f654510acc117f97541c7b739ff41dea9d339"
   },
   "labels/scenario_manifest.csv": {
    "rows": 22,
    "sha256": "9a9b7b8e80194bc613a1fd8a8862e8c4911e3de7f8e1eb8bc4cd6c6e03f68f69"
   },
   "labels/transaction_truth.csv": {
-   "rows": 299,
-   "sha256": "f728572c5eddd01f7f4912334f4dffb088be69c44a2c36ac562851da1b3c03de"
+   "rows": 336,
+   "sha256": "6a7143964882ebbcbbc519c620efcd3587a1a0affef0595e053fc72ef91d68dc"
+  },
+  "labels/ui_states.csv": {
+   "rows": 23,
+   "sha256": "7a27b33406661017d526f4c2c2a6ca184a2e51f9c6f7c7531150a8c04b86ac5b"
   },
   "labels/user_truth.csv": {
-   "rows": 92,
-   "sha256": "627323b1a61fcf36026ec61c98433bc9f1c19bf35d43b5b2db6da34ae38d4793"
+   "rows": 109,
+   "sha256": "d85cc5d5b8e26101572112229dbf7fe889b8f94b8bdf72cd28b149f936739c7b"
   },
   "lifecycle_event.csv": {
-   "rows": 2166,
-   "sha256": "4e9c196b8c2e5464b01785825105b86195cbdfc39831effd660ce45a3371b329"
+   "rows": 2881,
+   "sha256": "106edbd3916db1f6e0965a3e67fca81d78e04d684cb5b410ab5c6c703377710a"
   },
   "locality_verification.csv": {
-   "rows": 94,
-   "sha256": "f26e24dfd75aea7252923d0a2bb2b7de1b37b921a397ed462da673d5d1115b8b"
+   "rows": 110,
+   "sha256": "1b2729be9cfd640829e90c6e0ee58906bb51fba66e53f8a66c3de1526756f8a7"
   },
   "membership.csv": {
-   "rows": 94,
-   "sha256": "0e7e729568e58d40e0115ea33d8448a564625f7e2e0c8f429706870eb1b05119"
+   "rows": 110,
+   "sha256": "2e178c641c69d84ec99084d6d0a612627ba8c243f8a2e534a45e3faeaf16e8db"
+  },
+  "membership_decision.csv": {
+   "rows": 3,
+   "sha256": "1c7c52fa2aa5885ec09bc19d8ae0e08b8280f8edd89e38595c4961f55b99863f"
   },
   "moderator_decision.csv": {
-   "rows": 35,
-   "sha256": "dac52cf714eb24ae5bc17cf1dca147d92fabc3f4d3642e25bb1e83b57a82b3e1"
+   "rows": 40,
+   "sha256": "364ef024c7e9e7c23289a98b62a99fbd7fdd1bf3996eeaa32bedaa96855ff984"
+  },
+  "notification.csv": {
+   "rows": 270,
+   "sha256": "b4462bd02eb96657a564e268967afe3dd6225ef19c02125a7f874843e819de07"
   },
   "outcome.csv": {
-   "rows": 1242,
-   "sha256": "868355405af484c18b60ad50af9b3389c57ad909d2363e6dd6be9b8e72eca7d7"
+   "rows": 1382,
+   "sha256": "3e711d76aabc8709a3f0f671f3aa747444cb8f3f531440d4c59b60d92c6404a5"
   },
   "review.csv": {
-   "rows": 356,
-   "sha256": "5f3d1f81e08cf63efe61da39d3c73608195ff3575609235d70680806b553df73"
+   "rows": 392,
+   "sha256": "52824e73ed6fd526debda127ae48e9604bb3e55053faa85f1df015c052820300"
   },
   "trust_edge.csv": {
-   "rows": 708,
-   "sha256": "57ba909afb91d90f286912abf0f7a31b329260d960ef19a4cae3483614423171"
+   "rows": 843,
+   "sha256": "cc9164fa66d80c8019471d0821b56807546425bb301dcc3e8cfc296bbb20cd4e"
+  },
+  "user_block.csv": {
+   "rows": 1,
+   "sha256": "e69913d7607b6d5362ece614357af33f6bf61c548e35d70d69ab2cf17a13e118"
   }
  },
  "generator_version": "1.0.0",
