@@ -25,7 +25,12 @@ export default function Listings() {
   const { c } = useTheme();
   const q = useMyListings();
   return (
-    <Screen title="My listings" sub="Everything you lend. Tap one to edit, publish or pause it." scroll={false} footer={<Button label="Lend an item" icon={Plus} block onPress={() => router.push('/listing/new')} />}>
+    <Screen
+      size="lg"
+      title="My listings"
+      sub="Everything you lend. Tap one to edit, publish or pause it."
+      scroll={false}
+      footer={<Button label="Lend an item" icon={Plus} block onPress={() => router.push('/listing/new')} />}>
       <FlatList
         data={q.data ?? []}
         keyExtractor={(x) => x.id}
@@ -48,7 +53,13 @@ export default function Listings() {
               accessibilityRole="button"
               accessibilityLabel={`${x.title}, ${l}`}
               onPress={() => router.push(`/listing/${x.id}`)}
-              style={({ pressed }) => ({ backgroundColor: pressed ? c.surface2 : c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, padding: space.md })}>
+              style={({ pressed }) => ({
+                backgroundColor: pressed ? c.surface2 : c.surface,
+                borderRadius: radius.lg,
+                borderWidth: 1,
+                borderColor: c.border,
+                padding: space.md,
+              })}>
               <Row gap={space.md}>
                 <ItemArt title={x.title} size={56} />
                 <View style={{ flex: 1, gap: 2 }}>

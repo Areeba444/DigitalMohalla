@@ -56,12 +56,19 @@ export default function Extend() {
 
   return (
     <Screen
+      backLabel="Loan"
       title="Ask for more days"
       sub={`Due back ${weekdayDayMonth(due)}. ${other} decides, and the due date stays the same until then.`}
       footer={
         <>
           <FormError>{err}</FormError>
-          <Button label={day && extra > 0 ? `Ask ${other} for ${extra} more day${extra > 1 ? 's' : ''}` : 'Pick a later return day'} block disabled={!day || extra <= 0} loading={busy} onPress={send} />
+          <Button
+            label={day && extra > 0 ? `Ask ${other} for ${extra} more day${extra > 1 ? 's' : ''}` : 'Pick a later return day'}
+            block
+            disabled={!day || extra <= 0}
+            loading={busy}
+            onPress={send}
+          />
         </>
       }>
       <Card>
@@ -77,7 +84,8 @@ export default function Extend() {
               New return day
             </T>
             <T v="smallStrong">
-              {weekdayDayMonth(fromISO(day))} (+{extra} day{extra === 1 ? '' : 's'})
+              {weekdayDayMonth(fromISO(day))} (+{extra} day
+              {extra === 1 ? '' : 's'})
             </T>
           </Row>
         </Card>

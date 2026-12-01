@@ -23,9 +23,10 @@ import { useLoan } from '@/api/loan';
 import { ENDED, HOLD, journeyStep, safeguardText } from '@/lib/copy';
 import { roleLabel } from '@/ui/cards';
 import { firstName, periodDays, periodText } from '@/lib/format';
-import { space } from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeProvider';
+import { font, space } from '@/theme/tokens';
 import { Avatar, Badge, Button, Card, Icon, Row, Stack, Status, T, ToneIcon } from '@/ui/core';
-import { Countdown, Journey, useToast } from '@/ui/data';
+import { Countdown, ItemHead, Journey, useToast } from '@/ui/data';
 import { EvidencePanel } from '@/ui/evidence';
 import { Chips, Field, FormError } from '@/ui/form';
 import { Empty, ErrorView, Screen, Section, Sheet, SkeletonList } from '@/ui/layout';
@@ -42,6 +43,7 @@ const DECLINE_REASONS: [string, string][] = [
 export default function Loan() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const L = useLoan(id);
+  const { c } = useTheme();
   const cmd = useLoanCommand(id);
   const toast = useToast();
   const [sheet, setSheet] = useState<null | 'accept' | 'decline' | 'cancel' | 'extDecline'>(null);
@@ -72,7 +74,13 @@ export default function Loan() {
       setSheet(null);
       after?.();
     } catch (e) {
-      setErr(e instanceof ApiError && e.status === 409 && key === 'accept' ? 'These dates were booked a moment ago by another accepted request, so this one could not go through. Nothing was double-booked.' : e instanceof Error ? e.message : 'Something went wrong.');
+      setErr(
+        e instanceof ApiError && e.status === 409 && key === 'accept'
+          ? 'These dates were booked a moment ago by another accepted request, so this one could not go through. Nothing was double-booked.'
+          : e instanceof Error
+            ? e.message
+            : 'Something went wrong.',
+      );
     } finally {
       setBusy(null);
     }
@@ -88,22 +96,57 @@ export default function Loan() {
     actions.push(
       <Row key="dec" gap={space.sm}>
         <Button label="Decline" kind="secondary" style={{ flex: 1 }} block onPress={() => setSheet('decline')} />
-        <Button label="Suggest dates" icon={CalendarRange} kind="secondary" style={{ flex: 1 }} block onPress={() => router.push(`/request/${id}/counter`)} />
+        <Button
+          label="Suggest dates"
+          icon={CalendarRange}
+          kind="secondary"
+          style={{ flex: 1 }}
+          block
+          onPress={() => router.push(`/request/${id}/counter`)}
+        />
       </Row>,
     );
   }
-  if (L.can('handover_checklist')) actions.push(<Button key="hc" label="Record the handover checklist" icon={Handshake} block onPress={() => router.push(`/request/${id}/handover`)} />);
-  if (L.can('handover_confirm')) actions.push(<Button key="hf" label={`Confirm the handover from ${other}`} icon={Handshake} block onPress={() => router.push(`/request/${id}/handover`)} />);
+  if (L.can('handover_checklist'))
+    actions.push(
+      <Button key="hc" label="Record the handover checklist" icon={Handshake} block onPress={() => router.push(`/request/${id}/handover`)} />,
+    );
+  if (L.can('handover_confirm'))
+    actions.push(
+      <Button key="hf" label={`Confirm the handover from ${other}`} icon={Handshake} block onPress={() => router.push(`/request/${id}/handover`)} />,
+    );
   if (L.can('initiate_return')) {
     actions.push(<Button key="ir" label="I'm returning it" icon={Undo2} block onPress={() => router.push(`/request/${id}/return`)} />);
-    if (!L.extensionPending) actions.push(<Button key="ex" label="Ask for more days" icon={CalendarPlus} kind="secondary" block onPress={() => router.push(`/request/${id}/extend`)} />);
+    if (!L.extensionPending)
+      actions.push(
+        <Button key="ex" label="Ask for more days" icon={CalendarPlus} kind="secondary" block onPress={() => router.push(`/request/${id}/extend`)} />,
+      );
   }
-  if (L.can('return_checklist')) actions.push(<Button key="rc" label="Check it and record the return" icon={PackageCheck} block onPress={() => router.push(`/request/${id}/return`)} />);
-  if (L.can('return_confirm')) actions.push(<Button key="rf" label={`Confirm ${other}'s return report`} icon={PackageCheck} block onPress={() => router.push(`/request/${id}/return`)} />);
-  if (state === 'COMPLETED' || L.can('review')) actions.push(<Button key="rv" label={`Review ${other}`} icon={Star} block onPress={() => router.push(`/request/${id}/review`)} />);
-  if (L.can('cancel') && !L.counterPending) actions.push(<Button key="cx" label="Cancel the request" kind="ghost" block onPress={() => setSheet('cancel')} />);
-  if (L.can('raise_dispute')) actions.push(<Button key="rd" label="Report a problem" icon={Flag} kind="ghost" block onPress={() => router.push(`/request/${id}/report`)} />);
-  if (state === 'DISPUTED' || L.hadDispute) actions.push(<Button key="cs" label="Open the case" icon={Scale} kind={state === 'DISPUTED' ? 'primary' : 'secondary'} block onPress={() => router.push(`/case/${id}`)} />);
+  if (L.can('return_checklist'))
+    actions.push(
+      <Button key="rc" label="Check it and record the return" icon={PackageCheck} block onPress={() => router.push(`/request/${id}/return`)} />,
+    );
+  if (L.can('return_confirm'))
+    actions.push(
+      <Button key="rf" label={`Confirm ${other}'s return report`} icon={PackageCheck} block onPress={() => router.push(`/request/${id}/return`)} />,
+    );
+  if (state === 'COMPLETED' || L.can('review'))
+    actions.push(<Button key="rv" label={`Review ${other}`} icon={Star} block onPress={() => router.push(`/request/${id}/review`)} />);
+  if (L.can('cancel') && !L.counterPending)
+    actions.push(<Button key="cx" label="Cancel the request" kind="ghost" block onPress={() => setSheet('cancel')} />);
+  if (L.can('raise_dispute'))
+    actions.push(<Button key="rd" label="Report a problem" icon={Flag} kind="ghost" block onPress={() => router.push(`/request/${id}/report`)} />);
+  if (state === 'DISPUTED' || L.hadDispute)
+    actions.push(
+      <Button
+        key="cs"
+        label="Open the case"
+        icon={Scale}
+        kind={state === 'DISPUTED' ? 'primary' : 'secondary'}
+        block
+        onPress={() => router.push(`/case/${id}`)}
+      />,
+    );
 
   /* ---------- what happens next, in plain words ---------- */
   const next = (() => {
@@ -112,29 +155,51 @@ export default function Loan() {
       case 'LOCALITY_CHECKED':
         return ['Being checked', 'Your membership is confirmed and an evidence report is prepared for the lender.'];
       case 'HELD_FOR_REVIEW':
-        return ['A moderator checks this first', `${HOLD[r.hold_reason ?? ''] ?? 'A routine human check'}. It isn't a rejection, and ${lend ? "you haven't" : `${other} hasn't`} seen it yet.`];
+        return [
+          'A moderator checks this first',
+          `${HOLD[r.hold_reason ?? ''] ?? 'A routine human check'}. It isn't a rejection, and ${lend ? "you haven't" : `${other} hasn't`} seen it yet.`,
+        ];
       case 'ASSESSED':
         return lend
-          ? ['Your decision', `Read the evidence below, then accept, decline or suggest other dates. With no reply the request expires and ${other} is told.`]
+          ? [
+              'Your decision',
+              `Read the evidence below, then accept, decline or suggest other dates. With no reply the request expires and ${other} is told.`,
+            ]
           : ['Waiting for the lender', `${other} sees an evidence report about this loan and decides. Requests don't block dates until accepted.`];
       case 'ACCEPTED':
         return lend
-          ? ['Handover next', `Meet ${other}, check the item together and record the checklist${r.deposit_required ? ' and the deposit' : ''}. ${other} then confirms.`]
+          ? [
+              'Handover next',
+              `Meet ${other}, check the item together and record the checklist${r.deposit_required ? ' and the deposit' : ''}. ${other} then confirms.`,
+            ]
           : L.can('handover_confirm')
             ? ['Confirm the handover', `${other} recorded the item's condition. Check it matches what's in front of you.`]
             : ['Handover next', `When you meet, ${other} records the item's condition and you confirm it here.`];
       case 'ACTIVE':
-        return lend ? ['Out on loan', `Due back ${due}. ${other} gets a reminder 24 hours before.`] : ['Enjoy it', `Return it by ${due}. You get a reminder 24 hours before. Late returns are reminded, then go to a moderator.`];
+        return lend
+          ? ['Out on loan', `Due back ${due}. ${other} gets a reminder 24 hours before.`]
+          : ['Enjoy it', `Return it by ${due}. You get a reminder 24 hours before. Late returns are reminded, then go to a moderator.`];
       case 'RETURN_INITIATED':
-        return lend ? ['Check the item', `${other} is returning it. Compare it with the handover checklist and record what you find.`] : ['Being returned', `${other} checks it against the handover checklist, then you confirm their report.`];
+        return lend
+          ? ['Check the item', `${other} is returning it. Compare it with the handover checklist and record what you find.`]
+          : ['Being returned', `${other} checks it against the handover checklist, then you confirm their report.`];
       case 'COMPLETED':
         return ['Loan complete', 'It now counts as verified history for both of you. Reviews stay open for 14 days.'];
       case 'DISPUTED':
-        return ['Paused while a moderator reviews', 'Nothing moves forward until a decision with a written reason. Either side can appeal within 7 days.'];
+        return [
+          'Paused while a moderator reviews',
+          'Nothing moves forward until a decision with a written reason. Either side can appeal within 7 days.',
+        ];
       case 'NO_SHOW':
-        return ["The handover didn't happen", "It wasn't confirmed within the grace period, so the booking closed and the dates were released. A no-show is recorded on the loan, not as a judgement of either person."];
+        return [
+          "The handover didn't happen",
+          "It wasn't confirmed within the grace period, so the booking closed and the dates were released. A no-show is recorded on the loan, not as a judgement of either person.",
+        ];
       case 'DECLINED':
-        return ['Declined', lend ? 'The dates stay free for others.' : `${other} declined this request. You can ask for other dates or another item.`];
+        return [
+          'Declined',
+          lend ? 'The dates stay free for others.' : `${other} declined this request. You can ask for other dates or another item.`,
+        ];
       case 'CANCELLED':
         return ['Cancelled', 'Nothing was booked.'];
       case 'EXPIRED':
@@ -147,8 +212,28 @@ export default function Loan() {
   return (
     <Screen
       backFallback="/activity"
+      backLabel="Activity"
       title={title}
       sub={sub}
+      asideHead={
+        <ItemHead
+          title={r.item_title}
+          url={L.item?.photos?.[0]}
+          category={L.item?.category_name}
+          sub={lend ? 'Your listing' : `From ${L.other}${r.deposit_required ? '' : ' · no deposit'}`}
+        />
+      }
+      footerTitle={lend && state === 'ASSESSED' ? 'Your decision' : next[0]}
+      footerNote={lend && state === 'ASSESSED' ? `You have 72 hours from the request. With no reply it expires and ${other} is told.` : undefined}
+      aside={
+        state === 'ASSESSED' ? (
+          <Card tone="muted">
+            <T v="small" color="text2">
+              Requests don't block dates until {lend ? 'you accept' : `${other} accepts`} one.
+            </T>
+          </Card>
+        ) : undefined
+      }
       right={L.replyBy ? <Countdown until={L.replyBy} /> : undefined}
       onRefresh={L.refetch}
       refreshing={L.q.isRefetching}
@@ -197,9 +282,22 @@ export default function Loan() {
               <T v="xs" color="text2">
                 Taking them books a fresh evidence report for the new dates. Keeping yours lets {other} still accept or decline them.
               </T>
-              <Button label="Take the new dates" icon={Check} block loading={busy === 'ca'} onPress={() => run('ca', cmd.counterAccept, 'New dates taken')} />
+              <Button
+                label="Take the new dates"
+                icon={Check}
+                block
+                loading={busy === 'ca'}
+                onPress={() => run('ca', cmd.counterAccept, 'New dates taken')}
+              />
               <Row gap={space.sm}>
-                <Button label="Keep my dates" kind="secondary" style={{ flex: 1 }} block loading={busy === 'cd'} onPress={() => run('cd', cmd.counterDecline, 'You kept your dates')} />
+                <Button
+                  label="Keep my dates"
+                  kind="secondary"
+                  style={{ flex: 1 }}
+                  block
+                  loading={busy === 'cd'}
+                  onPress={() => run('cd', cmd.counterDecline, 'You kept your dates')}
+                />
                 <Button label="Cancel request" kind="ghost" style={{ flex: 1 }} block onPress={() => setSheet('cancel')} />
               </Row>
             </Card>
@@ -222,7 +320,14 @@ export default function Loan() {
                 An extension can't run into another accepted booking; the server checks that for you.
               </T>
               <Row gap={space.sm}>
-                <Button label="Approve" icon={Check} style={{ flex: 1 }} block loading={busy === 'ea'} onPress={() => run('ea', cmd.extensionApprove, 'Extension approved')} />
+                <Button
+                  label="Approve"
+                  icon={Check}
+                  style={{ flex: 1 }}
+                  block
+                  loading={busy === 'ea'}
+                  onPress={() => run('ea', cmd.extensionApprove, 'Extension approved')}
+                />
                 <Button label="Decline" kind="secondary" style={{ flex: 1 }} block onPress={() => setSheet('extDecline')} />
               </Row>
             </Card>
@@ -236,14 +341,38 @@ export default function Loan() {
           )
         ) : null}
 
-        {lend && r.message ? (
-          <Card>
-            <Row gap={space.md} align="flex-start">
-              <Avatar name={L.other} size={44} />
-              <T v="body" style={{ flex: 1 }}>
+        {lend ? (
+          <Card pad={24}>
+            <Row gap={space.md}>
+              <Avatar name={L.other} size={56} />
+              <View style={{ flex: 1 }}>
+                <T
+                  style={{
+                    fontFamily: font.semibold,
+                    fontSize: 21,
+                    letterSpacing: -0.4,
+                    color: c.text,
+                  }}>
+                  {L.other}
+                </T>
+                <T v="small" color="text2">
+                  {state === 'ASSESSED' ? `Wants to borrow your ${r.item_title}` : `Borrowing your ${r.item_title}`}
+                </T>
+              </View>
+            </Row>
+            {r.message ? (
+              <T
+                style={{
+                  marginTop: 20,
+                  fontSize: 18,
+                  lineHeight: 27,
+                  letterSpacing: -0.2,
+                  color: c.text,
+                  fontFamily: font.regular,
+                }}>
                 “{r.message}”
               </T>
-            </Row>
+            ) : null}
           </Card>
         ) : null}
 
@@ -252,7 +381,14 @@ export default function Loan() {
             <EvidencePanel a={r.assessment} name={other} extraSafeguards={(r.moderator_safeguards ?? []).map(safeguardText)} />
           </Section>
         ) : null}
-        {lend && !r.assessment && state === 'HELD_FOR_REVIEW' ? <Empty icon={Gem} tone="violet" title="With a moderator" text="You'll see the request and its evidence report once a moderator clears it." /> : null}
+        {lend && !r.assessment && state === 'HELD_FOR_REVIEW' ? (
+          <Empty
+            icon={Gem}
+            tone="violet"
+            title="With a moderator"
+            text="You'll see the request and its evidence report once a moderator clears it."
+          />
+        ) : null}
 
         {!lend && ['ASSESSED', 'ACCEPTED', 'ACTIVE'].includes(state) ? (
           <Card tone="muted">
@@ -284,7 +420,11 @@ export default function Loan() {
             {[...r.reports]
               .sort((a, b) => a.created_at.localeCompare(b.created_at))
               .map((rep, i) => (
-                <ReportCard key={i} r={rep} who={rep.reporter_role === r.your_role ? 'Your' : rep.reporter_role === 'LENDER' ? r.lender_name : r.borrower_name} />
+                <ReportCard
+                  key={i}
+                  r={rep}
+                  who={rep.reporter_role === r.your_role ? 'Your' : rep.reporter_role === 'LENDER' ? r.lender_name : r.borrower_name}
+                />
               ))}
           </Section>
         ) : null}
@@ -299,7 +439,9 @@ export default function Loan() {
             </Row>
           </Card>
         ) : null}
-        {state === 'NO_SHOW' ? <Empty icon={UserX} tone="neutral" title="Dates released" text="Think it's wrong? Report it within 7 days of the loan ending." /> : null}
+        {state === 'NO_SHOW' ? (
+          <Empty icon={UserX} tone="neutral" title="Dates released" text="Think it's wrong? Report it within 7 days of the loan ending." />
+        ) : null}
 
         <Section title="Timeline" gap={space.md}>
           <Card>
@@ -335,11 +477,21 @@ export default function Loan() {
         <Button label="Not yet" kind="ghost" block onPress={() => setSheet(null)} />
       </Sheet>
 
-      <Sheet open={sheet === 'decline' || sheet === 'extDecline'} onClose={() => setSheet(null)} title={sheet === 'decline' ? `Decline ${other}'s request?` : 'Decline the extension?'}>
+      <Sheet
+        open={sheet === 'decline' || sheet === 'extDecline'}
+        onClose={() => setSheet(null)}
+        title={sheet === 'decline' ? `Decline ${other}'s request?` : 'Decline the extension?'}>
         <T v="body" color="text2">
           {sheet === 'decline' ? `${other} is told the request was declined. A reason is optional.` : `${other} is told the due date stays ${due}.`}
         </T>
-        {sheet === 'decline' ? <Chips label="Quick reasons" value={DECLINE_REASONS.some(([k]) => k === reason) ? reason : null} onChange={(k) => setReason(k ?? '')} options={DECLINE_REASONS} /> : null}
+        {sheet === 'decline' ? (
+          <Chips
+            label="Quick reasons"
+            value={DECLINE_REASONS.some(([k]) => k === reason) ? reason : null}
+            onChange={(k) => setReason(k ?? '')}
+            options={DECLINE_REASONS}
+          />
+        ) : null}
         <Field label="Reason (optional)" value={reason} onChangeText={setReason} multiline max={200} />
         <FormError>{err}</FormError>
         <Button
@@ -361,7 +513,13 @@ export default function Loan() {
           {other} is told you no longer need it. You can always ask again.
         </T>
         <FormError>{err}</FormError>
-        <Button label="Cancel request" kind="danger" block loading={busy === 'cancel'} onPress={() => run('cancel', cmd.cancel, 'Request cancelled')} />
+        <Button
+          label="Cancel request"
+          kind="danger"
+          block
+          loading={busy === 'cancel'}
+          onPress={() => run('cancel', cmd.cancel, 'Request cancelled')}
+        />
         <Button label="Keep it" kind="ghost" block onPress={() => setSheet(null)} />
       </Sheet>
     </Screen>

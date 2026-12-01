@@ -32,30 +32,12 @@ type TProps = TextProps & {
 export function T({ v = 'body', color = 'text', center, style, ...rest }: TProps) {
   const { c } = useTheme();
   const col =
-    color === 'text' || color === 'text2' || color === 'text3' || color === 'primary' || color === 'onPrimary'
-      ? c[color]
-      : c.tone[color].ink;
-  return (
-    <Text
-      maxFontSizeMultiplier={1.6}
-      style={[type[v], { color: col }, center && { textAlign: 'center' }, style]}
-      {...rest}
-    />
-  );
+    color === 'text' || color === 'text2' || color === 'text3' || color === 'primary' || color === 'onPrimary' ? c[color] : c.tone[color].ink;
+  return <Text maxFontSizeMultiplier={1.6} style={[type[v], { color: col }, center && { textAlign: 'center' }, style]} {...rest} />;
 }
 
 /* ---------------- Icon ---------------- */
-export function Icon({
-  as: I,
-  size = 'md',
-  color,
-  tone,
-}: {
-  as: LucideIcon;
-  size?: keyof typeof iconSize | number;
-  color?: string;
-  tone?: Tone;
-}) {
+export function Icon({ as: I, size = 'md', color, tone }: { as: LucideIcon; size?: keyof typeof iconSize | number; color?: string; tone?: Tone }) {
   const { c } = useTheme();
   const px = typeof size === 'number' ? size : iconSize[size];
   return <I size={px} strokeWidth={1.9} color={color ?? (tone ? c.tone[tone].ink : c.text2)} aria-hidden />;
@@ -99,7 +81,16 @@ export function Row({
   return (
     <View
       {...rest}
-      style={[{ flexDirection: 'row', alignItems: align, justifyContent: justify, gap, flexWrap: wrap ? 'wrap' : 'nowrap' }, style]}>
+      style={[
+        {
+          flexDirection: 'row',
+          alignItems: align,
+          justifyContent: justify,
+          gap,
+          flexWrap: wrap ? 'wrap' : 'nowrap',
+        },
+        style,
+      ]}>
       {children}
     </View>
   );
@@ -138,10 +129,20 @@ export function Card({
     padding: pad,
     borderWidth: tone ? 0 : 1,
     borderColor: c.border,
-    ...(elevated && scheme === 'light'
+    ...(!tone && scheme === 'light'
       ? Platform.select({
-          web: { boxShadow: '0 1px 2px rgba(13,15,14,.04), 0 8px 24px -10px rgba(13,15,14,.12)' } as ViewStyle,
-          default: { elevation: 2, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+          web: {
+            boxShadow: elevated ? '0 1px 2px rgba(13,15,14,.04), 0 8px 24px -10px rgba(13,15,14,.12)' : '0 1px 2px rgba(13,15,14,.05)',
+          } as ViewStyle,
+          default: elevated
+            ? {
+                elevation: 2,
+                shadowColor: '#000',
+                shadowOpacity: 0.08,
+                shadowRadius: 12,
+                shadowOffset: { width: 0, height: 4 },
+              }
+            : {},
         })
       : null),
   };
@@ -166,27 +167,26 @@ type BtnProps = Omit<PressableProps, 'children' | 'style'> & {
   icon?: LucideIcon;
   loading?: boolean;
   block?: boolean;
-  size?: 'md' | 'sm';
+  size?: 'lg' | 'md' | 'sm';
   style?: StyleProp<ViewStyle>;
 };
-export const Button = memo(function Button({
-  label,
-  kind = 'primary',
-  icon,
-  loading,
-  block,
-  size = 'md',
-  disabled,
-  style,
-  ...rest
-}: BtnProps) {
+export const Button = memo(function Button({ label, kind = 'primary', icon, loading, block, size = 'md', disabled, style, ...rest }: BtnProps) {
   const { c } = useTheme();
   const off = disabled || loading;
   const spec: Record<BtnKind, { bg: string; pressed: string; fg: string; border?: string }> = {
     primary: { bg: c.primary, pressed: c.primaryPressed, fg: c.onPrimary },
-    secondary: { bg: c.surface, pressed: c.surface2, fg: c.text, border: c.border2 },
+    secondary: {
+      bg: c.surface,
+      pressed: c.surface2,
+      fg: c.text,
+      border: c.border2,
+    },
     ghost: { bg: 'transparent', pressed: c.surface2, fg: c.text },
-    danger: { bg: c.tone.coral.solid, pressed: c.tone.coral.ink, fg: '#FFFFFF' },
+    danger: {
+      bg: c.tone.coral.solid,
+      pressed: c.tone.coral.ink,
+      fg: '#FFFFFF',
+    },
     soft: { bg: c.tone.green.soft, pressed: c.surface3, fg: c.tone.green.ink },
   };
   const s = spec[kind];
@@ -198,12 +198,24 @@ export const Button = memo(function Button({
       disabled={off}
       android_ripple={{ color: c.surface3 }}
       hitSlop={size === 'sm' ? 6 : 0}
-      style={({ pressed }) => [
+      style={(state) => [
         {
-          minHeight: size === 'sm' ? 40 : TAP,
-          paddingHorizontal: size === 'sm' ? space.md : space.xl,
-          borderRadius: radius.pill,
-          backgroundColor: pressed ? s.pressed : s.bg,
+          minHeight: size === 'sm' ? 38 : size === 'lg' ? 52 : TAP - 2,
+          paddingHorizontal: size === 'sm' ? space.md : size === 'lg' ? 22 : 18,
+          borderRadius: size === 'sm' ? 10 : size === 'lg' ? 14 : radius.sm,
+          backgroundColor: state.pressed || (state as { hovered?: boolean }).hovered ? s.pressed : s.bg,
+          transform: [{ scale: state.pressed ? 0.97 : 1 }],
+          ...(Platform.OS === 'web'
+            ? ({
+                boxShadow:
+                  kind === 'primary'
+                    ? `inset 0 1px 0 rgba(255,255,255,.15), 0 6px 16px -8px ${c.primary}`
+                    : kind === 'secondary'
+                      ? '0 1px 2px rgba(13,15,14,.05)'
+                      : undefined,
+                transitionDuration: '160ms',
+              } as ViewStyle)
+            : null),
           borderWidth: s.border ? 1 : 0,
           borderColor: s.border,
           flexDirection: 'row',
@@ -216,12 +228,16 @@ export const Button = memo(function Button({
         style,
       ]}
       {...rest}>
-      {loading ? (
-        <ActivityIndicator color={s.fg} size="small" />
-      ) : icon ? (
-        <Icon as={icon} size="sm" color={s.fg} />
-      ) : null}
-      <Text style={[type.smallStrong, { color: s.fg, fontSize: size === 'sm' ? 14 : 15 }]} numberOfLines={1}>
+      {loading ? <ActivityIndicator color={s.fg} size="small" /> : icon ? <Icon as={icon} size="sm" color={s.fg} /> : null}
+      <Text
+        style={[
+          type.smallStrong,
+          {
+            color: s.fg,
+            fontSize: size === 'sm' ? 14 : size === 'lg' ? 16 : 15,
+          },
+        ]}
+        numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
@@ -313,7 +329,17 @@ export function ListRow({
       {onPress && chevron ? <ChevronGlyph /> : null}
     </Row>
   );
-  if (!onPress) return <View style={{ minHeight: TAP, paddingVertical: space.md, justifyContent: 'center' }}>{body}</View>;
+  if (!onPress)
+    return (
+      <View
+        style={{
+          minHeight: TAP,
+          paddingVertical: space.md,
+          justifyContent: 'center',
+        }}>
+        {body}
+      </View>
+    );
   return (
     <Pressable
       onPress={onPress}
@@ -336,21 +362,21 @@ export function ListRow({
 
 function ChevronGlyph() {
   const { c } = useTheme();
-  return <Text style={{ color: c.text3, fontSize: 22, fontFamily: font.regular, marginTop: -2 }}>›</Text>;
+  return (
+    <Text
+      style={{
+        color: c.text3,
+        fontSize: 22,
+        fontFamily: font.regular,
+        marginTop: -2,
+      }}>
+      ›
+    </Text>
+  );
 }
 
 /* ---------------- Badges and status ---------------- */
-export function Badge({
-  label,
-  tone = 'neutral',
-  icon,
-  outline,
-}: {
-  label: string;
-  tone?: Tone;
-  icon?: LucideIcon;
-  outline?: boolean;
-}) {
+export function Badge({ label, tone = 'neutral', icon, outline }: { label: string; tone?: Tone; icon?: LucideIcon; outline?: boolean }) {
   const { c } = useTheme();
   const t = c.tone[tone];
   return (
@@ -380,7 +406,14 @@ export function Status({ label, tone = 'neutral' }: { label: string; tone?: Tone
   const { c } = useTheme();
   return (
     <Row gap={6}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.tone[tone].solid }} />
+      <View
+        style={{
+          width: 8,
+          height: 8,
+          borderRadius: 4,
+          backgroundColor: c.tone[tone].solid,
+        }}
+      />
       <T v="xs" color={tone === 'neutral' ? 'text2' : tone}>
         {label}
       </T>
@@ -408,7 +441,12 @@ export function Avatar({ name, size = 40, tone = 'neutral' }: { name: string; si
         alignItems: 'center',
         justifyContent: 'center',
       }}>
-      <Text style={{ fontFamily: font.semibold, fontSize: size * 0.38, color: tone === 'neutral' ? c.text2 : c.tone[tone].ink }}>
+      <Text
+        style={{
+          fontFamily: font.semibold,
+          fontSize: size * 0.38,
+          color: tone === 'neutral' ? c.text2 : c.tone[tone].ink,
+        }}>
         {initials || '?'}
       </Text>
     </View>

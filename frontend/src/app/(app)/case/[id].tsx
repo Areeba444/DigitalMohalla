@@ -33,16 +33,22 @@ export default function CaseView() {
 
   if (q.isLoading)
     return (
-      <Screen backFallback="/activity">
+      <Screen size="lg" backFallback="/activity">
         <SkeletonList n={3} />
       </Screen>
     );
   const d = q.data;
   if (!d)
     return (
-      <Screen backFallback="/activity">
+      <Screen size="lg" backFallback="/activity">
         {q.error && 'status' in q.error && (q.error as { status: number }).status === 404 ? (
-          <Empty icon={Scale} tone="neutral" title="No case for this loan" text="Nothing has been reported about it." action={<Button label="Back to the loan" onPress={() => router.replace(`/request/${id}`)} />} />
+          <Empty
+            icon={Scale}
+            tone="neutral"
+            title="No case for this loan"
+            text="Nothing has been reported about it."
+            action={<Button label="Back to the loan" onPress={() => router.replace(`/request/${id}`)} />}
+          />
         ) : (
           <ErrorView error={q.error} onRetry={q.refetch} />
         )}
@@ -89,7 +95,32 @@ export default function CaseView() {
 
   return (
     <Screen
+      size="lg"
       backFallback="/activity"
+      backLabel="Activity"
+      aside={
+        <View style={{ gap: space.md }}>
+          {!decided ? (
+            <Card tone="muted">
+              <Row gap={space.md} align="flex-start">
+                <ToneIcon icon={Lock} tone="saffron" size={34} />
+                <View style={{ flex: 1 }}>
+                  <T v="smallStrong">Loan paused</T>
+                  <T v="xs" color="text2">
+                    Nothing moves forward until a decision with a written reason.
+                  </T>
+                </View>
+              </Row>
+            </Card>
+          ) : null}
+          <Card>
+            <T v="smallStrong">Who can see this</T>
+            <T v="xs" color="text2" style={{ marginTop: 4 }}>
+              Both of you and your community's moderators. A moderator who is part of the loan can't decide it.
+            </T>
+          </Card>
+        </View>
+      }
       eyebrow={<Badge label={`Case · ${what}`} tone="coral" icon={Scale} />}
       title={raisedByMe ? `You reported: ${what.toLowerCase()}` : `${other} reported a problem`}
       sub={`${d.item_title} · ${periodText(d.requested_period, { backBy: false })}`}
@@ -117,7 +148,9 @@ export default function CaseView() {
               block
               disabled={!reply.trim()}
               loading={statement.isPending}
-              onPress={() => statement.mutate({ caseId: c.id, statement: reply.trim() }, { onSuccess: () => (setReply(''), toast('Statement sent')) })}
+              onPress={() =>
+                statement.mutate({ caseId: c.id, statement: reply.trim() }, { onSuccess: () => (setReply(''), toast('Statement sent')) })
+              }
             />
           </Card>
         ) : null}
@@ -135,7 +168,13 @@ export default function CaseView() {
                 ) : null}
               </View>
             </Row>
-            {decisionReason ? <T v="body">“{decisionReason}”</T> : <T v="small" color="text2">It was made with a written reason, kept in the case record. If you disagree, you can appeal below.</T>}
+            {decisionReason ? (
+              <T v="body">“{decisionReason}”</T>
+            ) : (
+              <T v="small" color="text2">
+                It was made with a written reason, kept in the case record. If you disagree, you can appeal below.
+              </T>
+            )}
           </Card>
         ) : null}
 
@@ -157,7 +196,14 @@ export default function CaseView() {
             <T v="small" color="text2">
               One appeal per case, within {APPEAL_DAYS} days. If it's overturned, the loan's outcome is re-evaluated.
             </T>
-            <Field label="Why should it be looked at again?" value={why} onChangeText={setWhy} multiline max={1000} error={why && why.trim().length < 20 ? 'Say why in a sentence or two.' : null} />
+            <Field
+              label="Why should it be looked at again?"
+              value={why}
+              onChangeText={setWhy}
+              multiline
+              max={1000}
+              error={why && why.trim().length < 20 ? 'Say why in a sentence or two.' : null}
+            />
             <FormError>{appeal.error?.message}</FormError>
             <Button
               label="Send appeal"
@@ -176,7 +222,8 @@ export default function CaseView() {
               <View style={{ flex: 1, gap: 2 }}>
                 <T v="smallStrong">Loan paused</T>
                 <T v="small" color="text2">
-                  Nothing moves forward until a decision with a written reason. {raisedByMe ? `${other} has 72 hours to give their side.` : 'You can give your side when a moderator asks.'}
+                  Nothing moves forward until a decision with a written reason.{' '}
+                  {raisedByMe ? `${other} has 72 hours to give their side.` : 'You can give your side when a moderator asks.'}
                 </T>
               </View>
             </Row>
@@ -200,7 +247,10 @@ export default function CaseView() {
               <Card key={s.id}>
                 <Row justify="space-between">
                   <T v="smallStrong">
-                    {s.author_name} <T v="small" color="text3">· {s.author_role.toLowerCase()}</T>
+                    {s.author_name}{' '}
+                    <T v="small" color="text3">
+                      · {s.author_role.toLowerCase()}
+                    </T>
                   </T>
                   <T v="xs" color="text3">
                     {stamp(s.created_at)}
@@ -230,8 +280,16 @@ export default function CaseView() {
                 decided || c.status === 'WITHDRAWN'
                   ? []
                   : [
-                      { state: 'todo', title: 'A moderator reviews both sides', detail: 'They may ask either of you a question' },
-                      { state: 'todo', title: 'Decision with a written reason', detail: `Either side can appeal within ${APPEAL_DAYS} days` },
+                      {
+                        state: 'todo',
+                        title: 'A moderator reviews both sides',
+                        detail: 'They may ask either of you a question',
+                      },
+                      {
+                        state: 'todo',
+                        title: 'Decision with a written reason',
+                        detail: `Either side can appeal within ${APPEAL_DAYS} days`,
+                      },
                     ]
               }
             />
@@ -263,7 +321,12 @@ export default function CaseView() {
           The case closes as withdrawn and the loan goes back to where it was, so it can finish normally.
         </T>
         <FormError>{err}</FormError>
-        <Button label="Withdraw" block loading={busy} onPress={() => run(cmd.withdrawDispute, 'Report withdrawn. Loan restored.', () => (setWithdraw(false), router.replace(`/request/${id}`)))} />
+        <Button
+          label="Withdraw"
+          block
+          loading={busy}
+          onPress={() => run(cmd.withdrawDispute, 'Report withdrawn. Loan restored.', () => (setWithdraw(false), router.replace(`/request/${id}`)))}
+        />
         <Button label="Keep it open" kind="ghost" block onPress={() => setWithdraw(false)} />
       </Sheet>
     </Screen>

@@ -24,7 +24,13 @@ export default function Audit() {
   const [offset, setOffset] = useState(0);
   const [open, setOpen] = useState<AuditEntry | null>(null);
   const [purpose, setPurpose] = useState('');
-  const f: AuditFilters = { result, action: action.trim() || null, actor: actor.trim() || null, limit: PAGE, offset };
+  const f: AuditFilters = {
+    result,
+    action: action.trim() || null,
+    actor: actor.trim() || null,
+    limit: PAGE,
+    offset,
+  };
   const q = useAudit(f);
   const unmask = useUnmask();
   const toast = useToast();
@@ -32,7 +38,13 @@ export default function Audit() {
   const page = q.data;
 
   return (
-    <Screen title="Audit log" sub="Every decision, rejected command and data view, hash-chained." scroll={false} backFallback="/console">
+    <Screen
+      size="lg"
+      console
+      title="Audit log"
+      sub="Every decision, rejected command and data view, hash-chained."
+      scroll={false}
+      backFallback="/console">
       <ConsoleTabs active="audit" />
       {forbidden ? (
         <Empty icon={ShieldOff} tone="neutral" title="For platform admins" text="The full audit log is only open to admins." />
@@ -50,7 +62,8 @@ export default function Audit() {
                   <Row gap={space.md} align="flex-start">
                     <ToneIcon icon={ShieldAlert} tone="coral" />
                     <T v="small" style={{ flex: 1 }}>
-                      {page.tampered} entr{page.tampered === 1 ? 'y fails' : 'ies fail'} the hash check on this page. The record may have been changed outside the app.
+                      {page.tampered} entr
+                      {page.tampered === 1 ? 'y fails' : 'ies fail'} the hash check on this page. The record may have been changed outside the app.
                     </T>
                   </Row>
                 </Card>
@@ -84,7 +97,13 @@ export default function Audit() {
               />
               <Row gap={space.sm}>
                 <View style={{ flex: 1 }}>
-                  <Field label="Action" value={action} onChangeText={(t) => (setAction(t), setOffset(0))} autoCapitalize="none" placeholder="e.g. decision" />
+                  <Field
+                    label="Action"
+                    value={action}
+                    onChangeText={(t) => (setAction(t), setOffset(0))}
+                    autoCapitalize="none"
+                    placeholder="e.g. decision"
+                  />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Field label="Actor" value={actor} onChangeText={(t) => (setActor(t), setOffset(0))} autoCapitalize="none" />
@@ -92,7 +111,15 @@ export default function Audit() {
               </Row>
             </Stack>
           }
-          ListEmptyComponent={q.isLoading ? <SkeletonList n={5} h={72} /> : q.error ? <ErrorView error={q.error} onRetry={q.refetch} /> : <Empty icon={ScrollText} title="No entries" text="Nothing matches these filters." />}
+          ListEmptyComponent={
+            q.isLoading ? (
+              <SkeletonList n={5} h={72} />
+            ) : q.error ? (
+              <ErrorView error={q.error} onRetry={q.refetch} />
+            ) : (
+              <Empty icon={ScrollText} title="No entries" text="Nothing matches these filters." />
+            )
+          }
           renderItem={({ item: e }) => (
             <Card onPress={() => setOpen(e)} pad={space.md} accessibilityLabel={`${e.action}, ${e.outcome}, ${stamp(e.occurred_at)}`}>
               <Row justify="space-between" gap={space.sm}>
@@ -150,7 +177,13 @@ export default function Audit() {
                   <Icon as={Eye} />
                   <T v="smallStrong">Unmask identities</T>
                 </Row>
-                <Field label="Purpose" value={purpose} onChangeText={setPurpose} multiline help="At least 10 characters. Your unmasking is itself written to the log." />
+                <Field
+                  label="Purpose"
+                  value={purpose}
+                  onChangeText={setPurpose}
+                  multiline
+                  help="At least 10 characters. Your unmasking is itself written to the log."
+                />
                 <FormError>{unmask.error?.message}</FormError>
                 <Button
                   label="Unmask this entry"
@@ -159,8 +192,14 @@ export default function Audit() {
                   loading={unmask.isPending}
                   onPress={() =>
                     unmask.mutate(
-                      { source: open.source as 'event' | 'audit', id: open.id, purpose: purpose.trim() },
-                      { onSuccess: (e) => (setOpen(e), setPurpose(''), toast('Unmasked. This view is logged.')) },
+                      {
+                        source: open.source as 'event' | 'audit',
+                        id: open.id,
+                        purpose: purpose.trim(),
+                      },
+                      {
+                        onSuccess: (e) => (setOpen(e), setPurpose(''), toast('Unmasked. This view is logged.')),
+                      },
                     )
                   }
                 />

@@ -58,14 +58,34 @@ export default function Handover() {
   if (doneMsg)
     return (
       <Screen back={false}>
-        <Done title={doneMsg} text={L.isLender ? `${other} sees your checklist${photos ? ' and photos' : ''}. The loan starts when they confirm.` : `Return it to ${L.other} by ${due}. You get a reminder 24 hours before.`} />
+        <Done
+          title={doneMsg}
+          text={
+            L.isLender
+              ? `${other} sees your checklist${photos ? ' and photos' : ''}. The loan starts when they confirm.`
+              : `Return it to ${L.other} by ${due}. You get a reminder 24 hours before.`
+          }
+        />
         {L.isLender ? (
           <Card>
             <Timeline
               steps={[
-                { state: 'done', title: 'Checklist recorded', detail: photos ? `${photos} photo${photos > 1 ? 's' : ''}` : 'Reduced evidence: no photos', code: 'condition report · HANDOVER' },
-                { state: 'now', title: `${other} confirms`, detail: 'A reminder goes out if they haven’t within 24 hours' },
-                { state: 'todo', title: `Borrowed until ${due}`, code: 'handover_confirmed' },
+                {
+                  state: 'done',
+                  title: 'Checklist recorded',
+                  detail: photos ? `${photos} photo${photos > 1 ? 's' : ''}` : 'Reduced evidence: no photos',
+                  code: 'condition report · HANDOVER',
+                },
+                {
+                  state: 'now',
+                  title: `${other} confirms`,
+                  detail: 'A reminder goes out if they haven’t within 24 hours',
+                },
+                {
+                  state: 'todo',
+                  title: `Borrowed until ${due}`,
+                  code: 'handover_confirmed',
+                },
               ]}
             />
           </Card>
@@ -79,13 +99,23 @@ export default function Handover() {
     if (!L.can('handover_checklist') && !saved)
       return (
         <Screen>
-          <Empty icon={Smartphone} tone="sky" title={`Waiting for ${other}`} text="The handover checklist is recorded. The loan starts when they confirm it." action={<Button label="Back to the loan" onPress={() => router.replace(`/request/${id}`)} />} />
+          <Empty
+            icon={Smartphone}
+            tone="sky"
+            title={`Waiting for ${other}`}
+            text="The handover checklist is recorded. The loan starts when they confirm it."
+            action={<Button label="Back to the loan" onPress={() => router.replace(`/request/${id}`)} />}
+          />
         </Screen>
       );
     const allTicked = CHECKS.every(([k]) => checks[k]);
     const ready = allTicked && (!r.deposit_required || deposit);
     return (
       <Screen
+        backLabel="Loan"
+        size="md"
+        asideHead={<ItemHeader title={r.item_title} url={L.item?.photos?.[0]} category={L.item?.category_name} sub={`${L.other} · back by ${due}`} />}
+        footerTitle="Ready?"
         title={`Check the ${r.item_title} with ${other}`}
         sub={`${other} sees exactly what you record, and you both compare against it at return.`}
         footer={
@@ -99,7 +129,12 @@ export default function Handover() {
                 loading={busy}
                 onPress={() =>
                   call(
-                    () => cmd.handoverChecklist({ checklist: Object.fromEntries(CHECKS.map(([k]) => [k, true])), deposit_received: r.deposit_required ? deposit : null, notes: notes.trim() || null }),
+                    () =>
+                      cmd.handoverChecklist({
+                        checklist: Object.fromEntries(CHECKS.map(([k]) => [k, true])),
+                        deposit_received: r.deposit_required ? deposit : null,
+                        notes: notes.trim() || null,
+                      }),
                     () => {
                       setSaved(true);
                       toast('Checklist saved. Add photos, or finish without them.');
@@ -112,7 +147,6 @@ export default function Handover() {
             )}
           </>
         }>
-        <ItemHeader title={r.item_title} sub={`${L.other} · back by ${due}`} />
         <Section title="1. Condition checklist">
           <Card pad={space.md}>
             {CHECKS.map(([k, l]) => (
@@ -121,10 +155,24 @@ export default function Handover() {
           </Card>
           {r.deposit_required ? (
             <Card pad={space.md}>
-              <CheckRow label="I received the deposit in person" sub="Recorded only. No money moves through the app." checked={deposit} disabled={saved} onChange={setDeposit} />
+              <CheckRow
+                label="I received the deposit in person"
+                sub="Recorded only. No money moves through the app."
+                checked={deposit}
+                disabled={saved}
+                onChange={setDeposit}
+              />
             </Card>
           ) : null}
-          <Field label="Notes (optional)" value={notes} onChangeText={setNotes} multiline max={500} editable={!saved} placeholder="e.g. small scratch on the side, already there" />
+          <Field
+            label="Notes (optional)"
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+            max={500}
+            editable={!saved}
+            placeholder="e.g. small scratch on the side, already there"
+          />
         </Section>
         <Section title="2. Photos">
           <Card style={{ opacity: saved ? 1 : 0.55 }}>
@@ -143,17 +191,41 @@ export default function Handover() {
   if (!lenderReport || !L.can('handover_confirm'))
     return (
       <Screen>
-        <Empty icon={Smartphone} tone="sky" title={lenderReport ? 'Already confirmed' : `Waiting for ${other}'s checklist`} text={lenderReport ? 'Your confirmation is recorded.' : `When you meet, ${other} records the condition. You'll confirm it here.`} action={<Button label="Back to the loan" onPress={() => router.replace(`/request/${id}`)} />} />
+        <Empty
+          icon={Smartphone}
+          tone="sky"
+          title={lenderReport ? 'Already confirmed' : `Waiting for ${other}'s checklist`}
+          text={lenderReport ? 'Your confirmation is recorded.' : `When you meet, ${other} records the condition. You'll confirm it here.`}
+          action={<Button label="Back to the loan" onPress={() => router.replace(`/request/${id}`)} />}
+        />
       </Screen>
     );
   return (
     <Screen
+      backLabel="Loan"
+      size="md"
+      asideHead={<ItemHeader title={r.item_title} url={L.item?.photos?.[0]} category={L.item?.category_name} sub={`From ${L.other}`} />}
       title={`Confirm the ${r.item_title} from ${other}`}
       sub="Check it matches what's in front of you."
       footer={
         <>
           <FormError>{err}</FormError>
-          <Button label="It matches. Start the loan" icon={Check} block loading={busy && !mismatch} onPress={() => call(() => cmd.handoverConfirm({ condition_agreed: true, notes: notes.trim() || null }), () => setDoneMsg(`Enjoy the ${r.item_title}`))} />
+          <Button
+            label="It matches. Start the loan"
+            icon={Check}
+            block
+            loading={busy && !mismatch}
+            onPress={() =>
+              call(
+                () =>
+                  cmd.handoverConfirm({
+                    condition_agreed: true,
+                    notes: notes.trim() || null,
+                  }),
+                () => setDoneMsg(`Enjoy the ${r.item_title}`),
+              )
+            }
+          />
           <Button label="Something doesn't match" kind="ghost" block onPress={() => setMismatch(true)} />
         </>
       }>
@@ -188,7 +260,11 @@ export default function Handover() {
           disabled={!notes.trim()}
           onPress={() =>
             call(
-              () => cmd.handoverConfirm({ condition_agreed: false, notes: notes.trim() }),
+              () =>
+                cmd.handoverConfirm({
+                  condition_agreed: false,
+                  notes: notes.trim(),
+                }),
               () => {
                 setMismatch(false);
                 toast("Disagreement recorded. The loan hasn't started.", 'saffron');

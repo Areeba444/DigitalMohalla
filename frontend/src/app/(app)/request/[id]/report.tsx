@@ -37,7 +37,10 @@ export default function Report() {
   if (sent)
     return (
       <Screen back={false}>
-        <Done title="Sent to the moderators" text={`${other} is asked for their side and has 72 hours to reply. You can withdraw any time before a decision.`} />
+        <Done
+          title="Sent to the moderators"
+          text={`${other} is asked for their side and has 72 hours to reply. You can withdraw any time before a decision.`}
+        />
         <Card>
           <T v="h3">Add photos (optional)</T>
           <T v="small" color="text2" style={{ marginVertical: space.sm }}>
@@ -78,6 +81,7 @@ export default function Report() {
 
   return (
     <Screen
+      backLabel="Loan"
       title="Report a problem"
       sub="Problems can be reported up to 7 days after the loan ends."
       footer={
@@ -86,22 +90,40 @@ export default function Report() {
           <Button label="Send to moderators" kind="danger" block loading={busy} onPress={submit} />
         </>
       }>
-      <ItemHeader title={L.r.item_title} sub={`${L.isLender ? 'Lent to' : 'Borrowed from'} ${L.other} · ${periodText(L.r.requested_period, { backBy: false })}`} />
+      <ItemHeader
+        title={L.r.item_title}
+        url={L.item?.photos?.[0]}
+        category={L.item?.category_name}
+        sub={`${L.isLender ? 'Lent to' : 'Borrowed from'} ${L.other} · ${periodText(L.r.requested_period, { backBy: false })}`}
+      />
       <Section title="What happened?">
         <OptionCards
           label="What happened?"
           value={reason}
           onChange={setReason}
-          options={(Object.keys(DISPUTE_REASON) as DisputeReason[]).map((k) => ({ key: k, title: DISPUTE_REASON[k].label, icon: DISPUTE_REASON[k].icon, tone: 'coral' as const }))}
+          options={(Object.keys(DISPUTE_REASON) as DisputeReason[]).map((k) => ({
+            key: k,
+            title: DISPUTE_REASON[k].label,
+            icon: DISPUTE_REASON[k].icon,
+            tone: 'coral' as const,
+          }))}
         />
       </Section>
       <Stack style={{ marginTop: space.xl }}>
-        <Field label="Describe it" value={text} onChangeText={setText} multiline max={1000} help="Say what you saw. The moderator sees both checklists and every photo." />
+        <Field
+          label="Describe it"
+          value={text}
+          onChangeText={setText}
+          multiline
+          max={1000}
+          help="Say what you saw. The moderator sees both checklists and every photo."
+        />
         <Card tone="saffron">
           <Row gap={space.md} align="flex-start">
             <ToneIcon icon={Lock} tone="saffron" size={32} />
             <T v="small" style={{ flex: 1 }}>
-              The loan pauses while it's reviewed. {other} is asked for their side and has 72 hours to reply. You can withdraw any time before a decision.
+              The loan pauses while it's reviewed. {other} is asked for their side and has 72 hours to reply. You can withdraw any time before a
+              decision.
             </T>
           </Row>
         </Card>

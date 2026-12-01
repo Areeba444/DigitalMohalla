@@ -5,9 +5,10 @@ import { Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space, type } from '@/theme/tokens';
+import { font, space, type } from '@/theme/tokens';
 
 import { T } from './core';
+import { useLayout } from './responsive';
 
 const ICONS: Record<string, [LucideIcon, string]> = {
   index: [House, 'Home'],
@@ -22,6 +23,8 @@ export const TAB_SPACE = 92;
 export function TabBar({ state, navigation }: BottomTabBarProps) {
   const { c, scheme } = useTheme();
   const insets = useSafeAreaInsets();
+  const { wide } = useLayout();
+  if (wide) return null; // the desktop top bar carries the navigation from 900 px
   const routes = state.routes.filter((r) => ICONS[r.name]);
   const left = routes.slice(0, 2);
   const right = routes.slice(2);
@@ -38,33 +41,87 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
         aria-selected={focused}
         accessibilityLabel={label}
         onPress={() => {
-          const e = navigation.emit({ type: 'tabPress', target: r.key, canPreventDefault: true });
+          const e = navigation.emit({
+            type: 'tabPress',
+            target: r.key,
+            canPreventDefault: true,
+          });
           if (!focused && !e.defaultPrevented) navigation.navigate(r.name);
         }}
-        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 56, gap: 2 }}>
-        <I size={22} strokeWidth={focused ? 2.3 : 1.9} color={focused ? c.primary : c.text2} />
-        <T style={[type.xs, { fontSize: 11, color: focused ? c.primary : c.text2 }]}>{label}</T>
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          height: 54,
+          gap: 3,
+        }}>
+        {focused ? (
+          <View
+            style={{
+              position: 'absolute',
+              top: 4,
+              bottom: 4,
+              left: 6,
+              right: 6,
+              borderRadius: 14,
+              backgroundColor: c.tone.green.soft,
+            }}
+          />
+        ) : null}
+        <I size={22} strokeWidth={focused ? 2.2 : 1.9} color={focused ? c.tone.green.ink : c.text3} />
+        <T
+          style={[
+            type.xs,
+            {
+              fontSize: 11,
+              fontFamily: font.semibold,
+              color: focused ? c.tone.green.ink : c.text3,
+            },
+          ]}>
+          {label}
+        </T>
       </Pressable>
     );
   };
 
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(insets.bottom, space.sm) + 4, alignItems: 'center' }}>
+    <View
+      pointerEvents="box-none"
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: Math.max(insets.bottom, space.sm) + 4,
+        alignItems: 'center',
+      }}>
       <View
         accessibilityRole="tablist"
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          width: '92%',
+          width: '94%',
           maxWidth: 520,
-          paddingHorizontal: space.xs,
-          borderRadius: radius.xl,
-          backgroundColor: c.surface,
+          height: 66,
+          padding: 6,
+          borderRadius: 22,
+          backgroundColor: scheme === 'dark' ? 'rgba(18,20,19,0.86)' : 'rgba(255,255,255,0.86)',
           borderWidth: 1,
           borderColor: c.border,
           ...Platform.select({
-            web: { boxShadow: scheme === 'dark' ? '0 10px 30px -12px rgba(0,0,0,.6)' : '0 2px 4px rgba(13,15,14,.04), 0 18px 40px -18px rgba(13,15,14,.3)' },
-            default: { elevation: 8, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
+            web: {
+              boxShadow:
+                scheme === 'dark'
+                  ? '0 2px 6px rgba(0,0,0,.4), 0 30px 70px -24px rgba(0,0,0,.8)'
+                  : '0 2px 4px rgba(13,15,14,.04), 0 24px 60px -20px rgba(13,15,14,.28)',
+              backdropFilter: 'saturate(1.6) blur(20px)',
+            },
+            default: {
+              elevation: 8,
+              shadowColor: '#000',
+              shadowOpacity: 0.12,
+              shadowRadius: 16,
+              shadowOffset: { width: 0, height: 6 },
+            },
           }),
         }}>
         {left.map(tab)}
@@ -73,10 +130,11 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
           accessibilityLabel="Lend an item"
           onPress={() => router.push('/listing/new')}
           style={({ pressed }) => ({
-            width: 52,
-            height: 52,
-            marginHorizontal: space.xs,
-            borderRadius: 18,
+            width: 50,
+            height: 50,
+            marginHorizontal: 6,
+            borderRadius: 17,
+            transform: [{ scale: pressed ? 0.9 : 1 }],
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: pressed ? c.primaryPressed : c.primary,

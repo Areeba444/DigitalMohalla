@@ -19,6 +19,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.api import schemas
 from app.api.deps import current_actor, get_engine
 from app.api.factors import lender_evidence, lender_ranking_values
+from app.api.uploads import item_photos
 from app.config.engine_config import load_engine_config
 from app.domain.lifecycle.service import Actor
 from app.domain.search.embedding import ModelUnavailable, to_pgvector
@@ -139,6 +140,7 @@ def search(
     query_id = _log(engine, actor, q, filters, sort, found, latency_ms, page)
     with engine.connect() as conn:
         evidence = lender_evidence(conn, sorted({r["owner_id"] for r in found.results}, key=str))
+        photos = item_photos(conn, [r["id"] for r in found.results])
     return schemas.SearchOut(
         query_id=query_id,
         mode=found.mode,
@@ -152,6 +154,7 @@ def search(
                 },
                 item_id=r["id"],
                 lender_evidence=evidence[r["owner_id"]],
+                photo_url=(photos.get(r["id"]) or [None])[0],
             )
             for r in found.results
         ],

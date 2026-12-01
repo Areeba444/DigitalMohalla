@@ -20,16 +20,28 @@ export default function Jobs() {
   const [asOf, setAsOf] = useState('');
   if (role !== 'ADMIN')
     return (
-      <Screen title="Scheduled jobs" backFallback="/console">
+      <Screen size="lg" console title="Scheduled jobs" backFallback="/console">
         <Empty icon={Lock} tone="neutral" title="For platform admins" />
       </Screen>
     );
   const asOfOk = !asOf.trim() || !Number.isNaN(Date.parse(asOf.trim()));
   return (
-    <Screen title="Scheduled jobs" sub="Reminders, expiry, no-shows and overdue escalation. Running them twice changes nothing: each job is locked and recorded." backFallback="/console">
+    <Screen
+      size="lg"
+      console
+      title="Scheduled jobs"
+      sub="Reminders, expiry, no-shows and overdue escalation. Running them twice changes nothing: each job is locked and recorded."
+      backFallback="/console">
       <ConsoleTabs active="jobs" />
       <Stack gap={space.lg}>
-        <Field label="Job token" value={token} onChangeText={setToken} secureTextEntry autoCapitalize="none" help="The server's JOB_TOKEN. Used for this run only, never saved." />
+        <Field
+          label="Job token"
+          value={token}
+          onChangeText={setToken}
+          secureTextEntry
+          autoCapitalize="none"
+          help="The server's JOB_TOKEN. Used for this run only, never saved."
+        />
         <Field
           label="Pretend it is (optional)"
           value={asOf}
@@ -46,7 +58,12 @@ export default function Jobs() {
           block
           disabled={!token.trim() || !asOfOk}
           loading={run.isPending}
-          onPress={() => run.mutate({ token: token.trim(), asOf: asOf.trim() ? new Date(asOf.trim()).toISOString() : undefined })}
+          onPress={() =>
+            run.mutate({
+              token: token.trim(),
+              asOf: asOf.trim() ? new Date(asOf.trim()).toISOString() : undefined,
+            })
+          }
         />
         {run.data ? (
           <Section title={`Run at ${stamp(run.data.now)}`}>

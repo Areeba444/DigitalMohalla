@@ -72,7 +72,8 @@ export function BetaCurve({
     const lo = flat ? 0.05 : low!;
     const hi = flat ? 0.95 : high!;
     const band = pts.filter(([x]) => x >= lo && x <= hi);
-    const area = `M${X(lo).toFixed(1)} ${base}` + band.map(([x, y]) => `L${X(x).toFixed(1)} ${Y(y).toFixed(1)}`).join('') + `L${X(hi).toFixed(1)} ${base}Z`;
+    const area =
+      `M${X(lo).toFixed(1)} ${base}` + band.map(([x, y]) => `L${X(x).toFixed(1)} ${Y(y).toFixed(1)}`).join('') + `L${X(hi).toFixed(1)} ${base}Z`;
     return { line, area, base, X, lo, hi };
   }, [w, flat, mean, low, high, height]);
 
@@ -109,7 +110,13 @@ export function BetaCurve({
             <SvgText x={w - 8} y={height - 2} fontSize={11} fill={c.text3} fontFamily={font.medium} textAnchor="end">
               More reliable
             </SvgText>
-            <SvgText x={(geo.X(geo.lo) + geo.X(geo.hi)) / 2} y={12} fontSize={11} fill={c.tone[tone].ink} fontFamily={font.semibold} textAnchor="middle">
+            <SvgText
+              x={(geo.X(geo.lo) + geo.X(geo.hi)) / 2}
+              y={12}
+              fontSize={11}
+              fill={c.tone[tone].ink}
+              fontFamily={font.semibold}
+              textAnchor="middle">
               90% interval
             </SvgText>
           </Svg>
@@ -145,7 +152,16 @@ function Paths({ paths, other }: { paths: { via: string[]; strength: number }[];
                   {n.split(' ')[0]}
                 </T>
               </View>
-              {j < arr.length - 1 ? <View style={{ width: 14, height: 1 + p.strength * 3, backgroundColor: c.border2, borderRadius: 2 }} /> : null}
+              {j < arr.length - 1 ? (
+                <View
+                  style={{
+                    width: 14,
+                    height: 1 + p.strength * 3,
+                    backgroundColor: c.border2,
+                    borderRadius: 2,
+                  }}
+                />
+              ) : null}
             </Row>
           ))}
         </Row>
@@ -154,7 +170,19 @@ function Paths({ paths, other }: { paths: { via: string[]; strength: number }[];
   );
 }
 
-function FactorBlock({ icon, label, value, note, children }: { icon: typeof History; label: string; value: string; note: string; children?: React.ReactNode }) {
+function FactorBlock({
+  icon,
+  label,
+  value,
+  note,
+  children,
+}: {
+  icon: typeof History;
+  label: string;
+  value: string;
+  note: string;
+  children?: React.ReactNode;
+}) {
   return (
     <View style={{ gap: 4, paddingVertical: space.md }}>
       <Row gap={6}>
@@ -192,17 +220,17 @@ export function EvidencePanel({
   const eff = a.effective_evidence ?? 0;
   const direct: [string, string] = flat
     ? ['No verified loans yet', "Nothing to count yet. That isn't a negative finding."]
-    : [plural(a.verified_loans ?? 0, 'verified loan'), eff < 3 ? 'Weighted for recency and similarity: not enough on their own.' : 'Recent, similar loans weigh most.'];
+    : [
+        plural(a.verified_loans ?? 0, 'verified loan'),
+        eff < 3 ? 'Weighted for recency and similarity: not enough on their own.' : 'Recent, similar loans weigh most.',
+      ];
   const indirect: [string, string] = paths.length
     ? [plural(paths.length, 'community path'), "Capped below direct evidence, so it can't reach “enough evidence” on its own."]
     : !flat && eff >= 3
       ? ['Not needed', 'Their own loans are enough.']
       : ['No community paths', moderator ? `Nobody the lender has lent to has lent to ${name}.` : `Nobody you've lent to has lent to ${name}.`];
   const level = a.manipulation_level ?? 1;
-  const safeguards = [
-    ...(a.safeguards ?? []).map(safeguardText),
-    ...extraSafeguards.map((s) => `${s} (set by a moderator)`),
-  ].filter(Boolean);
+  const safeguards = [...(a.safeguards ?? []).map(safeguardText), ...extraSafeguards.map((s) => `${s} (set by a moderator)`)].filter(Boolean);
 
   return (
     <Card pad={0} accessibilityLabel="Evidence report">
@@ -219,7 +247,12 @@ export function EvidencePanel({
         </Row>
         <BetaCurve mean={flat ? null : a.posterior_mean} low={a.ci90_low} high={a.ci90_high} tone={st?.tone ?? 'green'} />
       </View>
-      <View style={{ paddingHorizontal: space.lg, borderTopWidth: 1, borderTopColor: c.border }}>
+      <View
+        style={{
+          paddingHorizontal: space.lg,
+          borderTopWidth: 1,
+          borderTopColor: c.border,
+        }}>
         <FactorBlock icon={History} label="Their own loans" value={direct[0]} note={direct[1]} />
         <View style={{ height: 1, backgroundColor: c.border }} />
         <FactorBlock icon={Waypoints} label="Through people you know" value={indirect[0]} note={indirect[1]}>
@@ -230,11 +263,20 @@ export function EvidencePanel({
           icon={Radar}
           label="Unusual activity check"
           value={RISK[level] + (moderator ? ` (level ${level} of 4, score ${a.manipulation_risk ?? 0})` : '')}
-          note={level === 1 ? 'Checked separately: partners reviewing one another, similar review texts, retaliation.' : 'Checked separately from trust. A risk signal is not proof of wrongdoing.'}
+          note={
+            level === 1
+              ? 'Checked separately: partners reviewing one another, similar review texts, retaliation.'
+              : 'Checked separately from trust. A risk signal is not proof of wrongdoing.'
+          }
         />
       </View>
       {safeguards.length ? (
-        <View style={{ padding: space.lg, gap: space.sm, backgroundColor: c.surface2 }}>
+        <View
+          style={{
+            padding: space.lg,
+            gap: space.sm,
+            backgroundColor: c.surface2,
+          }}>
           <T v="h3">Suggested safeguards</T>
           {safeguards.map((s) => (
             <Row key={s} gap={space.sm} align="flex-start">
@@ -265,7 +307,12 @@ export function EvidencePanel({
         </T>
       </Pressable>
       {tech ? (
-        <View style={{ paddingHorizontal: space.lg, paddingBottom: space.lg, gap: space.sm }}>
+        <View
+          style={{
+            paddingHorizontal: space.lg,
+            paddingBottom: space.lg,
+            gap: space.sm,
+          }}>
           <KV
             rows={[
               ['Assurance state', a.assurance_state],
@@ -294,9 +341,29 @@ export function EvidencePanel({
 export function MiniRange({ low, high, tone = 'green' }: { low: number; high: number; tone?: Tone }) {
   const { c } = useTheme();
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={`Range from ${Math.round(low * 100)} to ${Math.round(high * 100)} percent`} style={{ gap: 4 }}>
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: c.surface3, overflow: 'hidden' }}>
-        <View style={{ position: 'absolute', left: `${low * 100}%`, width: `${Math.max(2, (high - low) * 100)}%`, top: 0, bottom: 0, backgroundColor: c.tone[tone].solid, borderRadius: 4 }} />
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={`Range from ${Math.round(low * 100)} to ${Math.round(high * 100)} percent`}
+      style={{ gap: 4 }}>
+      <View
+        style={{
+          height: 8,
+          borderRadius: 4,
+          backgroundColor: c.surface3,
+          overflow: 'hidden',
+        }}>
+        <View
+          style={{
+            position: 'absolute',
+            left: `${low * 100}%`,
+            width: `${Math.max(2, (high - low) * 100)}%`,
+            top: 0,
+            bottom: 0,
+            backgroundColor: c.tone[tone].solid,
+            borderRadius: 4,
+          }}
+        />
       </View>
       <Row justify="space-between">
         <T v="xs" color="text3">
@@ -316,7 +383,14 @@ export function FactorList({ factors }: { factors: Factor[] }) {
   return (
     <View>
       {factors.map((f, i) => (
-        <View key={f.metric} style={{ paddingVertical: space.md, borderTopWidth: i ? 1 : 0, borderTopColor: c.border, gap: 6 }}>
+        <View
+          key={f.metric}
+          style={{
+            paddingVertical: space.md,
+            borderTopWidth: i ? 1 : 0,
+            borderTopColor: c.border,
+            gap: 6,
+          }}>
           <Row justify="space-between" align="flex-start" gap={space.md}>
             <T v="smallStrong" style={{ flex: 1 }}>
               {f.label}

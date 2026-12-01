@@ -20,14 +20,25 @@ function Routes() {
   const { c, scheme } = useTheme();
   if (!ready)
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}>
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: c.bg,
+        }}>
         <ActivityIndicator color={c.primary} />
       </View>
     );
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'slide_from_right' }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: c.bg },
+          animation: 'slide_from_right',
+        }}>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
@@ -45,11 +56,20 @@ export default function RootLayout() {
   const [client] = useState(
     () =>
       new QueryClient({
-        defaultOptions: { queries: { retry: 1, staleTime: 15_000, refetchOnWindowFocus: true }, mutations: { retry: 0 } },
+        defaultOptions: {
+          queries: { retry: 1, staleTime: 15_000, refetchOnWindowFocus: true },
+          mutations: { retry: 0 },
+        },
       }),
   );
   // Only the weights the type scale uses (src/theme/tokens.ts), imported one by one to keep the bundle small.
-  const [fontsLoaded, fontError] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, GeistMono_500Medium });
+  const [fontsLoaded, fontError] = useFonts({
+    Geist_400Regular,
+    Geist_500Medium,
+    Geist_600SemiBold,
+    Geist_700Bold,
+    GeistMono_500Medium,
+  });
   // If a font fails to load, the app still starts with system fonts.
   if (!fontsLoaded && !fontError) return null;
   return (

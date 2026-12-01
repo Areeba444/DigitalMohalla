@@ -69,6 +69,7 @@ export function useLoan(id: string) {
     r: req.data,
     eventsQ: ev,
     ...derived,
+    item: item.data,
     isLender: req.data?.your_role === 'LENDER',
     other: req.data ? (req.data.your_role === 'LENDER' ? req.data.borrower_name : req.data.lender_name) : '',
     can: (a: string) => (req.data?.available_actions ?? []).includes(a),
