@@ -2,7 +2,7 @@
 
 Neighbourhood resource-sharing platform (FAST-NUCES FYP). The technical core (the complex computing problem) is a **trust and risk decision engine**: it estimates whether a physical handover is safe from sparse, indirect, manipulable evidence, reports its own uncertainty, and recommends safeguards or human escalation. Listings, workflow, search and UI exist to feed or act on that decision.
 
-**Current stage:** Iteration 2 (FYP-1 Final). The `release/iteration2` branch brings `develop` (iteration 2 backend Slices 1 to 3, PR #71; the native React Native frontend wired to all 55 API operations, PR #77) together with `main` (the iteration 2 datasets, loader and HTML prototype). Until that release PR is merged, `main` and the Render deployment still run iteration 1. Present one build at a time; never add test counts across branches.
+**Current stage:** Iteration 2 (FYP-1 Final). `main` carries the iteration 2 release (PR #79: backend Slices 1 to 3, the native React Native frontend wired to all 55 API operations, the iteration 2 datasets and the HTML prototype) and deploys to Render. `feature/ui-fidelity` brings the app's layouts in line with the v3 prototype (desktop top nav, two-column pages with a side panel, landing and sign-in pages) and returns listing photos with items. Present one build at a time; never add test counts across branches.
 
 ## Read first
 - `docs/DigitalMohalla_Project_Context.md` — full handoff: modules, lifecycle, engine maths, scope, plan, tests, decisions log. Where it and a source file disagree, the source file wins; flag the conflict.

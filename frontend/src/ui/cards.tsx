@@ -1,6 +1,6 @@
 /** Item and loan cards, memoised for lists. */
 import { router } from 'expo-router';
-import { Bell, MapPin, ShieldCheck } from 'lucide-react-native';
+import { Bell, MapPin, ShieldCheck, Sparkles } from 'lucide-react-native';
 import { memo } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,11 +11,12 @@ import { useAuth } from '@/auth/AuthProvider';
 import { ASSURANCE, BAND_SHORT, CONDITION, ENDED, HOLD, journeyStep, lifecycle } from '@/lib/copy';
 import { firstName, periodText, rs } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space, type Tone } from '@/theme/tokens';
+import { font, radius, space, type Tone } from '@/theme/tokens';
 
 import { Avatar, Badge, IconButton, Row, Status, T } from './core';
-import { ItemArt, Journey } from './data';
+import { ItemPhoto, Journey } from './data';
 import { CONTENT_MAX } from './layout';
+import { useLayout } from './responsive';
 import { Logo } from './Logo';
 
 export type ItemCardData = {
@@ -31,58 +32,133 @@ export type ItemCardData = {
   reason?: string | null;
   available?: boolean | null;
   lender?: { label: string; tone: Tone } | null;
+  photo?: string | null;
 };
 
-/** Grid/list card for an item. `wide` is the list layout used by search results. */
+/**
+ * Item card in the prototype's two forms: the grid card (`.item`: an unboxed 4:3 photo with the
+ * title, place and deposit below) and, with `wide`, the search-result row (`resultRow`: photo left,
+ * details, badges and the plain-words reason).
+ */
 export const ItemCard = memo(function ItemCard({ it, onPress, wide }: { it: ItemCardData; onPress: () => void; wide?: boolean }) {
   const { c } = useTheme();
   const label = `${it.title}, ${rs(it.deposit)}, lent by ${it.owner}${it.reason ? `. ${it.reason}` : ''}`;
+  const place = [
+    it.sameCommunity === false ? it.community : 'Your mohalla',
+    it.condition ? CONDITION[it.condition] : it.valueBand ? BAND_SHORT[it.valueBand] : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  if (!wide)
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={onPress}
+        style={(st) => ({
+          flex: 1,
+          transform: [{ scale: st.pressed ? 0.98 : 1 }],
+          opacity: (st as { hovered?: boolean }).hovered ? 0.92 : 1,
+        })}>
+        <ItemPhoto url={it.photo} category={it.category} title={it.title} />
+        <View style={{ paddingTop: 12, paddingHorizontal: 2, gap: 3 }}>
+          <T
+            style={{
+              fontFamily: font.semibold,
+              fontSize: 15.5,
+              lineHeight: 20,
+              color: c.text,
+            }}
+            numberOfLines={2}>
+            {it.title}
+          </T>
+          <Row gap={6}>
+            <MapPin size={14} color={c.text2} />
+            <T
+              style={{
+                fontSize: 13.5,
+                lineHeight: 18,
+                color: c.text2,
+                fontFamily: font.regular,
+                flex: 1,
+              }}
+              numberOfLines={1}>
+              {place}
+            </T>
+          </Row>
+          <Row justify="space-between" gap={space.sm} style={{ marginTop: 5 }}>
+            <Row gap={6} style={{ flex: 1 }}>
+              <Avatar name={it.owner} size={22} />
+              <T v="xs" color="text2" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {firstName(it.owner)}
+              </T>
+              {it.lender ? (
+                <View
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: c.tone[it.lender.tone].solid,
+                  }}
+                  accessibilityLabel={it.lender.label}
+                />
+              ) : null}
+            </Row>
+            <T style={{ fontFamily: font.semibold, fontSize: 13, color: c.text }}>{it.deposit ? rs(it.deposit) : 'No deposit'}</T>
+          </Row>
+        </View>
+      </Pressable>
+    );
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
       android_ripple={{ color: c.surface3 }}
-      style={({ pressed }) => ({
-        flex: 1,
-        backgroundColor: pressed ? c.surface2 : c.surface,
+      style={(st) => ({
+        backgroundColor: c.surface,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: c.border,
-        overflow: 'hidden',
-        flexDirection: wide ? 'row' : 'column',
-        padding: wide ? space.md : 0,
-        gap: wide ? space.md : 0,
+        borderColor: (st as { hovered?: boolean }).hovered ? c.border2 : c.border,
+        padding: 12,
+        flexDirection: 'row',
+        gap: 16,
+        transform: [{ scale: st.pressed ? 0.99 : 1 }],
       })}>
-      {wide ? <ItemArt category={it.category} title={it.title} size={72} /> : <ItemArt category={it.category} title={it.title} fill rounded={0} />}
-      <View style={{ flex: 1, padding: wide ? 0 : space.md, gap: 4 }}>
-        <T v="h3" numberOfLines={2}>
+      <ItemPhoto url={it.photo} category={it.category} title={it.title} width={132} ratio={1.2} rounded={14} />
+      <View style={{ flex: 1, gap: 6, paddingVertical: 4 }}>
+        <T
+          style={{
+            fontFamily: font.semibold,
+            fontSize: 16,
+            lineHeight: 21,
+            color: c.text,
+          }}
+          numberOfLines={2}>
           {it.title}
         </T>
-        <Row gap={4}>
-          <MapPin size={13} color={c.text3} />
-          <T v="xs" color="text2" numberOfLines={1} style={{ flex: 1 }}>
-            {[it.sameCommunity === false ? it.community : it.community ? 'Your mohalla' : null, it.condition ? CONDITION[it.condition] : it.valueBand ? BAND_SHORT[it.valueBand] : null]
-              .filter(Boolean)
-              .join(' · ') || it.category}
-          </T>
+        <T v="small" color="text2" numberOfLines={1}>
+          {[it.category, it.condition ? CONDITION[it.condition] : null, it.deposit ? `${rs(it.deposit)} deposit` : 'No deposit']
+            .filter(Boolean)
+            .join(' · ')}
+        </T>
+        <Row wrap gap={6}>
+          {it.lender ? <Badge label={it.lender.label} tone={it.lender.tone} /> : null}
+          {it.sameCommunity === false && it.community ? <Badge label={it.community} icon={MapPin} outline /> : null}
+          {it.available === false ? (
+            <Badge label="Booked on your dates" tone="saffron" />
+          ) : it.available ? (
+            <Badge label="Free on your dates" tone="green" />
+          ) : null}
         </Row>
         {it.reason ? (
-          <T v="xs" color="text2" numberOfLines={2}>
-            {it.reason}
-          </T>
-        ) : null}
-        <Row justify="space-between" gap={space.sm} style={{ marginTop: 4 }}>
-          <Row gap={6} style={{ flex: 1 }}>
-            <Avatar name={it.owner} size={22} />
-            <T v="xs" color="text2" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {firstName(it.owner)}
+          <Row gap={6} align="flex-start" style={{ marginTop: 'auto' }}>
+            <Sparkles size={13} color={c.text2} />
+            <T v="xs" color="text2" numberOfLines={2} style={{ flex: 1 }}>
+              {it.reason}
             </T>
-            {it.lender ? <Status label={it.lender.label} tone={it.lender.tone} /> : null}
           </Row>
-          <T v="smallStrong">{rs(it.deposit)}</T>
-        </Row>
-        {it.available === false ? <Badge label="Booked for those dates" tone="neutral" /> : null}
+        ) : null}
       </View>
     </Pressable>
   );
@@ -125,14 +201,14 @@ export const LoanCard = memo(function LoanCard({ r }: { r: MyRequest }) {
       android_ripple={{ color: c.surface3 }}
       style={({ pressed }) => ({
         backgroundColor: pressed ? c.surface2 : c.surface,
-        borderRadius: radius.lg,
+        borderRadius: 16,
         borderWidth: 1,
         borderColor: c.border,
-        padding: space.md,
-        gap: space.md,
+        padding: 12,
+        gap: 12,
       })}>
-      <Row gap={space.md} align="flex-start">
-        <ItemArt title={r.title} size={52} />
+      <Row gap={12} align="flex-start">
+        <ItemPhoto title={r.title} width={54} ratio={1} rounded={12} />
         <View style={{ flex: 1, gap: 2 }}>
           <T v="h3" numberOfLines={1}>
             {r.title}
@@ -164,11 +240,19 @@ export function TopBar({ title }: { title?: string }) {
   const { user, canModerate } = useAuth();
   const n = useNotifications();
   const unread = n.data?.unread_count ?? 0;
+  const { wide } = useLayout();
+  if (wide) return null; // the desktop SiteNav replaces it
   return (
     <View style={{ paddingTop: insets.top, backgroundColor: c.bg }}>
       <Row
         justify="space-between"
-        style={{ height: 56, paddingHorizontal: space.lg, width: '100%', maxWidth: CONTENT_MAX + space.x3, alignSelf: 'center' }}>
+        style={{
+          height: 56,
+          paddingHorizontal: space.lg,
+          width: '100%',
+          maxWidth: CONTENT_MAX + space.x3,
+          alignSelf: 'center',
+        }}>
         <Row gap={space.sm}>
           <Logo size={26} />
           <T v="h3">{title ?? 'Digital Mohalla'}</T>
@@ -176,7 +260,12 @@ export function TopBar({ title }: { title?: string }) {
         <Row gap={2}>
           {canModerate ? <IconButton icon={ShieldCheck} label="Moderator console" onPress={() => router.push('/console')} /> : null}
           <IconButton icon={Bell} label={`Notifications, ${unread} unread`} badge={unread > 0} onPress={() => router.push('/notifications')} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Your account" onPress={() => router.push('/profile')} hitSlop={6} style={{ marginLeft: 4 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Your account"
+            onPress={() => router.push('/profile')}
+            hitSlop={6}
+            style={{ marginLeft: 4 }}>
             <Avatar name={user?.name ?? '?'} size={36} tone="green" />
           </Pressable>
         </Row>

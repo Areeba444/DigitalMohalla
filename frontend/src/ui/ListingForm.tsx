@@ -70,7 +70,14 @@ export function ListingForm({
   return (
     <View>
       <Section title="The item">
-        <Field label="Title" value={v.title} onChangeText={(t) => set({ title: t })} max={80} error={errors.title} placeholder="Cooking deg for 25 people" />
+        <Field
+          label="Title"
+          value={v.title}
+          onChangeText={(t) => set({ title: t })}
+          max={80}
+          error={errors.title}
+          placeholder="Cooking deg for 25 people"
+        />
         <Field
           label="Description"
           value={v.description}
@@ -82,7 +89,12 @@ export function ListingForm({
         />
         <View style={{ gap: space.sm }}>
           <T v="label">Category</T>
-          <Chips label="Category" value={v.category_id ? String(v.category_id) : null} onChange={(k) => set({ category_id: k ? Number(k) : null })} options={categories.map((c) => [String(c.id), c.name] as [string, string])} />
+          <Chips
+            label="Category"
+            value={v.category_id ? String(v.category_id) : null}
+            onChange={(k) => set({ category_id: k ? Number(k) : null })}
+            options={categories.map((c) => [String(c.id), c.name] as [string, string])}
+          />
           {errors.category ? (
             <T v="xs" color="coral">
               {errors.category}
@@ -123,7 +135,14 @@ export function ListingForm({
             {errors.value_band}
           </T>
         ) : null}
-        <Field label="Deposit in rupees (optional)" value={v.deposit} onChangeText={(t) => set({ deposit: t.replace(/[^\d]/g, '') })} keyboardType="number-pad" error={errors.deposit} help="Handed over in person and recorded at handover. No money moves through the app." />
+        <Field
+          label="Deposit in rupees (optional)"
+          value={v.deposit}
+          onChangeText={(t) => set({ deposit: t.replace(/[^\d]/g, '') })}
+          keyboardType="number-pad"
+          error={errors.deposit}
+          help="Handed over in person and recorded at handover. No money moves through the app."
+        />
       </Section>
 
       {communities ? (
@@ -133,7 +152,11 @@ export function ListingForm({
             columns={1}
             value={v.community_id}
             onChange={(k) => set({ community_id: k })}
-            options={communities.map((c) => ({ key: c.id, title: c.name, sub: `${c.member_count} members` }))}
+            options={communities.map((c) => ({
+              key: c.id,
+              title: c.name,
+              sub: `${c.member_count} members`,
+            }))}
           />
           {errors.community ? (
             <T v="xs" color="coral">
@@ -143,12 +166,39 @@ export function ListingForm({
         </Section>
       ) : null}
 
-      <Section title="Terms" action={!showMore ? <T v="smallStrong" color="primary" onPress={() => setShowMore(true)} accessibilityRole="button">Add terms</T> : undefined}>
+      <Section
+        title="Terms"
+        action={
+          !showMore ? (
+            <T v="smallStrong" color="primary" onPress={() => setShowMore(true)} accessibilityRole="button">
+              Add terms
+            </T>
+          ) : undefined
+        }>
         {showMore ? (
           <>
-            <Field label="How to use it (optional)" value={v.usage_terms} onChangeText={(t) => set({ usage_terms: t })} multiline max={500} placeholder="Please wash before returning." />
-            <Field label="Handover (optional)" value={v.handover_method} onChangeText={(t) => set({ handover_method: t })} max={120} placeholder="Pick up from my gate" />
-            <Field label="Other names people search for (optional)" value={v.search_terms} onChangeText={(t) => set({ search_terms: t })} max={200} help="Roman Urdu names help, e.g. “deg, patila, degchi”." />
+            <Field
+              label="How to use it (optional)"
+              value={v.usage_terms}
+              onChangeText={(t) => set({ usage_terms: t })}
+              multiline
+              max={500}
+              placeholder="Please wash before returning."
+            />
+            <Field
+              label="Handover (optional)"
+              value={v.handover_method}
+              onChangeText={(t) => set({ handover_method: t })}
+              max={120}
+              placeholder="Pick up from my gate"
+            />
+            <Field
+              label="Other names people search for (optional)"
+              value={v.search_terms}
+              onChangeText={(t) => set({ search_terms: t })}
+              max={200}
+              help="Roman Urdu names help, e.g. “deg, patila, degchi”."
+            />
           </>
         ) : (
           <Card tone="muted" pad={space.md}>

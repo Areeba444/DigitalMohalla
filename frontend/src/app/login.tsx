@@ -6,8 +6,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { space } from '@/theme/tokens';
 import { Avatar, Button, Card, Row, Stack, T } from '@/ui/core';
 import { Field, FormError } from '@/ui/form';
-import { Screen } from '@/ui/layout';
-import { Logo } from '@/ui/Logo';
+import { AuthShell } from '@/ui/AuthShell';
 
 /** Synthetic demo accounts of the standard dataset (scripts/load_dataset.py --demo-logins), the same
  *  ones the README lists. Shown only when EXPO_PUBLIC_DEMO_PASSWORD is set. */
@@ -42,9 +41,17 @@ export default function Login() {
   };
 
   return (
-    <Screen backFallback="/welcome" eyebrow={<Logo size={36} />} title="Welcome back" sub="Log in to borrow, lend and see what needs you.">
+    <AuthShell backFallback="/welcome" title="Welcome back" sub="Log in to borrow, lend and see what needs you.">
       <Stack gap={space.lg}>
-        <Field label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="username" />
+        <Field
+          label="E-mail"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          autoComplete="email"
+          textContentType="username"
+        />
         <Field
           label="Password"
           value={password}
@@ -83,13 +90,20 @@ export default function Login() {
                   {role}
                 </T>
               </View>
-              <Button label="Use" size="sm" kind="secondary" loading={busy === em} onPress={() => go(em, DEMO_PASSWORD, em)} accessibilityLabel={`Log in as ${name}, ${role}`} />
+              <Button
+                label="Use"
+                size="sm"
+                kind="secondary"
+                loading={busy === em}
+                onPress={() => go(em, DEMO_PASSWORD, em)}
+                accessibilityLabel={`Log in as ${name}, ${role}`}
+              />
             </Row>
           ))}
         </Card>
       ) : null}
       <View style={{ height: space.lg }} />
       <Button label="Back to the start" kind="ghost" onPress={() => router.replace('/welcome')} />
-    </Screen>
+    </AuthShell>
   );
 }

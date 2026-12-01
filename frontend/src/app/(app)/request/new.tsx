@@ -7,7 +7,7 @@ import { HOLD } from '@/lib/copy';
 import { addDays, firstName, fromISO, parsePeriod, periodText, rs, toISO } from '@/lib/format';
 import { space } from '@/theme/tokens';
 import { Button, Card, Icon, KV, Row, Stack, T } from '@/ui/core';
-import { ItemArt, Timeline } from '@/ui/data';
+import { ItemHead, Timeline } from '@/ui/data';
 import { Field, FormError, RangeCalendar } from '@/ui/form';
 import { Done, Empty, ErrorView, Screen, Skeleton } from '@/ui/layout';
 
@@ -21,7 +21,11 @@ export default function NewRequest() {
   const [message, setMessage] = useState('');
   const [result, setResult] = useState<CommandResult | null>(null);
   const blocked = useMemo(
-    () => (q.data?.booked_periods ?? []).map(parsePeriod).filter(Boolean).map((p) => [p!.start, p!.end] as [string, string]),
+    () =>
+      (q.data?.booked_periods ?? [])
+        .map(parsePeriod)
+        .filter(Boolean)
+        .map((p) => [p!.start, p!.end] as [string, string]),
     [q.data?.booked_periods],
   );
 
@@ -49,17 +53,36 @@ export default function NewRequest() {
             text={`${HOLD[result.hold_reason ?? ''] ?? 'This request needs a quick human check'}. This is routine and isn't a rejection. ${firstName(it.owner_name)} hasn't seen it yet.`}
           />
         ) : (
-          <Done title={`Sent to ${firstName(it.owner_name)}`} text={`${firstName(it.owner_name)} sees an evidence report about this loan and has 72 hours to reply. You'll get a notification either way.`} />
+          <Done
+            title={`Sent to ${firstName(it.owner_name)}`}
+            text={`${firstName(it.owner_name)} sees an evidence report about this loan and has 72 hours to reply. You'll get a notification either way.`}
+          />
         )}
         <Card>
           <Timeline
             steps={[
-              { state: 'done', title: 'Request sent', detail: periodText(period) },
-              { state: 'done', title: 'Membership confirmed', detail: 'From your saved locality result' },
+              {
+                state: 'done',
+                title: 'Request sent',
+                detail: periodText(period),
+              },
+              {
+                state: 'done',
+                title: 'Membership confirmed',
+                detail: 'From your saved locality result',
+              },
               held
-                ? { state: 'now', title: 'With a moderator', detail: 'They clear it, add safeguards or restrict it, always with a written reason' }
+                ? {
+                    state: 'now',
+                    title: 'With a moderator',
+                    detail: 'They clear it, add safeguards or restrict it, always with a written reason',
+                  }
                 : { state: 'done', title: 'Evidence report prepared' },
-              { state: held ? 'todo' : 'now', title: `${firstName(it.owner_name)} decides`, detail: 'Within 72 hours' },
+              {
+                state: held ? 'todo' : 'now',
+                title: `${firstName(it.owner_name)} decides`,
+                detail: 'Within 72 hours',
+              },
             ]}
           />
         </Card>
@@ -76,6 +99,18 @@ export default function NewRequest() {
       title="Request to borrow"
       sub="Pick the days you need it. Tap the first day, then the last."
       backFallback={`/item/${it.id}`}
+      backLabel={it.title}
+      size="md"
+      asideHead={
+        <ItemHead
+          title={it.title}
+          url={it.photos?.[0]}
+          category={it.category_name}
+          sub={`From ${it.owner_name} · ${it.deposit_amount ? `${rs(it.deposit_amount)} deposit` : 'no deposit'}`}
+        />
+      }
+      footerTitle="Your request"
+      footerNote={`${firstName(it.owner_name)} gets it with an evidence report. Nothing is charged.`}
       footer={
         <>
           <FormError>{create.error?.message}</FormError>
@@ -87,23 +122,24 @@ export default function NewRequest() {
             onPress={() =>
               start &&
               end &&
-              create.mutate({ item_id: it.id, start_date: start, end_date: end, message: message.trim() || null }, { onSuccess: setResult })
+              create.mutate(
+                {
+                  item_id: it.id,
+                  start_date: start,
+                  end_date: end,
+                  message: message.trim() || null,
+                },
+                { onSuccess: setResult },
+              )
             }
           />
         </>
       }>
       <Card>
-        <Row gap={space.md}>
-          <ItemArt category={it.category_name} title={it.title} size={56} />
-          <Stack gap={2} style={{ flex: 1 }}>
-            <T v="h3">{it.title}</T>
-            <T v="small" color="text2">
-              From {it.owner_name} · {rs(it.deposit_amount)}
-            </T>
-          </Stack>
-        </Row>
-      </Card>
-      <Card style={{ marginTop: space.lg }}>
+        <T v="h3">When do you need it?</T>
+        <T v="small" color="text2" style={{ marginTop: 4, marginBottom: 14 }}>
+          Tap the day you collect it, then the day it comes back.
+        </T>
         <RangeCalendar
           start={start}
           lastDay={last}

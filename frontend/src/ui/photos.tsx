@@ -15,7 +15,11 @@ import { radius, space } from '@/theme/tokens';
 
 import { Icon, Row, T } from './core';
 
-type Shot = { uri: string; status: 'uploading' | 'done' | 'failed'; error?: string };
+type Shot = {
+  uri: string;
+  status: 'uploading' | 'done' | 'failed';
+  error?: string;
+};
 
 export function PhotoPicker({
   upload,
@@ -36,9 +40,15 @@ export function PhotoPicker({
     if (camera && Platform.OS !== 'web') {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) return;
-      res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 });
+      res = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        quality: 0.7,
+      });
     } else {
-      res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+      res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.7,
+      });
     }
     if (res.canceled || !res.assets?.[0]) return;
     const uri = res.assets[0].uri;
@@ -51,21 +61,53 @@ export function PhotoPicker({
         return n;
       });
     } catch (e) {
-      setShots((s) => s.map((x) => (x.uri === uri ? { ...x, status: 'failed' as const, error: e instanceof Error ? e.message : 'Upload failed' } : x)));
+      setShots((s) =>
+        s.map((x) =>
+          x.uri === uri
+            ? {
+                ...x,
+                status: 'failed' as const,
+                error: e instanceof Error ? e.message : 'Upload failed',
+              }
+            : x,
+        ),
+      );
     }
   };
 
-  const tile = { width: 96, height: 96, borderRadius: radius.md, overflow: 'hidden' as const };
+  const tile = {
+    width: 96,
+    height: 96,
+    borderRadius: radius.md,
+    overflow: 'hidden' as const,
+  };
   const failed = shots.find((s) => s.status === 'failed');
   return (
     <View style={{ gap: space.sm }}>
       <Row gap={space.sm} wrap>
         {shots.map((s) => (
           <View key={s.uri} style={[tile, { backgroundColor: c.surface2 }]} accessibilityLabel={`Photo, ${s.status}`}>
-            <Image source={{ uri: s.uri }} style={{ width: '100%', height: '100%', opacity: s.status === 'done' ? 1 : 0.5 }} contentFit="cover" />
+            <Image
+              source={{ uri: s.uri }}
+              style={{
+                width: '100%',
+                height: '100%',
+                opacity: s.status === 'done' ? 1 : 0.5,
+              }}
+              contentFit="cover"
+            />
             {s.status === 'uploading' ? <ActivityIndicator style={{ position: 'absolute', top: 38, left: 38 }} color={c.primary} /> : null}
             {s.status !== 'uploading' ? (
-              <View style={{ position: 'absolute', right: 6, bottom: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, backgroundColor: s.status === 'done' ? c.primary : c.tone.coral.solid }}>
+              <View
+                style={{
+                  position: 'absolute',
+                  right: 6,
+                  bottom: 6,
+                  paddingHorizontal: 6,
+                  paddingVertical: 2,
+                  borderRadius: 8,
+                  backgroundColor: s.status === 'done' ? c.primary : c.tone.coral.solid,
+                }}>
                 <T v="xs" style={{ color: '#fff' }}>
                   {s.status === 'done' ? 'Saved' : 'Failed'}
                 </T>
@@ -76,14 +118,22 @@ export function PhotoPicker({
         {shots.length < max ? (
           <>
             {Platform.OS !== 'web' ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={`${label} with the camera`} onPress={() => add(true)} style={({ pressed }) => [tile, dashed(c.border2, pressed ? c.surface2 : c.surface)]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${label} with the camera`}
+                onPress={() => add(true)}
+                style={({ pressed }) => [tile, dashed(c.border2, pressed ? c.surface2 : c.surface)]}>
                 <Icon as={Camera} />
                 <T v="xs" color="text2">
                   Camera
                 </T>
               </Pressable>
             ) : null}
-            <Pressable accessibilityRole="button" accessibilityLabel={`${label} from your photos`} onPress={() => add(false)} style={({ pressed }) => [tile, dashed(c.border2, pressed ? c.surface2 : c.surface)]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${label} from your photos`}
+              onPress={() => add(false)}
+              style={({ pressed }) => [tile, dashed(c.border2, pressed ? c.surface2 : c.surface)]}>
               <Icon as={ImagePlus} />
               <T v="xs" color="text2">
                 {Platform.OS === 'web' ? label : 'Gallery'}

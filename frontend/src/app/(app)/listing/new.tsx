@@ -41,15 +41,21 @@ export default function NewListing() {
       community_id: v.community_id!,
       publish,
     };
-    create.mutate(body, { onSuccess: (r) => setMade({ id: r.id, status: r.status }) });
+    create.mutate(body, {
+      onSuccess: (r) => setMade({ id: r.id, status: r.status }),
+    });
   };
 
   if (made)
     return (
-      <Screen back={false}>
+      <Screen size="md" back={false}>
         <Done
           title={made.status === 'PUBLISHED' ? 'Your item is listed' : 'Draft saved'}
-          text={made.status === 'PUBLISHED' ? 'Neighbours can find it in search now. Listings run for 60 days unless you set an end.' : 'Publish it from My listings when you are ready.'}
+          text={
+            made.status === 'PUBLISHED'
+              ? 'Neighbours can find it in search now. Listings run for 60 days unless you set an end.'
+              : 'Publish it from My listings when you are ready.'
+          }
         />
         <Card>
           <T v="h3">Add photos (optional)</T>
@@ -67,6 +73,7 @@ export default function NewListing() {
 
   return (
     <Screen
+      size="md"
       title="Lend an item"
       sub="List something neighbours can borrow. You decide on every request."
       backFallback="/"
@@ -75,7 +82,13 @@ export default function NewListing() {
           <FormError>{create.error?.message ?? (Object.keys(errors).length ? 'Check the highlighted fields.' : null)}</FormError>
           <Stack gap={space.sm}>
             <Button label="Publish" block loading={create.isPending && create.variables?.publish} onPress={() => save(true)} />
-            <Button label="Save as draft" kind="secondary" block loading={create.isPending && !create.variables?.publish} onPress={() => save(false)} />
+            <Button
+              label="Save as draft"
+              kind="secondary"
+              block
+              loading={create.isPending && !create.variables?.publish}
+              onPress={() => save(false)}
+            />
           </Stack>
         </>
       }>

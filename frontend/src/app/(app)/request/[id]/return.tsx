@@ -74,7 +74,13 @@ export default function Return() {
     return (
       <Screen back={false}>
         {changedSaved ? (
-          <Empty icon={TriangleAlert} tone="coral" title="Difference recorded" text={`The loan can't complete normally. Talk to ${other} first, or report it so a moderator decides. Reporting pauses the loan.`} action={<Button label="Report damage" icon={Flag} kind="danger" onPress={() => router.replace(`/request/${id}/report`)} />} />
+          <Empty
+            icon={TriangleAlert}
+            tone="coral"
+            title="Difference recorded"
+            text={`The loan can't complete normally. Talk to ${other} first, or report it so a moderator decides. Reporting pauses the loan.`}
+            action={<Button label="Report damage" icon={Flag} kind="danger" onPress={() => router.replace(`/request/${id}/report`)} />}
+          />
         ) : (
           <Done title={`Waiting for ${other} to confirm`} text="Your return report is saved. The loan completes when they confirm it." />
         )}
@@ -102,20 +108,38 @@ export default function Return() {
   if (L.can('initiate_return'))
     return (
       <Screen
+        backLabel="Loan"
         title={`Return the ${r.item_title}`}
         sub={late ? 'Late. Starting the return now stops the automatic escalation.' : `On time. Due ${due ? weekdayDayMonth(due) : ''}.`}
         footer={
           <>
             <FormError>{err}</FormError>
-            <Button label={`Tell ${other} it's coming back`} block loading={busy} onPress={() => call(cmd.initiateReturn, () => setDone('started'))} />
+            <Button
+              label={`Tell ${other} it's coming back`}
+              block
+              loading={busy}
+              onPress={() => call(cmd.initiateReturn, () => setDone('started'))}
+            />
           </>
         }>
         <Card>
           <Timeline
             steps={[
-              { state: 'now', title: 'You hand it back', detail: `Tell ${other} it's on its way` },
-              { state: 'todo', title: `${other} checks it`, detail: 'Against the handover checklist' },
-              { state: 'todo', title: `You confirm ${other}'s report`, detail: 'Then the loan completes and reviews open' },
+              {
+                state: 'now',
+                title: 'You hand it back',
+                detail: `Tell ${other} it's on its way`,
+              },
+              {
+                state: 'todo',
+                title: `${other} checks it`,
+                detail: 'Against the handover checklist',
+              },
+              {
+                state: 'todo',
+                title: `You confirm ${other}'s report`,
+                detail: 'Then the loan completes and reviews open',
+              },
             ]}
           />
         </Card>
@@ -128,6 +152,17 @@ export default function Return() {
     const changed = CHECKS.filter(([k]) => rows[k] === 'changed').length;
     return (
       <Screen
+        backLabel="Loan"
+        size="md"
+        asideHead={
+          <ItemHeader
+            title={r.item_title}
+            url={L.item?.photos?.[0]}
+            category={L.item?.category_name}
+            sub={`Returned by ${L.other}${late ? ' · late' : ' · on time'}`}
+          />
+        }
+        footerTitle="Ready?"
         title={`Check the ${r.item_title} from ${other}`}
         sub="Tap “Changed” for anything that isn't as it was at handover."
         footer={
@@ -155,7 +190,6 @@ export default function Return() {
             />
           </>
         }>
-        <ItemHeader title={r.item_title} sub={`Returned by ${L.other}${late ? ' · late' : ' · on time'}`} />
         {handover ? (
           <Section title="At handover">
             <ReportCard r={handover} who="Your" />
@@ -164,7 +198,14 @@ export default function Return() {
         <Section title="Now">
           <Card>
             {CHECKS.map(([k, l], i) => (
-              <View key={k} style={{ gap: space.sm, paddingVertical: space.md, borderTopWidth: i ? 1 : 0, borderTopColor: 'transparent' }}>
+              <View
+                key={k}
+                style={{
+                  gap: space.sm,
+                  paddingVertical: space.md,
+                  borderTopWidth: i ? 1 : 0,
+                  borderTopColor: 'transparent',
+                }}>
                 <Row justify="space-between">
                   <T v="smallStrong" style={{ flex: 1 }}>
                     {l}
@@ -204,12 +245,26 @@ export default function Return() {
   if (L.can('return_confirm') && ret)
     return (
       <Screen
+        backLabel="Loan"
+        size="md"
+        asideHead={<ItemHeader title={r.item_title} url={L.item?.photos?.[0]} category={L.item?.category_name} sub={`Lent to ${L.other}`} />}
         title={`${other} checked the ${r.item_title}`}
         sub="Confirm their report to complete the loan."
         footer={
           <>
             <FormError>{err}</FormError>
-            <Button label="Confirm and complete" icon={Check} block loading={busy && !disagree} onPress={() => call(() => cmd.returnConfirm({ condition_agreed: true }), () => setDone('completed'))} />
+            <Button
+              label="Confirm and complete"
+              icon={Check}
+              block
+              loading={busy && !disagree}
+              onPress={() =>
+                call(
+                  () => cmd.returnConfirm({ condition_agreed: true }),
+                  () => setDone('completed'),
+                )
+              }
+            />
             <Button label="I don't agree" kind="ghost" block onPress={() => setDisagree(true)} />
           </>
         }>
@@ -227,7 +282,11 @@ export default function Return() {
             loading={busy}
             onPress={() =>
               call(
-                () => cmd.returnConfirm({ condition_agreed: false, notes: notes.trim() }),
+                () =>
+                  cmd.returnConfirm({
+                    condition_agreed: false,
+                    notes: notes.trim(),
+                  }),
                 () => {
                   setDisagree(false);
                   toast('Disagreement recorded', 'saffron');
@@ -242,7 +301,13 @@ export default function Return() {
 
   return (
     <Screen>
-      <Empty icon={Smartphone} tone="sky" title={L.isLender ? `Waiting for ${other}` : `Waiting for ${other} to check it`} text="Nothing to do here right now." action={<Button label="Back to the loan" onPress={() => router.replace(`/request/${id}`)} />} />
+      <Empty
+        icon={Smartphone}
+        tone="sky"
+        title={L.isLender ? `Waiting for ${other}` : `Waiting for ${other} to check it`}
+        text="Nothing to do here right now."
+        action={<Button label="Back to the loan" onPress={() => router.replace(`/request/${id}`)} />}
+      />
     </Screen>
   );
 }

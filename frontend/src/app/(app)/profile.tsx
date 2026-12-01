@@ -16,7 +16,7 @@ export default function Profile() {
   const n = useNotifications();
   const admin = role === 'ADMIN';
   return (
-    <Screen backFallback="/">
+    <Screen size="lg" backFallback="/">
       <Card>
         <Row gap={space.lg}>
           <Avatar name={user?.name ?? '?'} size={64} tone="green" />
@@ -35,7 +35,13 @@ export default function Profile() {
 
       <Section title="You">
         <Card pad={space.md}>
-          <ListRow icon={ShieldCheck} tone="sky" title="My evidence" sub="What others see about your loans" onPress={() => router.push('/evidence')} />
+          <ListRow
+            icon={ShieldCheck}
+            tone="sky"
+            title="My evidence"
+            sub="What others see about your loans"
+            onPress={() => router.push('/evidence')}
+          />
           <ListRow icon={Package} tone="saffron" title="My listings" sub="Drafts, live and paused" onPress={() => router.push('/listings')} />
           <ListRow
             icon={Bell}
@@ -59,8 +65,20 @@ export default function Profile() {
           />
           {admin ? (
             <>
-              <ListRow icon={ScrollText} tone="neutral" title="Audit log" sub="Filters, masking, tamper checks" onPress={() => router.push('/console/audit')} />
-              <ListRow icon={TimerReset} tone="neutral" title="Scheduled jobs" sub="Reminders, expiry, overdue escalation" onPress={() => router.push('/console/jobs')} />
+              <ListRow
+                icon={ScrollText}
+                tone="neutral"
+                title="Audit log"
+                sub="Filters, masking, tamper checks"
+                onPress={() => router.push('/console/audit')}
+              />
+              <ListRow
+                icon={TimerReset}
+                tone="neutral"
+                title="Scheduled jobs"
+                sub="Reminders, expiry, overdue escalation"
+                onPress={() => router.push('/console/jobs')}
+              />
             </>
           ) : null}
         </Card>
@@ -84,8 +102,8 @@ export default function Profile() {
           <Row gap={space.sm} align="flex-start">
             <Icon as={FlaskConical} size={18} />
             <T v="small" color="text2" style={{ flex: 1 }}>
-              Everything you see is synthetic demo data. Every assessment is decision support, not a guarantee. Only your approximate area is kept;
-              no exact address and no CNIC.
+              Everything you see is synthetic demo data. Every assessment is decision support, not a guarantee. Only your approximate area is kept; no
+              exact address and no CNIC.
             </T>
           </Row>
         </Card>

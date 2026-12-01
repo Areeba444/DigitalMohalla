@@ -34,7 +34,13 @@ export default function Members() {
   const decided = sel && (sel.status === 'APPROVED' || sel.status === 'REJECTED');
 
   return (
-    <Screen title="Join requests" sub="Decide who joins your mohalla. Unclear location is never an automatic no." scroll={false} backFallback="/console">
+    <Screen
+      size="lg"
+      console
+      title="Join requests"
+      sub="Decide who joins your mohalla. Unclear location is never an automatic no."
+      scroll={false}
+      backFallback="/console">
       <ConsoleTabs active="members" />
       {forbidden ? (
         <Empty icon={UserCheck} tone="neutral" title="For moderators only" text="You're not a moderator of any community." />
@@ -46,7 +52,13 @@ export default function Members() {
           onRefresh={q.refetch}
           refreshing={q.isRefetching}
           ListEmptyComponent={
-            q.isLoading ? <SkeletonList n={3} /> : q.error ? <ErrorView error={q.error} onRetry={q.refetch} /> : <Empty icon={UserCheck} tone="green" title="No join requests" text="New requests to join appear here." />
+            q.isLoading ? (
+              <SkeletonList n={3} />
+            ) : q.error ? (
+              <ErrorView error={q.error} onRetry={q.refetch} />
+            ) : (
+              <Empty icon={UserCheck} tone="green" title="No join requests" text="New requests to join appear here." />
+            )
           }
           renderItem={({ item: m }) => {
             const loc = LOCALITY[m.locality_outcome ?? ''];
@@ -93,11 +105,29 @@ export default function Members() {
               onChange={setKind}
               options={
                 decided
-                  ? [{ key: 'REVERSED', title: 'Reverse the earlier decision', sub: 'Both decisions stay in the audit log' }]
+                  ? [
+                      {
+                        key: 'REVERSED',
+                        title: 'Reverse the earlier decision',
+                        sub: 'Both decisions stay in the audit log',
+                      },
+                    ]
                   : [
-                      { key: 'APPROVED', title: 'Approve', sub: 'They can borrow and lend in this community' },
-                      { key: 'INFO_REQUESTED', title: 'Ask for more', sub: 'For example, an invitation from a member' },
-                      { key: 'REJECTED', title: 'Reject', sub: 'They are told the outcome and the reason' },
+                      {
+                        key: 'APPROVED',
+                        title: 'Approve',
+                        sub: 'They can borrow and lend in this community',
+                      },
+                      {
+                        key: 'INFO_REQUESTED',
+                        title: 'Ask for more',
+                        sub: 'For example, an invitation from a member',
+                      },
+                      {
+                        key: 'REJECTED',
+                        title: 'Reject',
+                        sub: 'They are told the outcome and the reason',
+                      },
                     ]
               }
             />
@@ -111,8 +141,13 @@ export default function Members() {
               onPress={() =>
                 kind &&
                 decide.mutate(
-                  { id: sel.membership_id, body: { kind, reason: reason.trim() } },
-                  { onSuccess: (r) => (toast(`Recorded: ${(MEMBERSHIP[r.status]?.[0] ?? r.status).toLowerCase()}`), close()) },
+                  {
+                    id: sel.membership_id,
+                    body: { kind, reason: reason.trim() },
+                  },
+                  {
+                    onSuccess: (r) => (toast(`Recorded: ${(MEMBERSHIP[r.status]?.[0] ?? r.status).toLowerCase()}`), close()),
+                  },
                 )
               }
             />
