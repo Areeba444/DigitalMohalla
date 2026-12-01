@@ -1,4 +1,4 @@
-import { InformationCircle, Clock, CheckCircle, AlertCircle, XCircle, PauseCircle, HelpCircle } from 'lucide-react-native';
+import { Info, Clock, CheckCircle, AlertCircle, XCircle, PauseCircle, HelpCircle } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, type Tone } from '@/theme/tokens';
@@ -12,7 +12,7 @@ type StateExplainerProps = {
   compact?: boolean;
 };
 
-const STATE_INFO: Record<string, { icon: typeof InformationCircle; tone: Tone; title: string; description: string; nextStep: string }> = {
+const STATE_INFO: Record<string, { icon: typeof Info; tone: Tone; title: string; description: string; nextStep: string }> = {
   REQUEST_CREATED: {
     icon: Clock,
     tone: 'sky',
@@ -35,7 +35,7 @@ const STATE_INFO: Record<string, { icon: typeof InformationCircle; tone: Tone; t
     nextStep: 'A moderator will review and either clear it, add safeguards, or restrict it — always with a written reason.',
   },
   ASSESSED: {
-    icon: InformationCircle,
+    icon: Info,
     tone: 'saffron',
     title: 'Waiting for the lender',
     description: 'An evidence report about this loan is ready. The lender decides whether to accept, decline, or suggest other dates.',
@@ -156,7 +156,7 @@ export function StateExplainer({ state, role, onPress, compact = false }: StateE
             <T v="smallStrong" color={info.tone}>{displayTitle}</T>
             <T v="xs" color="text2" numberOfLines={2}>{displayDescription}</T>
           </View>
-          {onPress && <Icon as={InformationCircle} size={16} color={c.text3} />}
+          {onPress && <Icon as={Info} size={16} color={c.text3} />}
         </Row>
       </Pressable>
     );

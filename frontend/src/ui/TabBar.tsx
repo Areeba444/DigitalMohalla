@@ -74,7 +74,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
         <View style={{ alignItems: 'center', justifyContent: 'center', flex: 1 }}>
           <View style={{ position: 'relative', alignItems: 'center', justifyContent: 'center' }}>
             <I size={22} strokeWidth={focused ? 2.2 : 1.9} color={focused ? c.tone.green.ink : c.text3} />
-            {showFilterBadge && (
+            {showFilterBadge ? (
               <View
                 style={{
                   position: 'absolute',
@@ -94,7 +94,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
                   {filterCount > 9 ? '9+' : filterCount}
                 </T>
               </View>
-            )}
+            ) : null}
           </View>
           <T
             style={[

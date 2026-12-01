@@ -240,7 +240,7 @@ export default function Loan() {
       refreshing={L.q.isRefetching}
       footer={actions.length ? <Stack gap={space.sm}>{actions}</Stack> : undefined}>
       <Stack gap={space.lg}>
-        <StateExplainer state={state} role={r.your_role} />
+        <StateExplainer state={state} role={r.your_role === 'LENDER' ? 'LENDER' : 'BORROWER'} />
         <Row justify="space-between" wrap gap={space.sm}>
           <Status label={label} tone={tone} />
           <Badge label={lend ? 'You lend' : 'You borrow'} outline />

@@ -35,10 +35,7 @@ export default function Login() {
   }, []);
 
   useEffect(() => {
-    if (!busy) {
-      setSlow(false);
-      return;
-    }
+    if (!busy) return;
     const id = setTimeout(() => setSlow(true), 2500);
     return () => clearTimeout(id);
   }, [busy]);
@@ -46,12 +43,14 @@ export default function Login() {
   const go = async (em: string, pw: string, key: string) => {
     setError(null);
     if (!em.includes('@') || !pw) return setError('Enter your e-mail and password.');
+    setSlow(false);
     setBusy(key);
     try {
       await signIn(em, pw);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not sign in.');
     } finally {
+      setSlow(false);
       setBusy(null);
     }
   };
