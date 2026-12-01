@@ -9,11 +9,12 @@ import { CHECKS } from '@/lib/checklist';
 import { firstName, fromISO, weekdayDayMonth } from '@/lib/format';
 import { space } from '@/theme/tokens';
 import { Badge, Button, Card, Row, Stack, T, ToneIcon } from '@/ui/core';
-import { Timeline, useToast } from '@/ui/data';
+import { useToast } from '@/ui/data';
 import { Field, FormError, Segmented } from '@/ui/form';
 import { Done, Empty, ErrorView, Screen, Section, Sheet, SkeletonList } from '@/ui/layout';
 import { checklistLines, ItemHeader, ReportCard } from '@/ui/loan';
 import { PhotoPicker } from '@/ui/photos';
+import { Stepper } from '@/ui/Stepper';
 
 /** B8 return: the borrower starts it, the lender records the return checklist (W4), and the borrower
  *  confirms that report (POST /return/confirm), which completes the loan. */
@@ -105,7 +106,45 @@ export default function Return() {
     );
 
   /* ---------------- Borrower starts the return ---------------- */
-  if (L.can('initiate_return'))
+  if (L.can('initiate_return')) {
+    const returnSteps = [
+      {
+        key: 'initiate',
+        title: 'Tell lender it\'s coming back',
+        description: 'Notify the lender you\'re returning the item',
+        status: 'current' as const,
+        tone: 'saffron' as const,
+      },
+      {
+        key: 'handover',
+        title: 'Meet & hand over',
+        description: 'Give the item to the lender in person',
+        status: 'pending' as const,
+        tone: 'green' as const,
+      },
+      {
+        key: 'checklist',
+        title: 'Lender checks condition',
+        description: 'Lender compares with handover checklist',
+        status: 'pending' as const,
+        tone: 'sky' as const,
+      },
+      {
+        key: 'confirm',
+        title: 'You confirm report',
+        description: 'Review and confirm the lender\'s return report',
+        status: 'pending' as const,
+        tone: 'green' as const,
+      },
+      {
+        key: 'complete',
+        title: 'Loan complete',
+        description: 'Reviews open for 14 days',
+        status: 'pending' as const,
+        tone: 'green' as const,
+      },
+    ];
+
     return (
       <Screen
         backLabel="Loan"
@@ -122,34 +161,47 @@ export default function Return() {
             />
           </>
         }>
-        <Card>
-          <Timeline
-            steps={[
-              {
-                state: 'now',
-                title: 'You hand it back',
-                detail: `Tell ${other} it's on its way`,
-              },
-              {
-                state: 'todo',
-                title: `${other} checks it`,
-                detail: 'Against the handover checklist',
-              },
-              {
-                state: 'todo',
-                title: `You confirm ${other}'s report`,
-                detail: 'Then the loan completes and reviews open',
-              },
-            ]}
-          />
-        </Card>
+        <Stepper steps={returnSteps} showDescription />
       </Screen>
     );
+  }
 
   /* ---------------- Lender: return checklist ---------------- */
   if (L.can('return_checklist')) {
     const handover = L.report('HANDOVER', 'LENDER');
     const changed = CHECKS.filter(([k]) => rows[k] === 'changed').length;
+
+    const lenderReturnSteps = [
+      {
+        key: 'handover',
+        title: 'Review handover record',
+        description: 'Compare current condition with handover checklist',
+        status: 'completed' as const,
+        tone: 'green' as const,
+      },
+      {
+        key: 'checklist',
+        title: 'Complete return checklist',
+        description: 'Mark each item as Same or Changed',
+        status: 'current' as const,
+        tone: 'saffron' as const,
+      },
+      {
+        key: 'notes',
+        title: 'Add notes (optional)',
+        description: 'Record any details about changes',
+        status: 'pending' as const,
+        tone: 'sky' as const,
+      },
+      {
+        key: 'save',
+        title: changed > 0 ? 'Save changes' : 'Save: everything matches',
+        description: changed > 0 ? 'Borrower will be notified of changes' : 'Borrower confirms to complete loan',
+        status: 'pending' as const,
+        tone: changed > 0 ? 'coral' : 'green' as const,
+      },
+    ];
+
     return (
       <Screen
         backLabel="Loan"
@@ -190,6 +242,7 @@ export default function Return() {
             />
           </>
         }>
+        <Stepper steps={lenderReturnSteps} showDescription />
         {handover ? (
           <Section title="At handover">
             <ReportCard r={handover} who="Your" />
@@ -242,7 +295,31 @@ export default function Return() {
 
   /* ---------------- Borrower confirms the lender's return report ---------------- */
   const ret = L.report('RETURN', 'LENDER');
-  if (L.can('return_confirm') && ret)
+  if (L.can('return_confirm') && ret) {
+    const confirmReturnSteps = [
+      {
+        key: 'review',
+        title: 'Review lender\'s return report',
+        description: 'Check the condition report the lender recorded',
+        status: 'completed' as const,
+        tone: 'green' as const,
+      },
+      {
+        key: 'confirm',
+        title: 'Confirm & complete',
+        description: 'Verify it matches and complete the loan',
+        status: disagree ? 'blocked' : 'current' as const,
+        tone: disagree ? 'coral' : 'green' as const,
+      },
+      {
+        key: 'complete',
+        title: 'Loan complete',
+        description: 'Reviews open for 14 days',
+        status: 'pending' as const,
+        tone: 'green' as const,
+      },
+    ];
+
     return (
       <Screen
         backLabel="Loan"
@@ -268,6 +345,7 @@ export default function Return() {
             <Button label="I don't agree" kind="ghost" block onPress={() => setDisagree(true)} />
           </>
         }>
+        <Stepper steps={confirmReturnSteps} showDescription />
         <ReportCard r={ret} who={L.other} />
         <Sheet open={disagree} onClose={() => setDisagree(false)} title="Don't agree with the report?">
           <T v="body" color="text2">
@@ -298,6 +376,7 @@ export default function Return() {
         </Sheet>
       </Screen>
     );
+  }
 
   return (
     <Screen>

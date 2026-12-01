@@ -6,7 +6,7 @@ import { FlatList, TextInput, View } from 'react-native';
 import { useCommunities } from '@/api/hooks';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, type } from '@/theme/tokens';
-import { Badge, Card, Row, T, ToneIcon } from '@/ui/core';
+import { Badge, Button, Card, Row, T, ToneIcon } from '@/ui/core';
 import { Empty, ErrorView, Screen, SkeletonList } from '@/ui/layout';
 
 /** W9, A3: find your mohalla by name or code, with its rules and how to join. */
@@ -63,7 +63,13 @@ export default function Communities() {
           ) : q.error ? (
             <ErrorView error={q.error} onRetry={q.refetch} />
           ) : (
-            <Empty icon={UsersRound} tone="neutral" title="No community found" text="Check the name or code, or ask a neighbour for an invitation." />
+            <Empty
+              icon={UsersRound}
+              tone="neutral"
+              title="No community found"
+              text="Check the name or code, or ask a neighbour for an invitation."
+              action={<Button label="Invite a neighbour" onPress={() => router.push('/invite')} />}
+            />
           )
         }
         renderItem={({ item: cm }) => (

@@ -4,7 +4,7 @@
  * On phones the TopBar and the floating TabBar take its place.
  */
 import { router, usePathname } from 'expo-router';
-import { Bell, Moon, Plus, Search, ShieldCheck, Sun } from 'lucide-react-native';
+import { Bell, Home, Moon, Search, ShieldCheck, Sun } from 'lucide-react-native';
 import { Platform, Pressable, View, type ViewStyle } from 'react-native';
 
 import { useNotifications } from '@/api/hooks';
@@ -12,7 +12,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { font, radius, space } from '@/theme/tokens';
 
-import { Avatar, IconButton, T } from './core';
+import { Avatar, Button, IconButton, T } from './core';
 import { Logo } from './Logo';
 import { NAV_H, PAGE } from './responsive';
 
@@ -147,50 +147,19 @@ export function SiteNav() {
               Search Digital Mohalla
             </T>
           </Pressable>
-          {!inConsole ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="New: lend an item"
-              onPress={() => router.push('/listing/new')}
-              style={(s) => ({
-                height: 34,
-                paddingHorizontal: 12,
-                borderRadius: 10,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                backgroundColor: s.pressed || (s as { hovered?: boolean }).hovered ? c.primaryPressed : c.primary,
-              })}>
-              <Plus size={16} color={c.onPrimary} />
-              <T
-                style={{
-                  fontFamily: font.semibold,
-                  fontSize: 13.5,
-                  color: c.onPrimary,
-                }}>
-                New
-              </T>
-            </Pressable>
-          ) : null}
           {canModerate && !inConsole ? <IconButton icon={ShieldCheck} label="Moderator console" onPress={() => router.push('/console')} /> : null}
           {inConsole ? (
-            <Pressable
-              accessibilityRole="link"
-              onPress={() => router.push('/')}
-              style={{
-                paddingHorizontal: 10,
-                height: 38,
-                justifyContent: 'center',
-              }}>
-              <T v="smallStrong" color="text2">
-                Resident app
-              </T>
-            </Pressable>
+            <Button label="Resident app" icon={Home} kind="secondary" size="sm" onPress={() => router.push('/')} />
           ) : null}
           <IconButton
             icon={scheme === 'dark' ? Sun : Moon}
             label="Toggle dark mode"
-            onPress={() => setChoice(scheme === 'dark' ? 'light' : 'dark')}
+            onPress={(e) =>
+              setChoice(scheme === 'dark' ? 'light' : 'dark', {
+                x: e?.nativeEvent?.pageX ?? 0,
+                y: e?.nativeEvent?.pageY ?? 0,
+              })
+            }
           />
           <IconButton icon={Bell} label={`Notifications, ${unread} unread`} badge={unread > 0} onPress={() => router.push('/notifications')} />
           <Pressable

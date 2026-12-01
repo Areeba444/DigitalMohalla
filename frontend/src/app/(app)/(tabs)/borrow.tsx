@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Lock, Search, SearchX, SlidersHorizontal, X, ZapOff } from 'lucide-react-native';
+import { Lock, Search, SearchX, SlidersHorizontal, X, ZapOff, Clock } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
@@ -7,7 +7,7 @@ import { useCategories, useSearch, useSearchClick, type SearchParams, type Searc
 import { CONDITION } from '@/lib/copy';
 import { addDays, fromISO, periodText, toISO } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
-import { font, space, type } from '@/theme/tokens';
+import { font, radius, space, type } from '@/theme/tokens';
 import { ItemCard, TopBar } from '@/ui/cards';
 import { Button, Card, Icon, IconButton, Row, T, ToneIcon } from '@/ui/core';
 import { lenderLevel } from '@/ui/evidence';
@@ -15,6 +15,8 @@ import { Chips, RangeCalendar, Segmented } from '@/ui/form';
 import { Empty, ErrorView, Sheet, SkeletonList } from '@/ui/layout';
 import { PAGE, useLayout } from '@/ui/responsive';
 import { TAB_SPACE } from '@/ui/TabBar';
+import { loadBorrowFilters, saveBorrowFilters, loadRecentSearches, addRecentSearch, type BorrowFilters } from '@/lib/storage';
+import { useBorrowFilterCount } from '@/lib/borrowContext';
 
 type Sort = NonNullable<SearchParams['sort']>;
 /** Results per page: backend/app/domain/search/service.py PAGE_SIZE. */
@@ -31,6 +33,7 @@ const DEPOSITS: [string, string][] = [
 export default function Borrow() {
   const { c } = useTheme();
   const { wide, twoCol, gutter } = useLayout();
+  const { setFilterCount } = useBorrowFilterCount();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
@@ -40,7 +43,33 @@ export default function Borrow() {
   const [maxDeposit, setMaxDeposit] = useState<string | null>(null);
   const [dates, setDates] = useState<[string | null, string | null]>([null, null]);
   const [open, setOpen] = useState(false);
+  const [showRecent, setShowRecent] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const cats = useCategories();
+
+  // Load persisted filters on mount
+  useEffect(() => {
+    loadBorrowFilters().then((saved) => {
+      if (saved) {
+        if (saved.category) setCategory(saved.category);
+        if (saved.condition) setCondition(saved.condition);
+        if (saved.maxDeposit) setMaxDeposit(saved.maxDeposit);
+        if (saved.dates) setDates(saved.dates);
+        if (saved.sort) setSort(saved.sort);
+        const count = [saved.category, saved.condition, saved.maxDeposit, saved.dates?.[0]].filter((x) => x != null).length;
+        setFilterCount(count);
+      }
+    });
+    loadRecentSearches().then(setRecentSearches);
+  }, [setFilterCount]);
+
+  // Persist filters when they change
+  useEffect(() => {
+    const filters: Partial<BorrowFilters> = { category, condition, maxDeposit, dates, sort };
+    saveBorrowFilters(filters);
+    const count = [category, condition, maxDeposit, dates[0]].filter((x) => x != null).length;
+    setFilterCount(count);
+  }, [category, condition, maxDeposit, dates, sort, setFilterCount]);
 
   useEffect(() => {
     const t = setTimeout(() => (setQ(text.trim()), setPage(1)), 350); // debounce typing
@@ -64,7 +93,13 @@ export default function Borrow() {
   const click = useSearchClick();
   const nFilters = [category, condition, maxDeposit, dates[0]].filter((x) => x != null).length;
   const results = s.data?.results ?? [];
-  const reset = () => (setCategory(null), setCondition(null), setMaxDeposit(null), setDates([null, null]), setPage(1));
+  const reset = () => {
+    setCategory(null);
+    setCondition(null);
+    setMaxDeposit(null);
+    setDates([null, null]);
+    setPage(1);
+  };
   // Log the click for search evaluation (S-05), then open the item.
   const openItem = (r: SearchResult) => {
     if (s.data?.query_id) click.mutate({ queryId: s.data.query_id, itemId: r.item_id });
@@ -153,7 +188,11 @@ export default function Borrow() {
           tone="neutral"
           title={q ? `Nothing matches “${q}”` : 'No items yet'}
           text={nFilters ? 'Try fewer filters.' : 'Try other words, or ask a neighbour to list it.'}
-          action={nFilters ? <Button label="Clear filters" kind="secondary" onPress={reset} /> : undefined}
+          action={
+            nFilters
+              ? <Button label="Clear filters" kind="secondary" onPress={reset} />
+              : <Button label="List something" onPress={() => router.push('/listing/new')} />
+          }
         />
       ) : (
         <View style={{ gap: 12 }}>
@@ -214,7 +253,7 @@ export default function Borrow() {
             alignSelf: 'center',
             paddingHorizontal: gutter,
           }}>
-          <View style={{ paddingTop: wide ? 32 : 8, paddingBottom: 20 }}>
+          <View style={{ paddingTop: wide ? 32 : 8, paddingBottom: 16 }}>
             <T
               accessibilityRole="header"
               style={{
@@ -226,23 +265,21 @@ export default function Borrow() {
               }}>
               Borrow
             </T>
-            <T v="body" color="text2" style={{ marginTop: 6, maxWidth: 640 }}>
-              Ranked by how well it matches, whether it's free on your dates, and the lender's history in words. New lenders are shown at the
-              community baseline, never pushed down.
-            </T>
           </View>
           <View
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              height: 56,
+              minHeight: 56,
               borderRadius: 16,
               borderWidth: 1,
               borderColor: c.border2,
               backgroundColor: c.surface,
               paddingLeft: 16,
               paddingRight: 8,
-              gap: 10,
+              paddingVertical: 6,
+              gap: 8,
+              overflow: 'hidden',
             }}>
             <Icon as={Search} size={20} />
             <TextInput
@@ -253,7 +290,7 @@ export default function Borrow() {
               onChangeText={setText}
               returnKeyType="search"
               onSubmitEditing={() => setQ(text.trim())}
-              style={[type.body, { flex: 1, fontSize: 17, color: c.text, height: 54 }]}
+              style={[type.body, { flex: 1, minWidth: 0, fontSize: 17, color: c.text, height: 42 }]}
             />
             {text ? <IconButton icon={X} label="Clear search" onPress={() => setText('')} /> : null}
             {!twoCol ? (
@@ -273,11 +310,51 @@ export default function Borrow() {
                 <SlidersHorizontal size={18} color={nFilters ? c.primary : c.text} />
               </Pressable>
             ) : null}
-            <Button label="Search" size="sm" onPress={() => setQ(text.trim())} />
+            <Button label="Search" size="sm" onPress={() => {
+              const trimmed = text.trim();
+              if (trimmed) {
+                addRecentSearch(trimmed);
+                setRecentSearches((prev) => [trimmed, ...prev.filter((q) => q !== trimmed)].slice(0, 5));
+              }
+              setQ(trimmed);
+            }} />
           </View>
-          <T v="xs" color="text3" style={{ marginTop: 8 }}>
-            Roman Urdu works too, for example “deg”, “seedhi” or “barma”.
-          </T>
+          {showRecent && recentSearches.length > 0 && (
+            <Card tone="muted" style={{ marginTop: 8, gap: space.sm }}>
+              <Row justify="space-between" style={{ marginBottom: space.xs }}>
+                <T v="label">Recent searches</T>
+                <Pressable onPress={() => setShowRecent(false)}>
+                  <T v="xs" color="primary">Done</T>
+                </Pressable>
+              </Row>
+              {recentSearches.map((recent) => (
+                <Pressable
+                  key={recent}
+                  onPress={() => {
+                    setText(recent);
+                    setQ(recent);
+                    setShowRecent(false);
+                  }}
+                  style={{ paddingVertical: space.xs, paddingHorizontal: space.sm, borderRadius: radius.sm }}>
+                  <Row gap={space.sm} align="center">
+                    <Icon as={Clock} size={16} color={c.text2} />
+                    <T v="small" style={{ flex: 1 }}>{recent}</T>
+                  </Row>
+                </Pressable>
+              ))}
+            </Card>
+          )}
+          <Row gap={space.sm} style={{ marginTop: 8 }}>
+            <T v="xs" color="text3" style={{ flex: 1 }}>
+              Roman Urdu works too, for example “deg”, “seedhi” or “barma”.
+            </T>
+            <Pressable onPress={() => setShowRecent(!showRecent)} accessibilityLabel="Recent searches">
+              <Row gap={4} align="center">
+                <Icon as={Clock} size={16} color={c.text2} />
+                <T v="xs" color="text2">Recent</T>
+              </Row>
+            </Pressable>
+          </Row>
 
           <View
             style={{

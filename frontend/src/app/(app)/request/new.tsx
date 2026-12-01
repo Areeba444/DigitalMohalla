@@ -51,6 +51,7 @@ export default function NewRequest() {
             tone="violet"
             title="A moderator checks this first"
             text={`${HOLD[result.hold_reason ?? ''] ?? 'This request needs a quick human check'}. This is routine and isn't a rejection. ${firstName(it.owner_name)} hasn't seen it yet.`}
+            action={<Button label="Back to the item" onPress={() => router.replace(`/item/${it.id}`)} />}
           />
         ) : (
           <Done

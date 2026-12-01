@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { loadToken, loadUser, saveToken, saveUser, tokenRole, type StoredUser } from '@/api/client';
+import { api, loadToken, loadUser, saveToken, saveUser, tokenRole, unwrap, type StoredUser } from '@/api/client';
 import { useConsoleAccess, useLogin } from '@/api/hooks';
 
 type Auth = {
@@ -68,12 +68,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signIn = useCallback(
     async (email: string, password: string, name?: string) => {
       const { access_token } = await login.mutateAsync({ email, password });
-      await saveToken(access_token);
       const em = email.toLowerCase().trim();
       const local = em.split('@')[0] ?? em;
       const stored = { email: em, name: name || DEMO_NAMES[em] || local.charAt(0).toUpperCase() + local.slice(1) };
-      await saveUser(stored);
       qc.clear(); // never show the previous person's data
+      // Persist token & user in parallel; saveToken sets memoryToken synchronously so prefetches start immediately.
+      const persist = Promise.all([saveToken(access_token), saveUser(stored)]);
+      void qc.prefetchQuery({
+        queryKey: ['requests'],
+        queryFn: async () => unwrap(await api.GET('/api/v1/requests')),
+      });
+      void qc.prefetchQuery({
+        queryKey: ['items'],
+        queryFn: async () => unwrap(await api.GET('/api/v1/items')),
+      });
+      await persist;
       setUser(stored);
       setRole(tokenRole());
       setSignedIn(true);

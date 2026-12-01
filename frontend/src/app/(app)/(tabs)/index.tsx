@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowRight, BellRing, ChevronDown, MapPin, Plus, Search, Ticket, UsersRound } from 'lucide-react-native';
+import { ArrowRight, BellRing, ChevronDown, MapPin, Plus, Search, ShieldCheck, Ticket, UsersRound } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
@@ -21,7 +21,7 @@ import { TAB_SPACE } from '@/ui/TabBar';
  *  invite) and the items in your mohalla. */
 export default function Home() {
   const { c } = useTheme();
-  const { user } = useAuth();
+  const { user, canModerate } = useAuth();
   const { wide, gutter } = useLayout();
   const items = useItems();
   const reqs = useMyRequests();
@@ -211,16 +211,21 @@ export default function Home() {
               </T>
               <T v="body" color="text2" style={{ marginTop: 6 }}>
                 {needs.length
-                  ? `${needs.length} thing${needs.length > 1 ? 's' : ''} need${needs.length > 1 ? '' : 's'} you today`
-                  : 'Nothing needs you today'}{' '}
+                  ? `${needs.length} ${needs.length === 1 ? 'item needs' : 'items need'} your attention`
+                  : 'All caught up in your mohalla'}{' '}
                 · {today}
               </T>
             </View>
             {wide ? (
               <Row gap={10}>
+                {canModerate ? (
+                  <Button label="Moderator console" icon={ShieldCheck} kind="soft" size="sm" onPress={() => router.push('/console')} />
+                ) : null}
                 <Button label="Borrow something" icon={Search} kind="secondary" onPress={() => router.push('/borrow')} />
                 <Button label="Lend an item" icon={Plus} onPress={() => router.push('/listing/new')} />
               </Row>
+            ) : canModerate ? (
+              <Button label="Moderator console" icon={ShieldCheck} kind="soft" size="sm" onPress={() => router.push('/console')} />
             ) : null}
           </Row>
 
