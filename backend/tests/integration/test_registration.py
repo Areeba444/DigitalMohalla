@@ -250,7 +250,8 @@ def test_tc70_an_identical_pending_request_is_refused_as_a_duplicate(
     args = {"i": world.items[16], "b": world.borrower}
     with engine.connect() as c:  # the test database keeps rows from earlier runs: count the change
         before = c.execute(text(count), args).scalar_one()
-    body = {"item_id": str(world.items[16]), **dates(9, 2)}
+    # Days 60 to 62: the concurrency test books this item somewhere in days 10 to 20.
+    body = {"item_id": str(world.items[16]), **dates(60, 2)}
     first = api_client.post("/api/v1/requests", json=body, headers=headers)
     assert first.status_code == 201, first.text
     second = api_client.post("/api/v1/requests", json=body, headers=headers)
