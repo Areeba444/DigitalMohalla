@@ -4,7 +4,7 @@ import { CircleCheck, Hourglass, KeyRound, Lock, MapPin, ScrollText, ShieldQuest
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { useCommunities, useJoin, type JoinIn, type JoinOut } from '@/api/hooks';
+import { useCommunities, useJoin, useLocationChallenge, type JoinIn, type JoinOut } from '@/api/hooks';
 import { LOCALITY, MEMBERSHIP } from '@/lib/copy';
 import { space } from '@/theme/tokens';
 import { Badge, Button, Card, Icon, Row, Stack, T, ToneIcon } from '@/ui/core';
@@ -12,13 +12,16 @@ import { Timeline } from '@/ui/data';
 import { Field, FormError } from '@/ui/form';
 import { Empty, ErrorView, Screen, Section, SkeletonList } from '@/ui/layout';
 
-/** W9, W10, A3/A4: join a community. One location fix is sent once and never stored (NFR-PR-01);
- *  an invitation code can stand in or add to it. The result is VERIFIED, INCONCLUSIVE or CONFLICTING;
+/** W9, W10, A3/A4: join a community. The app asks for a one-time challenge, takes a few location
+ *  fixes about a second apart and sends them once; they are never stored (NFR-PR-01). The server checks
+ *  the challenge and that the fixes look like a real phone before the geofence rule (A11 hardening).
+ *  An invitation code can stand in or add to it. The result is VERIFIED, INCONCLUSIVE or CONFLICTING;
  *  nothing is ever auto-rejected: unclear results go to a moderator. */
 export default function JoinCommunity() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const list = useCommunities();
   const join = useJoin(id);
+  const challenge = useLocationChallenge(id);
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'intro' | 'locating'>('intro');
   const [result, setResult] = useState<JoinOut | null>(null);
@@ -44,8 +47,22 @@ export default function JoinCommunity() {
         const perm = await Location.requestForegroundPermissionsAsync();
         if (!perm.granted) body.permission_refused = true;
         else {
-          const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-          body.fix = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy_m: pos.coords.accuracy ?? 9999, mock_provider: !!pos.mocked };
+          const ch = await challenge.mutateAsync().catch(() => null);
+          const fixes: NonNullable<JoinIn['fixes']> = [];
+          for (let i = 0; i < (ch?.min_fixes ?? 1); i++) {
+            if (i > 0) await new Promise((r) => setTimeout(r, ch?.interval_ms ?? 1000));
+            const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+            fixes.push({
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              accuracy_m: pos.coords.accuracy ?? 9999,
+              mock_provider: !!pos.mocked,
+              at: new Date(pos.timestamp).toISOString(),
+            });
+          }
+          // Without a challenge (server unreachable for it) one fix is sent; a moderator then decides.
+          if (ch) Object.assign(body, { challenge: ch.challenge, fixes });
+          else body.fix = fixes[0];
         }
       } catch {
         body.permission_refused = true;
