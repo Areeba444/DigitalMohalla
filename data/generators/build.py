@@ -192,7 +192,7 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
                 "name": c["name"],
                 "join_code": c["join_code"],
                 "rules": "Synthetic community for testing. Not a real housing society.",
-                "boundary_polygon": None,
+                "boundary_polygon": boundary_geojson(c["alias"]),
                 "is_active": True,
                 "created_at": c["created_at"],
                 "join_policy": "OPEN" if c["alias"] in w.open_policy else "MODERATED",
@@ -867,6 +867,33 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
         else 0
     )
     return counts
+
+
+# Coarse synthetic boundaries (about 1.8 km by 1.9 km boxes, 3 decimal places, roughly 100 m), so the
+# demo can show the A11 geofence signal. Centred near the sectors the synthetic names borrow; they are
+# not surveyed boundaries and hold no address. Communities missing here keep no boundary (UNAVAILABLE).
+BOUNDARY_CENTRES = {
+    "g7": (33.694, 73.073),
+    "f10": (33.695, 73.015),
+    "e7": (33.725, 73.055),
+    "i8": (33.668, 73.075),
+}
+
+
+def boundary_geojson(alias: str) -> str | None:
+    """GeoJSON Polygon text for a community, or None. Ring is [lng, lat] and closed."""
+    if alias not in BOUNDARY_CENTRES:
+        return None
+    lat, lng = BOUNDARY_CENTRES[alias]
+    dlat, dlng = 0.008, 0.010
+    ring = [
+        [round(lng - dlng, 3), round(lat - dlat, 3)],
+        [round(lng + dlng, 3), round(lat - dlat, 3)],
+        [round(lng + dlng, 3), round(lat + dlat, 3)],
+        [round(lng - dlng, 3), round(lat + dlat, 3)],
+        [round(lng - dlng, 3), round(lat - dlat, 3)],
+    ]
+    return json.dumps({"type": "Polygon", "coordinates": [ring]}, separators=(",", ":"))
 
 
 def write_manifest(out: Path, tier: str, seed: int, counts: dict[str, int]) -> None:

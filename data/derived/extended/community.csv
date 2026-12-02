@@ -1,5 +1,5 @@
 id,name,join_code,rules,boundary_polygon,is_active,created_at,join_policy
-ce8a640a-b5c7-5283-b390-e9b4f2aa041f,Sector G-7 (synthetic),SYN-G7,Synthetic community for testing. Not a real housing society.,,true,2025-03-28T00:00:00+00:00,MODERATED
-fa398b67-09cd-59b3-b262-950aa7c3b054,Sector F-10 (synthetic),SYN-F10,Synthetic community for testing. Not a real housing society.,,true,2025-03-28T00:00:00+00:00,OPEN
-b51606ae-1d4d-5d45-af8d-d7da8d7cd60f,Sector E-7 (synthetic),SYN-E7,Synthetic community for testing. Not a real housing society.,,true,2025-03-28T00:00:00+00:00,MODERATED
-a84c4bce-4a5e-5f37-b387-27fe9dc99ed9,Sector I-8 (synthetic),SYN-I8,Synthetic community for testing. Not a real housing society.,,true,2025-03-28T00:00:00+00:00,MODERATED
+ce8a640a-b5c7-5283-b390-e9b4f2aa041f,Sector G-7 (synthetic),SYN-G7,Synthetic community for testing. Not a real housing society.,"{""type"":""Polygon"",""coordinates"":[[[73.063,33.686],[73.083,33.686],[73.083,33.702],[73.063,33.702],[73.063,33.686]]]}",true,2025-03-28T00:00:00+00:00,MODERATED
+fa398b67-09cd-59b3-b262-950aa7c3b054,Sector F-10 (synthetic),SYN-F10,Synthetic community for testing. Not a real housing society.,"{""type"":""Polygon"",""coordinates"":[[[73.005,33.687],[73.025,33.687],[73.025,33.703],[73.005,33.703],[73.005,33.687]]]}",true,2025-03-28T00:00:00+00:00,OPEN
+b51606ae-1d4d-5d45-af8d-d7da8d7cd60f,Sector E-7 (synthetic),SYN-E7,Synthetic community for testing. Not a real housing society.,"{""type"":""Polygon"",""coordinates"":[[[73.045,33.717],[73.065,33.717],[73.065,33.733],[73.045,33.733],[73.045,33.717]]]}",true,2025-03-28T00:00:00+00:00,MODERATED
+a84c4bce-4a5e-5f37-b387-27fe9dc99ed9,Sector I-8 (synthetic),SYN-I8,Synthetic community for testing. Not a real housing society.,"{""type"":""Polygon"",""coordinates"":[[[73.065,33.66],[73.085,33.66],[73.085,33.676],[73.065,33.676],[73.065,33.66]]]}",true,2025-03-28T00:00:00+00:00,MODERATED
