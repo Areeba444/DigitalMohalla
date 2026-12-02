@@ -2,7 +2,7 @@
 
 | Field | Value |
 | :--- | :--- |
-| Version | 1.4 draft, 2026-11-07: Student 3 sections done (UC-D1, UC-D2 dressed; UC-B12, UC-I4, UC-I6 extended; DA-02; UC-B3, UC-B4 dressed, DA-20); Student 1 sections done 2026-11-12 (UC-A1, UC-B13, UC-G3 dressed; UC-B6 ext 3b and UC-B8 ext 1a and *a expanded; §2 event types; DA-02). v1.3: v1.2 plus the integration decisions of 2026-10-11 |
+| Version | 1.4 draft, 2026-11-07 (UC-B3 step 1 wording corrected 2026-12-05): Student 3 sections done (UC-D1, UC-D2 dressed; UC-B12, UC-I4, UC-I6 extended; DA-02; UC-B3, UC-B4 dressed, DA-20); Student 1 sections done 2026-11-12 (UC-A1, UC-B13, UC-G3 dressed; UC-B6 ext 3b and UC-B8 ext 1a and *a expanded; §2 event types; DA-02). v1.3: v1.2 plus the integration decisions of 2026-10-11 |
 | Date | 2026-10-11 (v1.1: 2026-10-10; v1.2 and v1.3: 2026-10-11) |
 | Authors | Team Digital Mohalla (v1.1 edits drafted with Claude; reviewed by: Fatima Khursheed, Areeba Javed, Minahil Kashif) |
 | Status | Baseline: ADR-0001 to ADR-0005 accepted on 2026-10-11; ADR-0007 and ADR-0008 accepted for integration (Students 2 and 3 to initial) |
@@ -93,7 +93,7 @@ Extension requests and reminders are events inside ACTIVE and do not change stat
 
 | # | Borrower | System |
 | :-: | :--- | :--- |
-| 1 | Types a query (English or common Roman Urdu item names) | Embeds the query |
+| 1 | Types a query (English, or a Roman Urdu name the lender recorded; the start of a word and close spellings also match) | Embeds the query |
 | 2 | | Retrieves candidates by meaning and by keyword in one query that already applies eligibility: the borrower's community, PUBLISHED items, not their own, not blocked (ADR-0016, proposed) |
 | 3 | | Re-ranks by similarity, the lender's evidence, availability for the borrower's dates and recency (weights: DA-22, not set here); a lender with no history gets the same default as the prior, never a penalty |
 | 4 | | Shows the results with a reason line each (for example "matches: drill; free on your dates; lender has verified loans"), and logs the query, the shown results and their ranks |
@@ -490,6 +490,7 @@ Window lengths (review window, edit window, retaliation window of 14 days in eng
 - 3b. Boundary or inaccurate GPS: inconclusive, send to moderator review.
 - 3c. Evidence conflicts with the claimed community: flag for review, no automatic rejection (ES-09).
 - 3d. Invitation code invalid, expired or used: error, retry.
+- 3e. Replayed, frozen or implausible fixes, or no valid one-time challenge (A11 §3.4): the fixes are not used, so inconclusive, send to moderator review; never an automatic rejection.
 - 4a. Open-join community: approve automatically, notify moderators (what evidence this leaves is open, I-10).
 - 4b. Duplicate request or membership: block and show status.
 - 4c. Community closed or full: suggest others. 4d. Duplicate account suspected: attach the flag.

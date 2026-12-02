@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Owner | Fatima Khursheed (Student 1); (f) is drawn for Areeba's review because ReviewService and the detector are hers |
-| Version | 1.0 draft, 3 November 2026 |
+| Version | 1.1, 5 December 2026 ((d) adds the one-time location challenge and the timed-fix check, Locality design §3.4) |
 | Status | Draft for the 10 November design gate. Sequences (g) information request and (h) appeal and reversal are Minahil's |
 | Files | `sequence_d_join_community.drawio`, `sequence_e_overdue_escalation.drawio`, `sequence_f_review_to_signals.drawio`, `generate_sequences_d_e_f.py` |
 | Builds on | Iteration 1 sequences (a), (b), (c) in `../08_sequence_diagrams/`, unchanged |
@@ -13,7 +13,7 @@ Lifelines are components of `../03_architecture/component_diagram.drawio`; messa
 
 | Diagram | Use cases | What it shows | Design point it makes visible |
 |---|---|---|---|
-| (d) Join a community | UC-A3, UC-A4; FR-A-06 to A-11 | Community list, invitation redeem, locality evaluation, membership row, moderator decision, the concurrent-decision branch | The device fix stops at the verifier: only `LocalityResult` with a coarse signal crosses to the database (NFR-PR-01). Inconclusive and conflicting outcomes go to a moderator; no branch rejects automatically (FR-A-08). The guard trigger makes a second decision fail with 409 instead of overwriting the first (UC-A4 4a) |
+| (d) Join a community | UC-A3, UC-A4; FR-A-06 to A-11 | Community list, one-time location challenge and timed fixes, invitation redeem, locality evaluation, membership row, moderator decision, the concurrent-decision branch | The challenge is redeemed once and the fixes are checked for plausibility before the verifier; a failed check gives no usable fix, so INCONCLUSIVE (reason word to the audit log). The device fixes stop at the verifier: only `LocalityResult` with a coarse signal crosses to the database (NFR-PR-01). Inconclusive and conflicting outcomes go to a moderator; no branch rejects automatically (FR-A-08). The guard trigger makes a second decision fail with 409 instead of overwriting the first (UC-A4 4a) |
 | (e) Overdue escalation | UC-B13 with UC-B8 ext *a; FR-B-14, FR-B-18 | Schedule call, advisory lock, due query, per-item claim in `job_run`, the system's `dispute_opened` (T24), notifications, the claimed-before and refused branches | Idempotency is a database fact, not a hope: a rerun finds the claim and skips (NFR-R-05). The job appends through `BorrowingService`, so the event trigger still checks that the system opens only NON_RETURN disputes |
 | (f) Review to signals | UC-D1, UC-D3; FR-T-05, FR-T-06, FR-T-09 | Review checks and flags at submission; on the reviewee's next request, S1 to S5, corroboration and the policy decision | Reviews reach the decision only through the manipulation signals, never the trust estimate (D19). A hold needs level 4 with two corroborating signals (ADR-0007); otherwise the request reaches the lender with a safeguard |
 
