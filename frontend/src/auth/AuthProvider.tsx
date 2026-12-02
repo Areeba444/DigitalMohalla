@@ -29,6 +29,17 @@ const AuthContext = createContext<Auth>({
 /** The seeded demo accounts (scripts/seed_demo.py, all synthetic) get their display names. The API
  *  has no "me" endpoint, so anyone else is shown by the name they registered with or their e-mail. */
 const DEMO_NAMES: Record<string, string> = {
+  // standard dataset (the live site)
+  'es02-borrower@synthetic.invalid': 'Hassan Hashmi',
+  'es01-newcomer@synthetic.invalid': 'Rizwan Javed',
+  'es13-v@synthetic.invalid': 'Tahira Mirza',
+  'es07-borrower@synthetic.invalid': 'Gulnaz Qureshi',
+  'cast-l2@synthetic.invalid': 'Saima Khan',
+  'mod-g7@synthetic.invalid': 'Samina Siddiqui',
+  'mod-f10@synthetic.invalid': 'Parveen Malik',
+  'mod-e7@synthetic.invalid': 'Rozina Cheema',
+  'admin-1@synthetic.invalid': 'Mohsin Qureshi',
+  // minimal seed (scripts/seed_demo.py)
   'borrower@example.test': 'Bilal',
   'borrower2@example.test': 'Chand',
   'lender@example.test': 'Ayesha',

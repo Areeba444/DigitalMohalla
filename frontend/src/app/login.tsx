@@ -9,13 +9,15 @@ import { Field, FormError } from '@/ui/form';
 import { Screen } from '@/ui/layout';
 import { Logo } from '@/ui/Logo';
 
-/** Synthetic demo accounts from scripts/seed_demo.py. Shown only when EXPO_PUBLIC_DEMO_PASSWORD is set. */
+/** Synthetic demo accounts of the standard dataset (scripts/load_dataset.py --demo-logins), the same
+ *  ones the README lists. Shown only when EXPO_PUBLIC_DEMO_PASSWORD is set. */
 const DEMO = [
-  ['Bilal', 'borrower@example.test', 'Borrower'],
-  ['Chand', 'borrower2@example.test', 'Second borrower'],
-  ['Ayesha', 'lender@example.test', 'Lender'],
-  ['Dua', 'moderator@example.test', 'Moderator'],
-  ['Admin', 'admin@example.test', 'Platform admin'],
+  ['Hassan Hashmi', 'es02-borrower@synthetic.invalid', 'Borrower with history (ES-02)'],
+  ['Rizwan Javed', 'es01-newcomer@synthetic.invalid', 'Newcomer, no history (ES-01)'],
+  ['Tahira Mirza', 'es13-v@synthetic.invalid', 'Community paths (ES-13)'],
+  ['Saima Khan', 'cast-L2@synthetic.invalid', 'Lender'],
+  ['Samina Siddiqui', 'mod-g7@synthetic.invalid', 'Moderator, Sector G-7'],
+  ['Mohsin Qureshi', 'admin-1@synthetic.invalid', 'Platform admin'],
 ] as const;
 const DEMO_PASSWORD = process.env.EXPO_PUBLIC_DEMO_PASSWORD ?? '';
 

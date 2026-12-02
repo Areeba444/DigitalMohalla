@@ -31,6 +31,7 @@ from common import (  # noqa: E402
     INTERIM,
     REF_DATE,
     WINDOW_START,
+    append_csv,
     load_public_stats,
     range_literal,
     rng_for,
@@ -38,6 +39,7 @@ from common import (  # noqa: E402
     uid,
     write_csv,
 )
+from iteration2 import RESTRICTED_CATEGORY, build_iteration2, derive_notifications  # noqa: E402
 from population import build_background, run_background  # noqa: E402
 from scenarios import build_scenarios  # noqa: E402
 from world import CATEGORIES, TERMINAL, World, set_good_star_weights  # noqa: E402
@@ -45,12 +47,14 @@ from world import CATEGORIES, TERMINAL, World, set_good_star_weights  # noqa: E4
 TIERS: dict[str, dict[str, Any]] = {
     "mini": dict(communities=["g7", "f10"], bg_users=0, bg_loans=0, cast=True),
     "standard": dict(communities=["g7", "f10", "e7"], bg_users=26, bg_loans=100, cast=True),
+    "extended": dict(communities=["g7", "f10", "e7", "i8"], bg_users=300, bg_loans=2000, cast=True),
     "scale": dict(communities=None, bg_users=2000, bg_loans=12000, cast=False),
 }
 COMMUNITY_NAMES = {
     "g7": "Sector G-7 (synthetic)",
     "f10": "Sector F-10 (synthetic)",
     "e7": "Sector E-7 (synthetic)",
+    "i8": "Sector I-8 (synthetic)",
 }
 ATTACK_KINDS = {
     "rating_ring",
@@ -59,55 +63,6 @@ ATTACK_KINDS = {
     "trivial_exchanges",
     "false_damage_claims",
 }
-
-
-def locality_rows(m: dict[str, Any], w: Any, admin: Any) -> list[dict[str, Any]]:
-    """The stored coarse locality results of one membership (no coordinates, NFR-PR-01).
-
-    Everyone has a VERIFIED moderator approval. The two scenario casts have a later re-check on the
-    reference date: ES-09 (tag `locality_conflicting`: signal OUTSIDE the community boundary) and
-    ES-10 (tag `locality_refused`: permission refused, signal UNAVAILABLE). The latest valid row
-    decides (locality_outcome_for), and both follow the schema's locality_rule_ck.
-    """
-    tags = next(u.tags for u in w.users.values() if u.id == m["user_id"])
-    base: dict[str, Any] = {
-        "id": uid("locality", m["id"]),
-        "membership_id": m["id"],
-        "method": "MODERATOR_APPROVAL",
-        "outcome": "VERIFIED",
-        "geofence_signal": None,
-        "invitation_id": None,
-        "permission_refused": False,
-        "mock_provider_detected": False,
-        "duplicate_suspected": False,
-        "approved_by": admin.id,
-        "checked_at": m["decided_at"],
-        # still valid at the reference date, so a fresh request is not held as locality_inconclusive
-        "valid_until": max(m["decided_at"] + timedelta(days=365), REF_DATE + timedelta(days=120)),
-    }
-    rows = [base]
-    recheck: dict[str, Any] = {}
-    if "locality_conflicting" in tags:
-        recheck = {"outcome": "CONFLICTING", "geofence_signal": "OUTSIDE"}
-    elif "locality_refused" in tags:
-        recheck = {
-            "outcome": "INCONCLUSIVE",
-            "geofence_signal": "UNAVAILABLE",
-            "permission_refused": True,
-        }
-    if recheck:
-        rows.append(
-            {
-                **base,
-                "id": uid("locality-recheck", m["id"]),
-                "method": "GEOFENCE_INVITATION",
-                "approved_by": None,
-                "checked_at": REF_DATE,
-                "valid_until": REF_DATE + timedelta(days=120),
-                **recheck,
-            }
-        )
-    return rows
 
 
 def build_world(
@@ -148,10 +103,20 @@ def build_world(
         build_dev_attacks(w, comms[0], lenders)
     if bg:
         run_background(w, bg, n_loans, stats, extra_lenders=lenders)
+    if spec["cast"]:  # after the background, so the iteration 2 cast never takes an item it needed
+        build_iteration2(w, comms[0], comms[1])
     return w
 
 
 # ----------------------------------------------------------------------------- tables
+
+
+def _alias_for_uid(w: World, user_id: str) -> str:
+    """Reverse lookup: user UUID → alias. Used for locality overrides."""
+    for u in w.users.values():
+        if u.id == user_id:
+            return u.alias
+    return ""
 
 
 def _evidence_level(w: World, alias: str) -> tuple[str, int]:
@@ -190,6 +155,7 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
             "status",
             "is_synthetic",
             "created_at",
+            "terms_accepted_at",
         ],
         (
             {
@@ -200,16 +166,26 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
                 "password_hash": None,
                 "verification_level": u.verification,
                 "platform_role": "ADMIN" if u.is_admin else "MEMBER",
-                "status": "ACTIVE",
+                "status": u.status,
                 "is_synthetic": True,
                 "created_at": u.created_at,
+                "terms_accepted_at": u.created_at + timedelta(minutes=1),  # FR-A-01
             }
             for u in w.users.values()
         ),
     )
     counts["community"] = write_csv(
         out / "community.csv",
-        ["id", "name", "join_code", "rules", "boundary_polygon", "is_active", "created_at"],
+        [
+            "id",
+            "name",
+            "join_code",
+            "rules",
+            "boundary_polygon",
+            "is_active",
+            "created_at",
+            "join_policy",
+        ],
         (
             {
                 "id": uid("community", c["alias"]),
@@ -219,13 +195,14 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
                 "boundary_polygon": None,
                 "is_active": True,
                 "created_at": c["created_at"],
+                "join_policy": "OPEN" if c["alias"] in w.open_policy else "MODERATED",
             }
             for c in w.communities.values()
         ),
     )
     mem = []
     for u in w.users.values():
-        if u.is_admin:
+        if u.is_admin or not u.joined:
             continue
         for k, c in enumerate([u.community, *u.extra_communities]):
             req = u.created_at + (timedelta(minutes=5) if k == 0 else timedelta(days=3))
@@ -240,6 +217,18 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
                     "decided_at": req + timedelta(hours=2),
                 }
             )
+    for j in w.join_requests:  # iteration 2: requests in every status (UC-A3, UC-A4)
+        mem.append(
+            {
+                "id": uid("membership", f"{j['user']}:{j['community']}"),
+                "user_id": U(j["user"]),
+                "community_id": uid("community", j["community"]),
+                "role": "MEMBER",
+                "status": j["status"],
+                "requested_at": j["requested_at"],
+                "decided_at": j["decided_at"],
+            }
+        )
     counts["membership"] = write_csv(
         out / "membership.csv",
         ["id", "user_id", "community_id", "role", "status", "requested_at", "decided_at"],
@@ -250,10 +239,30 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
         out / "category.csv",
         ["id", "name", "is_restricted", "min_verification"],
         (
-            {"id": i, "name": c, "is_restricted": False, "min_verification": "COMMUNITY_VERIFIED"}
+            {
+                "id": i,
+                "name": c,
+                "is_restricted": c == RESTRICTED_CATEGORY,
+                "min_verification": "COMMUNITY_VERIFIED",
+            }
             for c, i in cat_id.items()
         ),
     )
+    # ADR-0009 / event_apply_v3: a dispute closed LOST pauses the item, unless it was lent again later
+    paused: set[str] = set()
+    for t in w.txns.values():
+        lost = next(
+            (
+                e
+                for e in t.events
+                if e["type"] == "dispute_resolved" and e["payload"].get("possession") == "LOST"
+            ),
+            None,
+        )
+        if lost and not any(
+            o.plan.item == t.plan.item and o.events[0]["t"] > lost["t"] for o in w.txns.values()
+        ):
+            paused.add(t.plan.item)
     counts["item"] = write_csv(
         out / "item.csv",
         [
@@ -279,12 +288,16 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
                 "title": it.title,
                 # schema v2.4 (item_published_complete_ck): a published listing has a description
                 # and a condition. Plain synthetic text; the search catalogue (DA-25) is separate.
-                "description": f"{it.title}, in working order. Synthetic listing.",
-                "condition": "GOOD",
+                "description": (
+                    f"{it.title}, in working order. Synthetic listing."
+                    if it.description is None
+                    else it.description or None
+                ),
+                "condition": it.condition or None,
                 "value_band": it.band,
                 "deposit_amount": it.deposit,
-                "required_verification": "COMMUNITY_VERIFIED",
-                "status": "PUBLISHED",
+                "required_verification": it.required_verification,
+                "status": "PAUSED" if it.alias in paused else it.status,
                 "created_at": it.created_at,
             }
             for it in w.items.values()
@@ -313,7 +326,7 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
                 "hold_reason": last["payload"].get("hold_reason")
                 if state == "HELD_FOR_REVIEW"
                 else None,
-                "due_at": t.end if handover else None,
+                "due_at": t.facts.get("due", t.end) if handover else None,
                 "last_event_at": last["t"],
                 "closed_at": last["t"] if state in TERMINAL else None,
             }
@@ -440,8 +453,66 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
             "checked_at",
             "valid_until",
         ],
-        (row for m in mem for row in locality_rows(m, w, admin)),
+        (
+            {
+                "id": uid("locality", m["id"]),
+                "membership_id": m["id"],
+                "method": w.locality_overrides.get(_alias_for_uid(w, m["user_id"]), {}).get(
+                    "method", "MODERATOR_APPROVAL"
+                ),
+                "outcome": w.locality_overrides.get(_alias_for_uid(w, m["user_id"]), {}).get(
+                    "outcome", "VERIFIED"
+                ),
+                "geofence_signal": w.locality_overrides.get(
+                    _alias_for_uid(w, m["user_id"]), {}
+                ).get("geofence_signal", None),
+                "invitation_id": None,
+                "permission_refused": w.locality_overrides.get(
+                    _alias_for_uid(w, m["user_id"]), {}
+                ).get("permission_refused", False),
+                "mock_provider_detected": w.locality_overrides.get(
+                    _alias_for_uid(w, m["user_id"]), {}
+                ).get("mock_provider_detected", False),
+                "duplicate_suspected": False,
+                "approved_by": admin.id
+                if w.locality_overrides.get(_alias_for_uid(w, m["user_id"]), {}).get(
+                    "outcome", "VERIFIED"
+                )
+                == "VERIFIED"
+                else None,
+                "checked_at": m["decided_at"],
+                # still valid at the reference date, so a fresh request is not held as locality_inconclusive
+                "valid_until": max(
+                    m["decided_at"] + timedelta(days=365), REF_DATE + timedelta(days=120)
+                ),
+            }
+            for m in mem
+            if not any(
+                m["id"] == uid("membership", f"{j['user']}:{j['community']}")
+                for j in w.join_requests
+            )
+        ),
     )
+    jl = [
+        {
+            "id": uid("locality", f"join:{j['user']}:{j['community']}"),
+            "membership_id": uid("membership", f"{j['user']}:{j['community']}"),
+            "method": j["locality"]["method"],
+            "outcome": j["locality"]["outcome"],
+            "geofence_signal": j["locality"]["geofence_signal"],
+            "invitation_id": uid("invitation", j["locality"]["invitation"])
+            if j["locality"]["invitation"]
+            else None,
+            "permission_refused": j["locality"]["permission_refused"],
+            "mock_provider_detected": False,
+            "duplicate_suspected": False,
+            "approved_by": None,
+            "checked_at": j["locality"]["checked_at"],
+            "valid_until": REF_DATE + timedelta(days=120),
+        }
+        for j in w.join_requests
+    ]
+    counts["locality_verification"] += append_csv(out / "locality_verification.csv", jl)
 
     # ---- evidence
     counts["outcome"] = write_csv(
@@ -561,7 +632,7 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
                 "priority": c["priority"],
                 "reason": c["reason"],
                 "assigned_to": U(c["assigned_to"]),
-                "info_deadline": None,
+                "info_deadline": c.get("info_deadline"),
                 "opened_at": c["opened_at"],
                 "closed_at": c["closed_at"],
             }
@@ -587,7 +658,7 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
                 "id": uid("decision", d["alias"]),
                 "case_id": uid("case", d["case"]),
                 "decided_by": U(d["decided_by"]),
-                "decider_role": "MODERATOR",
+                "decider_role": "ADMIN" if w.users[d["decided_by"]].is_admin else "MODERATOR",
                 "kind": d["kind"],
                 "reason": d["reason"],
                 "safeguards": [],
@@ -597,6 +668,75 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
             }
             for d in w.decisions
         ),
+    )
+
+    # ---- iteration 2 tables (schema v2.4)
+    counts["invitation"] = write_csv(
+        out / "invitation.csv",
+        ["id", "community_id", "inviter_id", "code_hash", "created_at", "expires_at"],
+        (
+            {
+                "id": uid("invitation", i["alias"]),
+                "community_id": uid("community", i["community"]),
+                "inviter_id": U(i["inviter"]),
+                "code_hash": i["code_hash"],
+                "created_at": i["created_at"],
+                "expires_at": i["expires_at"],
+            }
+            for i in w.invitations
+        ),
+    )
+    counts["membership_decision"] = write_csv(
+        out / "membership_decision.csv",
+        [
+            "id",
+            "membership_id",
+            "decided_by",
+            "kind",
+            "reason",
+            "reverses_decision_id",
+            "decided_at",
+        ],
+        (
+            {
+                "id": uid("membership_decision", f"{m['membership']}:{m['kind']}"),
+                "membership_id": uid("membership", m["membership"]),
+                "decided_by": U(m["decided_by"]),
+                "kind": m["kind"],
+                "reason": m["reason"],
+                "reverses_decision_id": None,
+                "decided_at": m["decided_at"],
+            }
+            for m in w.membership_decisions
+        ),
+    )
+    counts["case_statement"] = write_csv(
+        out / "case_statement.csv",
+        ["id", "case_id", "author_id", "author_role", "statement", "created_at"],
+        (
+            {
+                "id": uid("statement", f"{x['case']}:{x['author']}:{k}"),
+                "case_id": uid("case", x["case"]),
+                "author_id": U(x["author"]),
+                "author_role": x["role"],
+                "statement": x["text"],
+                "created_at": x["at"],
+            }
+            for k, x in enumerate(w.statements)
+        ),
+    )
+    counts["user_block"] = write_csv(
+        out / "user_block.csv",
+        ["blocker_id", "blocked_id", "created_at"],
+        (
+            {"blocker_id": U(b["blocker"]), "blocked_id": U(b["blocked"]), "created_at": b["at"]}
+            for b in w.blocks
+        ),
+    )
+    counts["notification"] = write_csv(
+        out / "notification.csv",
+        ["id", "user_id", "type", "payload", "dedupe_key", "created_at", "read_at"],
+        derive_notifications(w),
     )
 
     # ---- labels (ground truth; not part of the schema)
@@ -683,6 +823,21 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
         ),
     )
     mf = sorted(w.manifest, key=lambda m: m["case_id"])
+    counts["labels/ui_states"] = write_csv(  # where each iteration 2 UI state is (iteration2.py)
+        lab / "ui_states.csv",
+        ["case_id", "what", "screen", "login_email", "transaction_id", "item_id"],
+        (
+            {
+                "case_id": x["case_id"],
+                "what": x["what"],
+                "screen": x["screen"],
+                "login_email": f"{x.get('user', w.txns[x['txn']].plan.borrower if 'txn' in x else '').replace('.', '-')}@synthetic.invalid",
+                "transaction_id": w.txns[x["txn"]].id if "txn" in x else None,
+                "item_id": w.items[x["item"]].id if "item" in x else None,
+            }
+            for x in w.ui_states
+        ),
+    )
     counts["labels/scenario_manifest"] = (
         write_csv(
             lab / "scenario_manifest.csv",
