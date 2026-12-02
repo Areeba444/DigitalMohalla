@@ -62,6 +62,7 @@ class JoinInput:
     fix: Fix | None
     permission_refused: bool
     invitation_code: str | None
+    fix_check: str | None = None  # why the fixes were not usable (fix_check.REASONS), for the audit
 
 
 @dataclass(frozen=True)
@@ -273,7 +274,11 @@ class MembershipService:
             authorisation="member",
             action="membership_requested",
             membership_id=membership_id,
-            new_value={"status": "PENDING", "locality_outcome": result.outcome},
+            new_value={
+                "status": "PENDING",
+                "locality_outcome": result.outcome,
+                **({"fix_check": join.fix_check} if join.fix_check else {}),
+            },
         )
         moderators = self.store.moderators_of(community_id)
         payload = {"membership_id": str(membership_id), "community_name": community["name"]}
