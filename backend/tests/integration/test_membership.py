@@ -4,7 +4,8 @@ Through the REST API on PostgreSQL: the locality check runs live (geofence plus 
 the coarse result is stored; a duplicate request is refused; a moderator sees and decides only
 their own community's requests, with a reason; a second decision is refused without applying
 anything; a reversal keeps both decisions; an OPEN community approves a VERIFIED request by itself
-(M09). Test ids TC-160 to TC-172, input / expected / actual in each docstring.
+(M09). Location hardening (one-time challenge, several timed fixes) and GET /auth/me are TC-315 to
+TC-319. Test ids TC-160 to TC-172 and TC-315 to TC-319, input / expected / actual in each docstring.
 
 Everything here is SYNTHETIC: the communities, people and the 600 m x 450 m boundary are made up.
 """
@@ -13,6 +14,7 @@ import json
 import math
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from itertools import count
 from uuid import UUID
 
@@ -145,10 +147,37 @@ def invitation(client: TestClient, m: M, community: UUID) -> str:
     return str(r.json()["code"])
 
 
-def join(client: TestClient, email: str, community: UUID, **body: object):  # type: ignore[no-untyped-def]
-    return client.post(
-        f"/api/v1/communities/{community}/join", json=body, headers=login(client, email)
-    )
+def timed(one: dict, n: int = 3, frozen: bool = False) -> list[dict]:
+    """n fixes one second apart ending now, around `one`, with the small jitter a real GPS has."""
+    now = datetime.now(UTC)
+    out = []
+    for i in range(n):
+        j = 0 if frozen else (i % 2 * 2 - 1) * 0.3 * M_LAT  # about 0.3 m
+        out.append(
+            {
+                **one,
+                "lat": one["lat"] + j,
+                "accuracy_m": one["accuracy_m"] + (0 if frozen else i),
+                "at": (now - timedelta(seconds=n - 1 - i)).isoformat(),
+            }
+        )
+    return out
+
+
+def challenge(client: TestClient, community: UUID, headers: dict[str, str]) -> str:
+    r = client.post(f"/api/v1/communities/{community}/location-challenge", headers=headers)
+    assert r.status_code == 201, r.text
+    return str(r.json()["challenge"])
+
+
+def join(client: TestClient, email: str, community: UUID, raw: bool = False, **body: object):  # type: ignore[no-untyped-def]
+    """Joins as the app does: a `fix` becomes a challenge plus three timed fixes. raw=True sends the
+    body unchanged (the lone fix an old client or a script would send)."""
+    h = login(client, email)
+    if "fix" in body and not raw:
+        one = body.pop("fix")
+        body |= {"challenge": challenge(client, community, h), "fixes": timed(one)}  # type: ignore[arg-type]
+    return client.post(f"/api/v1/communities/{community}/join", json=body, headers=h)
 
 
 def test_tc160_communities_by_name_or_code_with_rules_and_methods(
@@ -439,3 +468,131 @@ def test_tc172_unknown_community_and_not_logged_in(client: TestClient, m: M) -> 
     assert r.status_code == 404
     stray = client.post(f"/api/v1/communities/{m.moderated}/join", json={"address": "x"}, headers=h)
     assert stray.status_code == 422
+
+
+def audit_fix_check(engine: Engine, membership_id: str) -> str | None:
+    with engine.connect() as c:
+        rows = c.execute(
+            text("SELECT new_value->>'fix_check' FROM audit_log WHERE target_id = :t"),
+            {"t": membership_id},
+        ).scalars()
+        return next((r for r in rows if r), None)
+
+
+def test_tc315_challenge_and_timed_fixes_inside_are_verified(
+    client: TestClient, m: M, engine: Engine
+) -> None:
+    """Input: a challenge, then three jittered fixes 1 s apart, 150 m inside, with a valid code.
+    Expected: VERIFIED; no fix_check reason in the audit log; no coordinate in the response."""
+    email, _ = applicant(engine)
+    r = join(
+        client, email, m.moderated, fix=fix(), invitation_code=invitation(client, m, m.moderated)
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["locality"]["outcome"] == "VERIFIED"
+    assert audit_fix_check(engine, r.json()["membership_id"]) is None
+    assert "lat" not in r.text and "lng" not in r.text
+
+
+def test_tc316_a_lone_fix_without_a_challenge_goes_to_a_moderator(
+    client: TestClient, m: M, engine: Engine
+) -> None:
+    """Input: one fix inside with a valid code, no challenge (a replayed or scripted fix). Expected:
+    201 PENDING INCONCLUSIVE, never REJECTED; audit reason "no_challenge". A lone fix that says it
+    is mocked is still CONFLICTING."""
+    email, _ = applicant(engine)
+    code = invitation(client, m, m.moderated)
+    r = join(client, email, m.moderated, raw=True, fix=fix(), invitation_code=code)
+    assert r.status_code == 201, r.text
+    assert (r.json()["status"], r.json()["locality"]["outcome"]) == ("PENDING", "INCONCLUSIVE")
+    assert audit_fix_check(engine, r.json()["membership_id"]) == "no_challenge"
+    mocked, _ = applicant(engine)
+    r2 = join(client, mocked, m.moderated, raw=True, fix=fix(mock=True))
+    assert r2.json()["locality"]["outcome"] == "CONFLICTING"
+
+
+def test_tc317_a_challenge_works_once_and_only_for_its_owner(
+    client: TestClient, m: M, engine: Engine
+) -> None:
+    """Input: (a) a challenge used by a second applicant; (b) a challenge for another community;
+    (c) a forged token. Expected: INCONCLUSIVE with reason "challenge_invalid" each time."""
+    a, _ = applicant(engine)
+    b, _ = applicant(engine)
+    c, _ = applicant(engine)
+    other = challenge(client, m.other, login(client, a))
+    for who, token in ((b, other), (c, "x.y.1.0.forged")):
+        r = join(client, who, m.moderated, raw=True, challenge=token, fixes=timed(fix()))
+        assert r.status_code == 201, r.text
+        assert r.json()["locality"]["outcome"] == "INCONCLUSIVE"
+        assert audit_fix_check(engine, r.json()["membership_id"]) == "challenge_invalid"
+    # the same applicant cannot reuse a redeemed challenge (a second request is a duplicate anyway,
+    # so reuse is checked on the moderated community after a first, valid redemption elsewhere)
+    d, _ = applicant(engine)
+    hd = login(client, d)
+    token = challenge(client, m.open_, hd)
+    first = client.post(
+        f"/api/v1/communities/{m.open_}/join",
+        json={"challenge": token, "fixes": timed(fix(east_m=2600))},
+        headers=hd,
+    )
+    assert first.status_code == 201, first.text
+    assert audit_fix_check(engine, first.json()["membership_id"]) is None  # OUTSIDE, not a reason
+    reuse = client.post(
+        f"/api/v1/communities/{m.moderated}/join",
+        json={"challenge": token, "fixes": timed(fix())},
+        headers=hd,
+    )
+    assert audit_fix_check(engine, reuse.json()["membership_id"]) == "challenge_invalid"
+
+
+@pytest.mark.parametrize(
+    ("fixes", "reason"),
+    [
+        (lambda: timed(fix(), frozen=True), "frozen_fixes"),
+        (lambda: timed(fix(), n=2), "too_few_fixes"),
+        (
+            lambda: [{**f, "at": "2020-01-01T00:00:00+00:00"} for f in timed(fix())],
+            "outside_time_window",
+        ),
+        (
+            lambda: [timed(fix())[0], {**timed(fix(east_m=500))[1]}, timed(fix())[2]],
+            "position_jumps",
+        ),
+    ],
+)
+def test_tc318_implausible_fixes_are_not_used(
+    client: TestClient,
+    m: M,
+    engine: Engine,
+    fixes,
+    reason: str,  # type: ignore[no-untyped-def]
+) -> None:
+    """Input: a valid challenge with frozen, too few, stale or jumping fixes, all inside, with a valid
+    code. Expected: the geofence is UNAVAILABLE, so INCONCLUSIVE and PENDING (never REJECTED and never
+    VERIFIED); the reason word is in the audit log, no coordinate."""
+    email, _ = applicant(engine)
+    h = login(client, email)
+    body = {
+        "challenge": challenge(client, m.moderated, h),
+        "fixes": fixes(),
+        "invitation_code": invitation(client, m, m.moderated),
+    }
+    r = client.post(f"/api/v1/communities/{m.moderated}/join", json=body, headers=h)
+    assert r.status_code == 201, r.text
+    assert (r.json()["status"], r.json()["locality"]["outcome"]) == ("PENDING", "INCONCLUSIVE")
+    assert audit_fix_check(engine, r.json()["membership_id"]) == reason
+
+
+def test_tc319_me_says_who_is_signed_in_and_who_may_moderate(
+    client: TestClient, m: M, engine: Engine
+) -> None:
+    """Input: GET /auth/me as a moderator, as a fresh applicant, and with no token. Expected: the
+    moderator has can_moderate and an APPROVED MODERATOR membership; the applicant has neither;
+    no token is 401."""
+    mod = client.get("/api/v1/auth/me", headers=login(client, m.mod1)).json()
+    assert "email" not in mod and mod["can_moderate"] is True and mod["is_admin"] is False
+    assert any(x["role"] == "MODERATOR" and x["status"] == "APPROVED" for x in mod["memberships"])
+    email, _ = applicant(engine)
+    me = client.get("/api/v1/auth/me", headers=login(client, email)).json()
+    assert (me["can_moderate"], me["memberships"], me["name"] != "") == (False, [], True)
+    assert client.get("/api/v1/auth/me").status_code == 401
