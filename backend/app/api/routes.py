@@ -16,6 +16,7 @@ from app.api.deps import Commands, current_actor, get_commands, get_engine
 from app.api.evidence import assessment_out, intermediaries
 from app.api.factors import lender_evidence
 from app.api.listings import listing_out
+from app.api.uploads import item_photos
 from app.config.engine_config import load_engine_config
 from app.config.settings import get_settings
 from app.domain.accounts.auth import InvalidCredentials, create_token, hash_password
@@ -92,6 +93,7 @@ def get_item(
         listings = ListingService(PostgresListingStore(conn), now=datetime.now(UTC))
         item = listings.get(actor.user_id, item_id)
         booked = PostgresLifecycleStore(conn).booked_periods(item_id)
+        photos = item_photos(conn, [item_id]).get(item_id, [])
     evidence = None
     if (
         item["owner_id"] != actor.user_id
@@ -99,7 +101,10 @@ def get_item(
         with engine.connect() as conn:
             evidence = lender_evidence(conn, [item["owner_id"]])[item["owner_id"]]
     return schemas.ItemOut(
-        **listing_out(item, actor.user_id), booked_periods=booked, lender_evidence=evidence
+        **listing_out(item, actor.user_id),
+        booked_periods=booked,
+        lender_evidence=evidence,
+        photos=photos,
     )
 
 
@@ -160,10 +165,17 @@ def my_requests(
 def browse_items(
     actor: Actor = Depends(current_actor),
     commands: Commands = Depends(get_commands),
+    engine: Engine = Depends(get_engine),
 ) -> list[schemas.BrowseItemOut]:
     rows = commands.run(lambda svc: svc.browse_items(actor))
+    with engine.connect() as conn:
+        photos = item_photos(conn, [r["id"] for r in rows])
     return [
-        schemas.BrowseItemOut(**{**r, "deposit_amount": float(r["deposit_amount"])}) for r in rows
+        schemas.BrowseItemOut(
+            **{**r, "deposit_amount": float(r["deposit_amount"])},
+            photo_url=(photos.get(r["id"]) or [None])[0],
+        )
+        for r in rows
     ]
 
 

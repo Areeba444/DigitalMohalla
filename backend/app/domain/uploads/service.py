@@ -17,7 +17,7 @@ from uuid import UUID
 
 from app.domain.lifecycle.errors import InvalidTransition, NotAuthorised, StreamNotFound
 from app.domain.uploads.policy import check_and_strip
-from app.domain.uploads.storage import StoragePort
+from app.domain.uploads.storage import StoragePort, StorageUnavailable
 
 PHASE_STATES = {
     "HANDOVER": {"ACCEPTED", "ACTIVE"},
@@ -28,6 +28,8 @@ PHASE_STATES = {
 
 class AttachmentStore(Protocol):
     def item(self, item_id: UUID) -> dict[str, Any] | None: ...
+
+    def item_photo_keys(self, item_ids: list[UUID]) -> dict[UUID, list[str]]: ...
 
     def loan(self, txn_id: UUID) -> dict[str, Any] | None: ...
 
@@ -96,6 +98,18 @@ class AttachmentService:
         return self.storage.signed_url(a["storage_key"], self.ttl)
 
     # ------------------------------------------------------------------ helpers
+    def item_photo_urls(self, item_ids: list[UUID]) -> dict[UUID, list[str]]:
+        """Short-lived signed links to each listing's photos. Callers only pass items the viewer may
+        already see (their community's listings, or their own), which is who may view listing photos
+        (`_may_view`). No storage configured: no links, so screens fall back to category art."""
+        keys = self.store.item_photo_keys(item_ids)
+        try:
+            return {
+                i: [self.storage.signed_url(k, self.ttl)[0] for k in ks] for i, ks in keys.items()
+            }
+        except StorageUnavailable:
+            return {}
+
     def _save(self, actor_id: UUID, data: bytes, **target: UUID | None) -> dict[str, Any]:
         clean = check_and_strip(data, self.max_bytes)  # 422 before anything is stored
         key = self.storage.put(clean.data, clean.mime)  # 503 when storage is unavailable

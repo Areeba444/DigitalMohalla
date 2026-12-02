@@ -100,6 +100,22 @@ class PostgresAttachmentStore:
             is not None
         )
 
+    def item_photo_keys(self, item_ids: list[UUID]) -> dict[UUID, list[str]]:
+        """Storage keys of each listing's photos, oldest first (one query for a whole page)."""
+        out: dict[UUID, list[str]] = {}
+        if not item_ids:
+            return out
+        rows = self.conn.execute(
+            text(
+                "SELECT item_id, storage_key FROM attachment WHERE item_id = ANY(:ids) "
+                "ORDER BY created_at, id"
+            ),
+            {"ids": list(item_ids)},
+        )
+        for item_id, key in rows:
+            out.setdefault(item_id, []).append(key)
+        return out
+
     def photos_for(self, *, item_id: UUID | None = None, txn_id: UUID | None = None) -> list[Any]:
         """Attachment ids of a listing or a loan, oldest first."""
         return list(
