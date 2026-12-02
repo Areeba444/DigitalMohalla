@@ -115,7 +115,7 @@ export function Segmented<K extends string>({
               borderRadius: radius.pill,
               alignItems: 'center',
               justifyContent: 'center',
-              paddingHorizontal: space.sm,
+              paddingHorizontal: space.md,
               backgroundColor: on ? c.surface : 'transparent',
               borderWidth: on ? 1 : 0,
               borderColor: c.border,

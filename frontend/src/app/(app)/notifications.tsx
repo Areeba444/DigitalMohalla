@@ -39,7 +39,12 @@ export default function Notifications() {
           ) : q.error ? (
             <ErrorView error={q.error} onRetry={q.refetch} />
           ) : (
-            <Empty icon={BellOff} title="Nothing yet" text="Requests, reminders and moderator messages show up here." />
+            <Empty
+              icon={BellOff}
+              title="Nothing yet"
+              text="Requests, reminders and moderator messages show up here."
+              action={<Button label="Browse items" onPress={() => router.push('/borrow')} />}
+            />
           )
         }
         renderItem={({ item: n }) => {

@@ -1,7 +1,8 @@
 import { Link, router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { API_URL } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
 import { space } from '@/theme/tokens';
 import { Avatar, Button, Card, Row, Stack, T } from '@/ui/core';
@@ -25,17 +26,31 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [slow, setSlow] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Pre-warm the backend while the user is on the login screen (no-op if already awake).
+  useEffect(() => {
+    fetch(`${API_URL}/health`).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!busy) return;
+    const id = setTimeout(() => setSlow(true), 2500);
+    return () => clearTimeout(id);
+  }, [busy]);
 
   const go = async (em: string, pw: string, key: string) => {
     setError(null);
     if (!em.includes('@') || !pw) return setError('Enter your e-mail and password.');
+    setSlow(false);
     setBusy(key);
     try {
       await signIn(em, pw);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not sign in.');
     } finally {
+      setSlow(false);
       setBusy(null);
     }
   };
@@ -62,7 +77,12 @@ export default function Login() {
           onSubmitEditing={() => go(email, password, 'form')}
         />
         <FormError>{error}</FormError>
-        <Button label="Log in" block loading={busy === 'form'} onPress={() => go(email, password, 'form')} />
+        <Button
+          label={busy === 'form' && slow ? 'Waking server…' : 'Log in'}
+          block
+          loading={busy === 'form'}
+          onPress={() => go(email, password, 'form')}
+        />
         <T v="small" color="text2" center>
           New here?{' '}
           <Link href="/register" replace>

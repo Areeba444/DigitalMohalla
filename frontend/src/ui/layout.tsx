@@ -106,25 +106,36 @@ export function Screen({
         marginBottom: wide ? space.x3 - 4 : space.xl,
         paddingTop: wide ? space.xl : 0,
       }}>
-      {wide && back ? (
+      {back ? (
         <Pressable
           accessibilityRole="link"
           onPress={() => goBack(backFallback)}
-          style={(st) => ({
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            alignSelf: 'flex-start',
-            height: 36,
-            paddingLeft: 6,
-            paddingRight: 10,
-            marginLeft: -6,
-            marginBottom: 4,
-            borderRadius: 10,
-            backgroundColor: (st as { hovered?: boolean }).hovered ? c.surface2 : 'transparent',
-          })}>
-          <ArrowLeft size={17} color={c.text2} />
-          <T v="smallStrong" color="text2">
+          style={(st) => {
+            const hovered = (st as { hovered?: boolean }).hovered;
+            return {
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              alignSelf: 'flex-start',
+              height: 36,
+              paddingLeft: 12,
+              paddingRight: 16,
+              marginBottom: 8,
+              borderRadius: 99,
+              borderWidth: 1,
+              borderColor: hovered ? c.border2 : c.border,
+              backgroundColor: hovered || st.pressed ? c.surface2 : c.surface,
+              ...(Platform.OS === 'web'
+                ? ({
+                    transform: hovered ? [{ translateX: -2 }] : undefined,
+                    transitionProperty: 'transform, background-color, border-color',
+                    transitionDuration: '160ms',
+                  } as ViewStyle)
+                : null),
+            };
+          }}>
+          <ArrowLeft size={15} color={c.text} />
+          <T v="smallStrong" color="text">
             {backLabel ?? 'Back'}
           </T>
         </Pressable>
@@ -565,5 +576,71 @@ export function Bento({ gap = 14, children }: { gap?: number; children: [4 | 2, 
         </View>
       ))}
     </View>
+  );
+}
+
+/** Confirmation dialog for high-consequence actions (pause, delete, publish, etc.). */
+export function ConfirmDialog({
+  open,
+  title,
+  message,
+  confirmLabel = 'Yes',
+  cancelLabel = 'No, cancel',
+  danger,
+  loading,
+  onCancel,
+  onConfirm,
+}: {
+  open: boolean;
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  danger?: boolean;
+  loading?: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const { c } = useTheme();
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onCancel}>
+      <Pressable
+        onPress={onCancel}
+        style={{
+          flex: 1,
+          backgroundColor: 'rgba(13,15,14,0.45)',
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: space.lg,
+        }}>
+        <Pressable
+          onPress={(e) => e.stopPropagation()}
+          style={{
+            width: '100%',
+            maxWidth: 400,
+            backgroundColor: c.surface,
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: c.border,
+            padding: space.xl,
+            gap: space.md,
+          }}>
+          <T v="h3">{title}</T>
+          <T v="small" color="text2">
+            {message}
+          </T>
+          <Row gap={space.sm} justify="flex-end" style={{ marginTop: space.sm }}>
+            <Button label={cancelLabel} kind="secondary" size="sm" disabled={loading} onPress={onCancel} />
+            <Button
+              label={confirmLabel}
+              kind={danger ? 'danger' : 'primary'}
+              size="sm"
+              loading={loading}
+              onPress={onConfirm}
+            />
+          </Row>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }

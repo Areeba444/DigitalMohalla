@@ -11,6 +11,7 @@ import {
   Pressable,
   Text,
   View,
+  type GestureResponderEvent,
   type PressableProps,
   type StyleProp,
   type TextProps,
@@ -112,6 +113,7 @@ export function Card({
   onPress,
   accessibilityLabel,
   elevated,
+  hoverable,
 }: {
   children: ReactNode;
   tone?: Tone | 'muted';
@@ -120,16 +122,20 @@ export function Card({
   onPress?: () => void;
   accessibilityLabel?: string;
   elevated?: boolean;
+  hoverable?: boolean;
 }) {
   const { c, scheme } = useTheme();
   const bg = tone === 'muted' ? c.surface2 : tone ? c.tone[tone].soft : c.surface;
-  const base: ViewStyle = {
-    backgroundColor: bg,
-    borderRadius: radius.lg,
-    padding: pad,
-    borderWidth: tone ? 0 : 1,
-    borderColor: c.border,
-    ...(!tone && scheme === 'light'
+  const webTransition =
+    Platform.OS === 'web'
+      ? ({
+          transitionProperty: 'transform, box-shadow, border-color, background-color',
+          transitionDuration: '200ms',
+          transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        } as ViewStyle)
+      : null;
+  const baseShadow =
+    !tone && scheme === 'light'
       ? Platform.select({
           web: {
             boxShadow: elevated ? '0 1px 2px rgba(13,15,14,.04), 0 8px 24px -10px rgba(13,15,14,.12)' : '0 1px 2px rgba(13,15,14,.05)',
@@ -144,16 +150,47 @@ export function Card({
               }
             : {},
         })
-      : null),
+      : null;
+  const base: ViewStyle = {
+    backgroundColor: bg,
+    borderRadius: radius.lg,
+    padding: pad,
+    borderWidth: tone ? 0 : 1,
+    borderColor: c.border,
+    ...baseShadow,
+    ...webTransition,
   };
-  if (!onPress) return <View style={[base, style]}>{children}</View>;
+  if (!onPress && !hoverable) return <View style={[base, style]}>{children}</View>;
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={accessibilityLabel}
-      android_ripple={{ color: c.surface3 }}
-      style={({ pressed }) => [base, pressed && { backgroundColor: tone ? bg : c.surface2 }, style]}>
+      android_ripple={onPress ? { color: c.surface3 } : undefined}
+      style={(state) => {
+        const hovered = (state as { hovered?: boolean }).hovered;
+        return [
+          base,
+          hovered && Platform.OS === 'web'
+            ? ({
+                transform: [{ translateY: -1.5 }],
+                borderColor: c.border2,
+                boxShadow:
+                  scheme === 'light'
+                    ? '0 6px 18px -8px rgba(13,15,14,.12), 0 2px 4px rgba(13,15,14,.04)'
+                    : '0 8px 20px -8px rgba(0,0,0,.38)',
+              } as ViewStyle)
+            : null,
+          state.pressed && onPress
+            ? {
+                backgroundColor: tone ? bg : c.surface2,
+                transform: [{ scale: 0.985 }],
+              }
+            : null,
+          style,
+        ];
+      }}>
       {children}
     </Pressable>
   );
@@ -198,35 +235,48 @@ export const Button = memo(function Button({ label, kind = 'primary', icon, load
       disabled={off}
       android_ripple={{ color: c.surface3 }}
       hitSlop={size === 'sm' ? 6 : 0}
-      style={(state) => [
-        {
-          minHeight: size === 'sm' ? 38 : size === 'lg' ? 52 : TAP - 2,
-          paddingHorizontal: size === 'sm' ? space.md : size === 'lg' ? 22 : 18,
-          borderRadius: size === 'sm' ? 10 : size === 'lg' ? 14 : radius.sm,
-          backgroundColor: state.pressed || (state as { hovered?: boolean }).hovered ? s.pressed : s.bg,
-          transform: [{ scale: state.pressed ? 0.97 : 1 }],
-          ...(Platform.OS === 'web'
-            ? ({
-                boxShadow:
-                  kind === 'primary'
-                    ? `inset 0 1px 0 rgba(255,255,255,.15), 0 6px 16px -8px ${c.primary}`
-                    : kind === 'secondary'
-                      ? '0 1px 2px rgba(13,15,14,.05)'
-                      : undefined,
-                transitionDuration: '160ms',
-              } as ViewStyle)
-            : null),
-          borderWidth: s.border ? 1 : 0,
-          borderColor: s.border,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: space.sm,
-          opacity: off && !loading ? 0.45 : 1,
-          alignSelf: block ? 'stretch' : 'flex-start',
-        },
-        style,
-      ]}
+      style={(state) => {
+        const hovered = (state as { hovered?: boolean }).hovered;
+        return [
+          {
+            minHeight: size === 'sm' ? 38 : size === 'lg' ? 52 : TAP - 2,
+            paddingHorizontal: size === 'sm' ? space.md : size === 'lg' ? 22 : 18,
+            borderRadius: size === 'sm' ? 10 : size === 'lg' ? 14 : radius.sm,
+            backgroundColor: state.pressed || hovered ? s.pressed : s.bg,
+            transform: state.pressed
+              ? [{ scale: 0.97 }]
+              : hovered && !off && Platform.OS === 'web'
+                ? [{ translateY: -1.5 }]
+                : [{ scale: 1 }],
+            ...(Platform.OS === 'web'
+              ? ({
+                  boxShadow:
+                    kind === 'primary'
+                      ? hovered && !off
+                        ? `inset 0 1px 0 rgba(255,255,255,.18), 0 10px 22px -8px ${c.primary}`
+                        : `inset 0 1px 0 rgba(255,255,255,.15), 0 6px 16px -8px ${c.primary}`
+                      : kind === 'secondary'
+                        ? hovered && !off
+                          ? '0 4px 12px rgba(13,15,14,.08)'
+                          : '0 1px 2px rgba(13,15,14,.05)'
+                        : undefined,
+                  transitionProperty: 'transform, background-color, box-shadow',
+                  transitionDuration: '180ms',
+                  transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                } as ViewStyle)
+              : null),
+            borderWidth: s.border ? 1 : 0,
+            borderColor: s.border,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: space.sm,
+            opacity: off && !loading ? 0.45 : 1,
+            alignSelf: block ? 'stretch' : 'flex-start',
+          },
+          style,
+        ];
+      }}
       {...rest}>
       {loading ? <ActivityIndicator color={s.fg} size="small" /> : icon ? <Icon as={icon} size="sm" color={s.fg} /> : null}
       <Text
@@ -253,7 +303,7 @@ export function IconButton({
 }: {
   icon: LucideIcon;
   label: string;
-  onPress: () => void;
+  onPress: (e: GestureResponderEvent) => void;
   badge?: boolean;
   tone?: Tone;
 }) {
@@ -265,14 +315,19 @@ export function IconButton({
       onPress={onPress}
       hitSlop={4}
       android_ripple={{ color: c.surface3, borderless: true }}
-      style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: pressed ? c.surface2 : 'transparent',
-      })}>
+      style={(state) => {
+        const hovered = (state as { hovered?: boolean }).hovered;
+        return {
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: state.pressed || hovered ? c.surface2 : 'transparent',
+          transform: state.pressed ? [{ scale: 0.92 }] : hovered && Platform.OS === 'web' ? [{ scale: 1.06 }] : [{ scale: 1 }],
+          ...(Platform.OS === 'web' ? ({ transitionDuration: '150ms' } as ViewStyle) : null),
+        };
+      }}>
       <Icon as={icon} color={tone ? c.tone[tone].ink : c.text} />
       {badge ? (
         <View
@@ -346,15 +401,20 @@ export function ListRow({
       accessibilityRole="button"
       accessibilityLabel={sub ? `${title}. ${sub}` : title}
       android_ripple={{ color: c.surface3 }}
-      style={({ pressed }) => ({
-        minHeight: TAP + 8,
-        paddingVertical: space.md,
-        paddingHorizontal: space.sm,
-        marginHorizontal: -space.sm,
-        borderRadius: radius.sm,
-        justifyContent: 'center',
-        backgroundColor: pressed ? c.surface2 : 'transparent',
-      })}>
+      style={(state) => {
+        const hovered = (state as { hovered?: boolean }).hovered;
+        return {
+          minHeight: TAP + 8,
+          paddingVertical: space.md,
+          paddingHorizontal: space.sm,
+          marginHorizontal: -space.sm,
+          borderRadius: radius.sm,
+          justifyContent: 'center',
+          backgroundColor: state.pressed || hovered ? c.surface2 : 'transparent',
+          transform: hovered && Platform.OS === 'web' ? [{ translateX: 2 }] : undefined,
+          ...(Platform.OS === 'web' ? ({ transitionDuration: '150ms' } as ViewStyle) : null),
+        };
+      }}>
       {body}
     </Pressable>
   );
