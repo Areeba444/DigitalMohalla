@@ -1297,6 +1297,52 @@
         }
       }
     },
+    "/api/v1/communities/{community_id}/location-challenge": {
+      "post": {
+        "summary": "Location Challenge",
+        "description": "A one-time challenge for the join check (replay protection). Nothing is stored.",
+        "operationId": "location_challenge_api_v1_communities__community_id__location_challenge_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "community_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Community Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationChallengeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/communities/{community_id}/join": {
       "post": {
         "summary": "Join",
@@ -2864,6 +2910,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MyEvidenceOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "summary": "Me",
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
                 }
               }
             }
@@ -4696,6 +4765,33 @@
               }
             ]
           },
+          "fixes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TimedFixIn"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixes"
+          },
+          "challenge": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challenge"
+          },
           "permission_refused": {
             "type": "boolean",
             "title": "Permission Refused",
@@ -5315,6 +5411,41 @@
         "title": "LocalityOut",
         "description": "The outcome in neutral words; never a rejection (FR-A-08)."
       },
+      "LocationChallengeOut": {
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "title": "Challenge"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "min_fixes": {
+            "type": "integer",
+            "title": "Min Fixes"
+          },
+          "max_fixes": {
+            "type": "integer",
+            "title": "Max Fixes"
+          },
+          "interval_ms": {
+            "type": "integer",
+            "title": "Interval Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "challenge",
+          "expires_at",
+          "min_fixes",
+          "max_fixes",
+          "interval_ms"
+        ],
+        "title": "LocationChallengeOut",
+        "description": "A one-time challenge for the join location check. Take `min_fixes` fixes about\n`interval_ms` apart after receiving it, then send them with the challenge."
+      },
       "LoginIn": {
         "properties": {
           "email": {
@@ -5370,6 +5501,88 @@
           "marked"
         ],
         "title": "MarkReadOut"
+      },
+      "MeMembershipOut": {
+        "properties": {
+          "community_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Community Id"
+          },
+          "community_name": {
+            "type": "string",
+            "title": "Community Name"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "community_id",
+          "community_name",
+          "role",
+          "status"
+        ],
+        "title": "MeMembershipOut"
+      },
+      "MeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "platform_role": {
+            "type": "string",
+            "title": "Platform Role"
+          },
+          "verification_level": {
+            "type": "string",
+            "title": "Verification Level"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "memberships": {
+            "items": {
+              "$ref": "#/components/schemas/MeMembershipOut"
+            },
+            "type": "array",
+            "title": "Memberships"
+          },
+          "can_moderate": {
+            "type": "boolean",
+            "title": "Can Moderate"
+          },
+          "is_admin": {
+            "type": "boolean",
+            "title": "Is Admin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "platform_role",
+          "verification_level",
+          "status",
+          "memberships",
+          "can_moderate",
+          "is_admin"
+        ],
+        "title": "MeOut",
+        "description": "GET /auth/me: the signed-in account, its role and memberships. No location, no phone."
       },
       "MembershipDecisionIn": {
         "properties": {
@@ -6427,6 +6640,48 @@
         ],
         "title": "StatementOut",
         "description": "A party's response on a case. The author is named and given by role, never by id."
+      },
+      "TimedFixIn": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lng"
+          },
+          "accuracy_m": {
+            "type": "number",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Accuracy M"
+          },
+          "mock_provider": {
+            "type": "boolean",
+            "title": "Mock Provider",
+            "default": false
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lat",
+          "lng",
+          "accuracy_m",
+          "at"
+        ],
+        "title": "TimedFixIn",
+        "description": "One of several fixes taken a second or so apart, with the time the device took it."
       },
       "TokenOut": {
         "properties": {

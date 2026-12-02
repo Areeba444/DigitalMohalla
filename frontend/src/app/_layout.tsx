@@ -5,9 +5,9 @@ import { Geist_700Bold } from '@expo-google-fonts/geist/700Bold';
 import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono/500Medium';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -16,8 +16,12 @@ import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { ToastHost } from '@/ui/data';
 
 function Routes() {
-  const { ready, signedIn } = useAuth();
+  const { ready, signedIn, expired } = useAuth();
   const { c, scheme } = useTheme();
+  // After the server ends a session, land on the sign-in page (it says why), not the welcome page.
+  useEffect(() => {
+    if (ready && expired && !signedIn) router.replace('/login');
+  }, [ready, expired, signedIn]);
   if (!ready)
     return (
       <View

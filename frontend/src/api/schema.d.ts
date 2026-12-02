@@ -426,6 +426,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/communities/{community_id}/location-challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Location Challenge
+         * @description A one-time challenge for the join check (replay protection). Nothing is stored.
+         */
+        post: operations["location_challenge_api_v1_communities__community_id__location_challenge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communities/{community_id}/join": {
         parameters: {
             query?: never;
@@ -881,6 +901,23 @@ export interface paths {
         };
         /** My Evidence */
         get: operations["my_evidence_api_v1_me_evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Me */
+        get: operations["me_api_v1_auth_me_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1594,6 +1631,10 @@ export interface components {
         /** JoinIn */
         JoinIn: {
             fix?: components["schemas"]["FixIn"] | null;
+            /** Fixes */
+            fixes?: components["schemas"]["TimedFixIn"][] | null;
+            /** Challenge */
+            challenge?: string | null;
             /**
              * Permission Refused
              * @default false
@@ -1772,6 +1813,26 @@ export interface components {
             /** Invitation Used */
             invitation_used: boolean;
         };
+        /**
+         * LocationChallengeOut
+         * @description A one-time challenge for the join location check. Take `min_fixes` fixes about
+         *     `interval_ms` apart after receiving it, then send them with the challenge.
+         */
+        LocationChallengeOut: {
+            /** Challenge */
+            challenge: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Min Fixes */
+            min_fixes: number;
+            /** Max Fixes */
+            max_fixes: number;
+            /** Interval Ms */
+            interval_ms: number;
+        };
         /** LoginIn */
         LoginIn: {
             /** Email */
@@ -1791,6 +1852,45 @@ export interface components {
         MarkReadOut: {
             /** Marked */
             marked: number;
+        };
+        /** MeMembershipOut */
+        MeMembershipOut: {
+            /**
+             * Community Id
+             * Format: uuid
+             */
+            community_id: string;
+            /** Community Name */
+            community_name: string;
+            /** Role */
+            role: string;
+            /** Status */
+            status: string;
+        };
+        /**
+         * MeOut
+         * @description GET /auth/me: the signed-in account, its role and memberships. No location, no phone.
+         */
+        MeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Platform Role */
+            platform_role: string;
+            /** Verification Level */
+            verification_level: string;
+            /** Status */
+            status: string;
+            /** Memberships */
+            memberships: components["schemas"]["MeMembershipOut"][];
+            /** Can Moderate */
+            can_moderate: boolean;
+            /** Is Admin */
+            is_admin: boolean;
         };
         /** MembershipDecisionIn */
         MembershipDecisionIn: {
@@ -2220,6 +2320,28 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * TimedFixIn
+         * @description One of several fixes taken a second or so apart, with the time the device took it.
+         */
+        TimedFixIn: {
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Accuracy M */
+            accuracy_m: number;
+            /**
+             * Mock Provider
+             * @default false
+             */
+            mock_provider: boolean;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
         };
         /** TokenOut */
         TokenOut: {
@@ -3118,6 +3240,37 @@ export interface operations {
             };
         };
     };
+    location_challenge_api_v1_communities__community_id__location_challenge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                community_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationChallengeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     join_api_v1_communities__community_id__join_post: {
         parameters: {
             query?: never;
@@ -3987,6 +4140,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyEvidenceOut"];
+                };
+            };
+        };
+    };
+    me_api_v1_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
                 };
             };
         };
