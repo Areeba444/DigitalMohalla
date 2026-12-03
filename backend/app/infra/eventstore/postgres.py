@@ -167,7 +167,7 @@ class PostgresLifecycleStore:
                 text(
                     "SELECT id, transaction_id, trigger_type::text AS trigger_type, "
                     "dispute_reason::text AS dispute_reason, hold_reason::text AS hold_reason, "
-                    "raised_by, status::text AS status, priority, reason, opened_at, closed_at "
+                    "raised_by, status::text AS status, priority, reason, opened_at, closed_at, info_deadline "
                     "FROM escalation_case WHERE id = :id"
                 ),
                 {"id": case_id},
@@ -266,7 +266,7 @@ class PostgresLifecycleStore:
                 text(
                     "SELECT id, trigger_type::text AS trigger_type, dispute_reason::text AS dispute_reason, "
                     "hold_reason::text AS hold_reason, raised_by, status::text AS status, priority, reason, "
-                    "opened_at, closed_at FROM escalation_case WHERE transaction_id = :id "
+                    "opened_at, closed_at, info_deadline FROM escalation_case WHERE transaction_id = :id "
                     "AND (NOT :only_open OR status IN ('OPEN', 'AWAITING_INFORMATION')) "
                     "ORDER BY opened_at DESC LIMIT 1"
                 ),
@@ -359,7 +359,8 @@ class PostgresLifecycleStore:
             text(
                 "SELECT DISTINCT ON (phase, reporter_role) phase::text AS phase, "
                 "reporter_role::text AS reporter_role, condition_agreed, checklist, "
-                "deposit_received, notes, created_at FROM condition_report "
+                "deposit_received, notes, created_at, (SELECT count(*) FROM attachment a "
+                "WHERE a.condition_report_id = condition_report.id) AS photos FROM condition_report "
                 "WHERE transaction_id = :id ORDER BY phase, reporter_role, created_at DESC, id DESC"
             ),
             {"id": transaction_id},
@@ -367,6 +368,15 @@ class PostgresLifecycleStore:
         return {(r["phase"], r["reporter_role"]): dict(r) for r in rows}
 
     # writes -----------------------------------------------------------------------------------
+    def has_reviewed(self, transaction_id: UUID, user_id: UUID) -> bool:
+        return (
+            self.conn.execute(
+                text("SELECT 1 FROM review WHERE transaction_id = :t AND reviewer_id = :u"),
+                {"t": transaction_id, "u": user_id},
+            ).first()
+            is not None
+        )
+
     def insert_assessment(self, transaction_id: UUID, result: AssessmentResult) -> UUID:
         return self.conn.execute(
             text(

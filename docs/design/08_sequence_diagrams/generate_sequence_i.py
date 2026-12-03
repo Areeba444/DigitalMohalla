@@ -52,8 +52,8 @@ def build() -> Diagram:
     s.y += 30
     s.msg("SS", "EMB", "embed(query)")
     s.msg("EMB", "SS", "query vector", style=RET)
-    s.msg("SS", "DB", "one SELECT: keyword rank (full-text) and vector distance (exact) WHERE eligible AND "
-          "filters; LIMIT N", dx=60)
+    s.msg("SS", "DB", "one SELECT: keyword rank (full-text, word starts, close spellings) and vector distance "
+          "(exact) WHERE eligible AND filters; LIMIT N", dx=60)
     s.msg("DB", "SS", "candidates with keyword rank and similarity; mode = HYBRID", style=RET)
     g2 = s.y + 18
     s.y += 56

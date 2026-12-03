@@ -9,7 +9,7 @@
 
 ## 1. How we work (same as Slice A)
 
-1. **All three work together on one laptop** (Minahil's clone). Every commit is recorded with its owner as **both author and committer**, set at the moment of committing, for example:
+1. **All three work together.** Every commit is recorded with its owner as **both author and committer**, set at the moment of committing, for example:
 
    ```bash
    git -c user.name="Fatima Khursheed" -c user.email="ftmkhursheed2@gmail.com" commit -m "feat(indirect): ..."

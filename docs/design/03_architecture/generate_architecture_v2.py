@@ -64,227 +64,143 @@ def uses(d, src_pt, ball_id, entry, points=()):
 
 # =============================================================================== component diagram
 def component_diagram() -> Diagram:
-    d = Diagram("Component diagram, iteration 2 (DA-10)", 2400, 1700)
-    d.text("<b>Digital Mohalla &#8212; Component diagram, iteration 2</b> (DA-10, v2.0): Modules 1, 3, 4, 5, 7, 9 and 10 in "
-           "detail; Module 4 Search &amp; Discovery added by the supervisor", 40, 12, 1900, 24, size=16, check=False)
-    d.text("Ball = provided interface; dashed arrow = required interface (dependency). Colour = owner in iteration 2 "
-           "(S1 Fatima, S2 Areeba, S3 Minahil). <b>Green border = new in iteration 2.</b> Operations: Architecture_Design_v2.md "
-           "section 3.", 40, 36, 1900, 20, size=11, color="#4A5560", check=False)
+    """v3.0 (2026-12-03): one cohesive responsibility per component, named for what it does (no "Module" names).
 
-    NEWB = "strokeColor=#0A7A36;strokeWidth=2;"
+    The iteration 2 parts are regrouped so each component holds one concern: listings, scheduling and file storage
+    leave the borrowing lifecycle and moderation, and become components of their own. Every dependency goes to a
+    provided interface (ball); the engine depends on nothing, so trust logic stays testable on its own.
+    """
+    d = Diagram("Component diagram, iteration 2 (DA-10)", 2400, 1440)
+    d.text("<b>Digital Mohalla &#8212; Component diagram, iteration 2</b> (UML 2.5; DA-10, v3.0)", 40, 12, 1900, 24,
+           size=16, check=False)
+    d.text("Each component has one responsibility and is reached only through the interfaces it provides. "
+           "Ball = provided interface; dashed arrow = required interface (dependency). Fill colour = owner in iteration "
+           "2. Operations of every interface: Architecture_Design_v2.md section 3.", 40, 36, 2000, 20, size=11,
+           color="#4A5560", check=False)
+    DEP = USE + "jumpStyle=arc;jumpSize=10;"
 
-    def new(cid):
-        d.by_id[cid]["style"] += NEWB
+    def comp(cid, title, purpose, x, y, w, h, owner, parts=(), cols=1, parent="backend", stereo="component"):
+        label = (f"{title}<br><span style='font-weight:normal;font-size:10px'>{purpose}</span>" if purpose else title)
+        node = component(d, cid, label, x, y, w, h, owner=owner, parent=parent, stereo=stereo)
+        pw = (w - 30 - 10 * (cols - 1)) / cols
+        for k, (pname, powner) in enumerate(parts):
+            r, c = divmod(k, cols)
+            component(d, f"{cid}_{k}", pname, x + 15 + c * (pw + 10), y + 78 + r * 44, pw, 34, owner=powner,
+                      sub=True, parent=node)
+        return node
 
-    # clients and external actors
-    component(d, "app", "Mobile app (Expo / React Native)<br><span style='font-weight:normal;font-size:10px'>residents, lenders, "
-              "moderators, admins; screens W1&#8211;W24</span>", 600, 72, 560, 60, owner="S2", stereo="component")
-    component(d, "cron", "GitHub Actions schedule<br><span style='font-weight:normal;font-size:10px'>every 15 min, "
-              "token (ADR-0012)</span>", 1600, 72, 300, 60, owner="OFF", stereo="external")
-    new("cron")
+    def dep(src_pt, name, entry, points=()):
+        d.edge(None, f"i_{name}", "", style=DEP, src_pt=src_pt, entry=entry, points=list(points))
 
+    T, B, L, R = (0.5, 0), (0.5, 1), (0, 0.5), (1, 0.5)
+
+    # ---------------- clients and external nodes
+    component(d, "app", "Mobile app (Expo / React Native)<br><span style='font-weight:normal;font-size:10px'>residents, "
+              "lenders, moderators, admins</span>", 800, 72, 350, 60, owner="S2")
+    component(d, "cron", "GitHub Actions schedule<br><span style='font-weight:normal;font-size:10px'>calls the job "
+              "endpoint every 15 min (ADR-0012)</span>", 1450, 72, 330, 60, owner="OFF", stereo="external")
     sysb = d.node("<span style='font-size:10px'>&#171;subsystem&#187;</span> <b>Digital Mohalla backend</b> "
-                  "<span style='font-size:10.5px'>(Python / FastAPI on Render, ADR-0011)</span>", 40, 190, 2320, 1300,
+                  "<span style='font-size:10.5px'>(one FastAPI service on Render, ADR-0011)</span>", 40, 180, 2320, 1040,
                   "rounded=0;html=1;whiteSpace=wrap;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=12;"
-                  "fillColor=#FCFCFD;strokeColor=#6B7B8C;dashed=0;container=1;collapsible=0;", id="backend")
+                  "fillColor=#FCFCFD;strokeColor=#6B7B8C;container=1;collapsible=0;", id="backend")
     d.mark_container(sysb, pass_through=True)
 
-    api = component(d, "api", "REST API  /api/v1", 440, 250, 860, 80, owner="ALL", parent=sysb)
-    d.text("authentication &#183; authorisation &#183; validation &#183; privacy filter (NFR-PR-01) &#183; errors 403 / 409 / 422 "
-           "&#183; /health &#183; /internal/jobs/run (token)", 455, 294, 830, 30, size=10.5, parent=api, check=False)
+    api = comp("api", "REST API  /api/v1", "the only entry point: authentication, authorisation, validation, privacy "
+               "filter (NFR-PR-01), error mapping", 120, 240, 2160, 70, "ALL")
 
-    SUBW = 400
-    # ---------------- Module 1 (S1)
-    m1 = component(d, "m1", "Module 1 &#8212; Accounts &amp; communities  [S1]", 70, 400, 450, 390, owner="S1", parent=sysb)
-    component(d, "m1_auth", "AuthService<br><span style='font-weight:normal'>login, roles, <b>registration (A1)</b></span>",
-              95, 445, SUBW, 64, owner="S1", sub=True, parent=m1)
-    component(d, "m1_mem", "MembershipService<br><span style='font-weight:normal'>join request, moderator queue, decisions, "
-              "reversal (A3, A4)</span>", 95, 525, SUBW, 64, owner="S1", sub=True, parent=m1)
-    new("m1_mem")
-    component(d, "m1_loc", "LocalityVerifier<br><span style='font-weight:normal'>geofence + invitation, three-valued; fix "
-              "used in memory only (A11)</span>", 95, 605, SUBW, 64, owner="S1", sub=True, parent=m1)
-    new("m1_loc")
-    component(d, "m1_inv", "InvitationService<br><span style='font-weight:normal'>single-use codes, hash stored</span>",
-              95, 685, SUBW, 64, owner="S1", sub=True, parent=m1)
-    new("m1_inv")
+    # ---------------- row 1: components the API calls
+    Y1, H1, W = 400, 290, 310
+    comp("acc", "Account &amp; Membership", "who a user is and which community they belong to", 120, Y1, W, H1, "S1",
+         [("AuthService", "S1"), ("MembershipService", "S1"), ("LocalityVerifier", "S1"), ("InvitationService", "S1")])
+    comp("bor", "Borrowing Lifecycle", "request to return, as an append-only event log", 490, Y1, W, H1, "S1",
+         [("BorrowingService", "S1"), ("TransitionValidator", "S1"), ("EventStore &amp; Replay", "S1"),
+          ("BookingGuard", "S1"), ("OutcomePublisher", "S1")])
+    comp("sch", "Scheduler", "runs time-based jobs once each: expiry, no-show, reminders, overdue", 860, Y1, W, H1,
+         "S1", [("JobRunner", "S1")])
+    comp("mod", "Moderation", "cases, decisions, appeals and the audit trail", 1230, Y1, W, H1, "S3",
+         [("CaseService", "S3"), ("DecisionService", "S3"), ("AppealService", "S3"), ("ReversalService", "S3"),
+          ("AuditLogService", "S3")])
+    comp("lst", "Listing", "items offered for borrowing: create, edit, publish, expire", 1600, Y1, W, H1, "S1",
+         [("ListingService", "S1")])
+    comp("sea", "Search &amp; Discovery", "finds items by keyword and meaning, ranked with lender evidence", 1970, Y1,
+         W, H1, "S2", [("SearchService", "S1"), ("EmbeddingProvider", "S2"), ("HybridRanker", "S2"),
+                       ("EmbeddingJob", "S2"), ("SearchLogger", "S3")])
 
-    # ---------------- Module 3 (S1)
-    m3 = component(d, "m3", "Module 3 &#8212; Resource sharing &amp; borrowing lifecycle  [S1]", 580, 400, 620, 390,
-                   owner="S1", parent=sysb)
-    subs3 = [("m3_svc", "BorrowingService<br><span style='font-weight:normal'>B5&#8211;B8, B12; counter-offer, "
-              "extension</span>", 605, 445, False),
-             ("m3_val", "TransitionValidator<br><span style='font-weight:normal'>lifecycle v3 table + authorisation</span>",
-              900, 445, False),
-             ("m3_es", "EventStore &amp; Replay<br><span style='font-weight:normal'>append-only; state = fold(events)</span>",
-              605, 525, False),
-             ("m3_book", "BookingGuard<br><span style='font-weight:normal'>EXCLUDE constraint (ADR-0002)</span>", 900, 525,
-              False),
-             ("m3_list", "ListingService<br><span style='font-weight:normal'>create, edit, draft, expiry (B1)</span>", 605, 605,
-              True),
-             ("m3_out", "OutcomePublisher<br><span style='font-weight:normal'>closing events &#8594; IOutcomeSink</span>", 900,
-              605, False),
-             ("m3_job", "JobRunner (scheduler)<br><span style='font-weight:normal'>run_due_jobs(now); job_run once-only; "
-              "expiry, no-show, reminders, overdue (B13, ADR-0012)</span>", 605, 685, True)]
-    for cid, label, x, y, is_new in subs3:
-        w = 570 if cid == "m3_job" else 275
-        component(d, cid, label, x, y, w, 64, owner="S1", sub=True, parent=m3)
-        if is_new:
-            new(cid)
+    # ---------------- row 2: components used by other components
+    Y2, H2 = 890, 250
+    comp("ntf", "Notification", "in-app messages, once per key (ADR-0013)", 120, Y2, W, H2, "S2",
+         [("NotificationService", "S2")])
+    comp("tru", "Trust &amp; Reputation (assurance engine)", "evidence about a borrower or lender, never a single "
+         "score; depends on no other component", 490, Y2, 680, H2, "S2",
+         [("AssuranceFacade", "S2"), ("BetaPosteriorEstimator", "S2"), ("IndirectTrust", "S1"),
+          ("ManipulationDetector", "S2"), ("DecisionPolicy &amp; Explanation", "S2"), ("PopulationBaseline", "S2"),
+          ("ReviewService", "S2"), ("LenderEvidence", "S2"), ("ConfigLoader", "S2")], cols=3)
+    comp("eva", "Evaluation", "scenarios and offline measurement, run in CI", 1230, Y2, W, H2, "S3",
+         [("ScenarioSuite", "S3"), ("EvaluationHarness", "S3"), ("SearchEvaluation", "S3")])
+    comp("fil", "File Storage", "photos and documents behind a storage port (ADR-0014)", 1600, Y2, W, H2, "S3",
+         [("AttachmentService", "S3")])
+    for k, name in enumerate(("Community Events", "Forum &amp; Chatbot", "Vendors")):
+        component(d, f"later{k}", f"{name}<br><span style='font-weight:normal;font-size:10px'>planned, iteration 3"
+                  "</span>", 1970, Y2 + k * 86, W, 70, owner="OFF", sub=True, parent=sysb)
 
-    # ---------------- Module 5 (S2 + S1)
-    m5 = component(d, "m5", "Module 5 &#8212; Trust, reputation &amp; safety (assurance engine)  [S2 + S1]", 1260, 400, 1060,
-                   390, owner="S2", parent=sysb)
-    subs5 = [("m5_fac", "AssuranceFacade<br><span style='font-weight:normal'>assess(request); timeout</span>", 1290, 445, "S2",
-              False),
-             ("m5_beta", "BetaPosteriorEstimator<br><span style='font-weight:normal'>roles and metrics; pair-repeat discount"
-              "</span>", 1630, 445, "S2", True),
-             ("m5_ind", "IndirectTrust  [S1]<br><span style='font-weight:normal'>k-hop paths, noisy-OR, &#961; &#8804; 0.6"
-              "</span>", 1970, 445, "S1", False),
-             ("m5_det", "ManipulationDetector<br><span style='font-weight:normal'>S1&#8211;S5, retaliation; S2, S3, S5 new"
-              "</span>", 1290, 525, "S2", True),
-             ("m5_pol", "DecisionPolicy &amp; Explanation<br><span style='font-weight:normal'>rules R1&#8211;R9 (R4 before R3, "
-              "ADR-0010)</span>", 1630, 525, "S2", True),
-             ("m5_base", "PopulationBaseline<br><span style='font-weight:normal'>per role and metric, nightly</span>", 1970,
-              525, "S2", True),
-             ("m5_rev", "ReviewService<br><span style='font-weight:normal'>D1: parties only, once, flags</span>", 1290, 605,
-              "S2", True),
-             ("m5_len", "LenderEvidence<br><span style='font-weight:normal'>lender factors for search, item page (S-04)"
-              "</span>", 1630, 605, "S2", True),
-             ("m5_cfg", "ConfigLoader<br><span style='font-weight:normal'>config 1.4.0, config_version</span>", 1970, 605,
-              "S2", False)]
-    for cid, label, x, y, owner, is_new in subs5:
-        component(d, cid, label, x, y, 320, 64, owner=owner, sub=True, parent=m5)
-        if is_new:
-            new(cid)
-    d.text("Data: assessment, outcome, trust_edge, review (schema v2.4).", 1290, 690, 600, 20, size=10, parent=m5,
-           color="#6A4A2A", check=False)
+    # ---------------- provided interfaces (balls)
+    ball(d, api, "IRestApi", 1200, 212, "T", "IRestApi (JSON over HTTPS)", (1212, 190, 200, "left"))
+    for owner, name, x in (("acc", "IAuth", 200), ("acc", "IMembership", 350), ("bor", "IBorrowingCommands", 645),
+                           ("sch", "IJobTrigger", 1015), ("mod", "IModeration", 1310), ("mod", "IAudit", 1460),
+                           ("lst", "IListings", 1755)):
+        ball(d, owner, name, x, Y1 - 28, "T", name, (x + 10, Y1 - 50, 8 * len(name), "left"))
+    ball(d, "sea", "ISearch", 2318, 450, "R", "ISearch", (2322, 424, 38, "left"))
+    ball(d, "acc", "ILocality", 460, 600, "R", "ILocality", (432, 610, 56, "center"))
+    ball(d, "bor", "ILifecycleCommands", 830, 600, "R", "ILifecycle-<br>Commands", (800, 556, 60, "center"))
+    ball(d, "ntf", "INotify", 275, Y2 - 28, "T", "INotify", (205, Y2 - 50, 62, "right"))
+    for name, x in (("IOutcomeSink", 560), ("IReviews", 760), ("ILenderEvidence", 930), ("IAssess", 1100)):
+        ball(d, "tru", name, x, Y2 - 28, "T", name, (x + 10, Y2 - 50, 8 * len(name), "left"))
+    ball(d, "fil", "IAttachment", 1755, Y2 - 28, "T", "IAttachment", (1767, Y2 - 50, 90, "left"))
 
-    # ---------------- Module 4 (new; split S1 / S2 / S3)
-    m4 = component(d, "m4", "Module 4 &#8212; Search &amp; discovery  [S1 + S2 + S3]", 70, 880, 690, 330, owner="S2",
-                   parent=sysb)
-    new("m4")
-    component(d, "m4_svc", "SearchService  [S1]<br><span style='font-weight:normal'>one SQL query: full-text rank + vector "
-              "distance, filters inside (I-5); keyword only if no vector</span>", 95, 925, 310, 70, owner="S1", sub=True,
-              parent=m4)
-    component(d, "m4_embp", "EmbeddingProvider  [S2]<br><span style='font-weight:normal'>sentence model in the API; query "
-              "and listing vectors (ADR-0016)</span>", 425, 925, 310, 70, owner="S2", sub=True, parent=m4)
-    component(d, "m4_rank", "HybridRanker  [S2]<br><span style='font-weight:normal'>Algorithm 5: relevance, lender evidence, "
-              "availability, same community, freshness; reason line</span>", 95, 1015, 640, 70, owner="S2", sub=True,
-              parent=m4)
-    component(d, "m4_log", "SearchLogger  [S3]<br><span style='font-weight:normal'>queries, impressions, clicks; no location"
-              "</span>", 95, 1105, 310, 70, owner="S3", sub=True, parent=m4)
-    component(d, "m4_emb", "EmbeddingJob  [S2]<br><span style='font-weight:normal'>on listing save + backfill job</span>",
-              425, 1105, 310, 70, owner="S2", sub=True, parent=m4)
-    for cid in ("m4_svc", "m4_embp", "m4_rank", "m4_log", "m4_emb"):
-        new(cid)
+    # ---------------- dependencies
+    dep((975, 132), "IRestApi", L, [(975, 212)])
+    dep((1615, 132), "IRestApi", R, [(1615, 212)])
+    for name, x in (("IAuth", 200), ("IMembership", 350), ("IBorrowingCommands", 645), ("IJobTrigger", 1015),
+                    ("IModeration", 1310), ("IAudit", 1460), ("IListings", 1755)):
+        dep((x, 310), name, T)
+    dep((2280, 275), "ISearch", T, [(2318, 275)])
+    dep((1200, 310), "IReviews", T, [(1200, 770), (760, 770)])                     # API -> reviews
+    dep((520, Y1), "IMembership", R, [(520, 372)])                                 # lifecycle -> membership
+    dep((490, 600), "ILocality", R)
+    dep((860, 600), "ILifecycleCommands", R)                                       # scheduler -> lifecycle
+    dep((1250, Y1 + H1), "ILifecycleCommands", B, [(1250, 730), (830, 730)])       # moderation -> lifecycle
+    dep((275, Y1 + H1), "INotify", T)                                              # account -> notify
+    dep((510, Y1 + H1), "INotify", R, [(510, Y2 - 28)])                            # lifecycle -> notify
+    dep((1290, Y1 + H1), "INotify", (0.15, 0.15), [(1290, 750), (290, 750), (290, 845)])  # moderation -> notify
+    dep((560, Y1 + H1), "IOutcomeSink", T)                                         # lifecycle -> engine
+    dep((780, Y1 + H1), "IAssess", T, [(780, 810), (1100, 810)])
+    dep((1250, Y2), "IAssess", R, [(1250, Y2 - 28)])                               # evaluation -> engine
+    dep((2000, Y1 + H1), "ILenderEvidence", T, [(2000, 830), (930, 830)])          # search -> engine
+    dep((1990, Y1), "IListings", R, [(1990, 372)])                                 # search -> listings
+    dep((1540, 1000), "ISearch", B, [(1570, 1000), (1570, 1185), (2318, 1185)])    # evaluation -> search
+    dep((1755, Y1 + H1), "IAttachment", T)                                         # listing -> files
+    dep((1520, Y1 + H1), "IAttachment", L, [(1520, 862)])                          # moderation -> files
 
-    # ---------------- Module 7 (new build, S2)
-    m7 = component(d, "m7", "Module 7 &#8212; Notifications  [S2]", 820, 880, 300, 160, owner="S2", parent=sysb)
-    new("m7")
-    d.text("NotificationService: notify(user, type, payload, dedupe_key); in-app table, once per key, polled by the app "
-           "(ADR-0013). "
-           "Email, push, chat: iteration 3.", 835, 930, 270, 100, size=10.5, parent=m7, check=False)
-
-    # ---------------- Module 9 (S3)
-    m9 = component(d, "m9", "Module 9 &#8212; Administration &amp; moderation  [S3]", 1180, 880, 620, 330, owner="S3",
-                   parent=sysb)
-    subs9 = [("m9_case", "CaseService<br><span style='font-weight:normal'>queue, information requests, deadlines, admin "
-              "routing</span>", 1205, 925, True),
-             ("m9_dec", "DecisionService<br><span style='font-weight:normal'>decision + reason; possession (ADR-0009)</span>",
-              1500, 925, True),
-             ("m9_app", "AppealService<br><span style='font-weight:normal'>appeal decided by a second moderator "
-              "(C08&#8211;C10)</span>", 1205, 1015, True),
-             ("m9_rev", "ReversalService<br><span style='font-weight:normal'>keeps both decisions; flags outcomes (C11, "
-              "ES-11)</span>", 1500, 1105, True),
-             ("m9_audit", "AuditLogService<br><span style='font-weight:normal'>API + screen: filters, masking, tamper "
-              "warning</span>", 1500, 1015, True),
-             ("m9_att", "AttachmentService<br><span style='font-weight:normal'>photos, EXIF stripped (ADR-0014)</span>",
-              1205, 1105, True)]
-    for cid, label, x, y, is_new in subs9:
-        component(d, cid, label, x, y, 275, 70, owner="S3", sub=True, parent=m9)
-        if is_new:
-            new(cid)
-
-    # ---------------- Module 10 (S3)
-    m10 = component(d, "m10", "Module 10 &#8212; Analytics &amp; evaluation  [S3]", 1860, 880, 460, 330, owner="S3",
-                    parent=sysb)
-    component(d, "m10_es", "ScenarioSuite<br><span style='font-weight:normal'>ES-01&#8211;ES-13 with workflows, in CI</span>",
-              1885, 925, 410, 64, owner="S3", sub=True, parent=m10)
-    component(d, "m10_eval", "EvaluationHarness<br><span style='font-weight:normal'>baselines, time-ordered holdout, "
-              "Brier, calibration</span>", 1885, 1005, 410, 64, owner="S3", sub=True, parent=m10)
-    component(d, "m10_srch", "SearchEvaluation<br><span style='font-weight:normal'>labelled queries; precision@5, "
-              "NDCG@10; keyword vs hybrid</span>", 1885, 1085, 410, 64, owner="S3", sub=True, parent=m10)
-    for cid in ("m10_eval", "m10_srch"):
-        new(cid)
-
-    # ---------------- deferred modules
-    for k, (n, txt) in enumerate([("Module 2 &#8212; Community events", "stretch"),
-                                  ("Module 6 &#8212; Forum &amp; chatbot", "stretch"),
-                                  ("Module 8 &#8212; Vendors", "stretch")]):
-        component(d, f"mx{k}", f"{n}<br><span style='font-weight:normal;font-size:10px'>{txt}; iteration 3 at the earliest"
-                  "</span>", 1430 + k * 300, 1300, 285, 60, owner="OFF", sub=True, parent=sysb)
-
-    # ---------------- interfaces: API
-    ball(d, api, "IRestApi", 880, 222, "T", "REST API (JSON over HTTPS)", (892, 200, 200, "left"))
-    uses(d, (880, 132), "i_IRestApi", (0.5, 0))
-    ball(d, api, "IJobTrigger", 1250, 222, "T", "IJobTrigger", (1262, 200, 100, "left"))
-    uses(d, (1750, 132), "i_IJobTrigger", (0.5, 0), points=[(1750, 166), (1250, 166)])
-    # Module 1
-    ball(d, m1, "IAuth", 300, 372, "T", "IAuth", (312, 350, 60, "left"))
-    uses(d, (440, 290), "i_IAuth", (0.5, 0), points=[(300, 290)])
-    ball(d, m1, "IMembership", 550, 560, "R", "IMember-<br>ship", (522, 570, 56, "center"))
-    ball(d, m1, "ILocality", 550, 690, "R", "ILocality", (522, 700, 56, "center"))
-    uses(d, (580, 560), "i_IMembership", (1, 0.5))
-    uses(d, (580, 690), "i_ILocality", (1, 0.5))
-    # Module 3
-    ball(d, m3, "IBorrowingCommands", 900, 372, "T", "IBorrowingCommands", (912, 350, 140, "left"))
-    uses(d, (900, 330), "i_IBorrowingCommands", (0.5, 0))
-    ball(d, m3, "ILifecycleCommands", 1100, 818, "B", "ILifecycleCommands", (1112, 803, 130, "left"))
-    uses(d, (1300, 880), "i_ILifecycleCommands", (0.5, 1), points=[(1300, 846), (1100, 846)])
-    # Module 5
-    ball(d, m5, "IAssess", 1230, 480, "L", "IAssess", (1202, 454, 56, "center"))
-    uses(d, (1200, 480), "i_IAssess", (0, 0.5))
-    ball(d, m5, "IOutcomeSink", 1230, 640, "L", "IOutcome-<br>Sink", (1204, 650, 52, "center"))
-    uses(d, (1200, 640), "i_IOutcomeSink", (0, 0.5))
-    ball(d, m5, "ILenderEvidence", 1500, 818, "B", "ILenderEvidence", (1512, 803, 110, "left"))
-    uses(d, (590, 880), "i_ILenderEvidence", (0.5, 1), points=[(590, 870), (1500, 870)])
-    ball(d, m5, "IAssessEval", 2090, 818, "B", "IAssess (evaluation)", (2102, 803, 140, "left"))
-    uses(d, (2090, 880), "i_IAssessEval", (0.5, 1))
-    # Module 4
-    ball(d, m4, "ISearch", 170, 852, "T", "ISearch", (182, 830, 60, "left"))
-    uses(d, (440, 320), "i_ISearch", (0.5, 0), points=[(60, 320), (60, 836), (170, 836)])
-    # Module 7
-    ball(d, m7, "INotify", 970, 852, "T", "INotify", (982, 830, 60, "left"))
-    uses(d, (970, 790), "i_INotify", (0.5, 0))
-    uses(d, (1180, 960), "i_INotify", (1, 0.5), points=[(1150, 960), (1150, 852)])
-    # Module 9
-    ball(d, m9, "IModeration", 1650, 852, "T", "IModeration", (1556, 846, 86, "right"))
-    # API -> IModeration via the right-hand gutter
-    d.edge(None, "i_IModeration", "", style=USE, src_pt=(1300, 300), entry=(0.5, 0),
-           points=[(2345, 300), (2345, 840), (1650, 840)])
-
-    # ---------------- database, object storage, legend
-    db = component(d, "db", "PostgreSQL 16 on Neon</b> (schema dm, external)<b><br><span style='font-weight:normal;"
-                   "font-size:10px'>schema v2.4 = v2.3 + migration 0002; extensions btree_gist, vector, pg_trgm</span>",
-                   720, 1540, 640, 80, owner="ALL", stereo="external")
-    d.edge(None, db, "&#171;use&#187; SQL (psycopg)", style=USE, src_pt=(1040, 1490), entry=(0.5, 0), label_dx=70)
-    store = component(d, "store", "Object storage</b> (external)<b><br><span style='font-weight:normal;font-size:10px'>"
-                      "photo files; metadata in attachment (ADR-0014)</span>", 1460, 1540, 420, 80, owner="OFF",
-                      stereo="external")
-    new("store")
-    d.edge(None, store, "&#171;use&#187;", style=USE, src_pt=(1240, 1210), entry=(0.5, 0), points=[(1240, 1460),
-                                                                                                 (1670, 1460)],
-           label_x=0.6, label_dy=-10)
-    d.node("", 40, 1520, 640, 160, "rounded=0;html=1;fillColor=#FFFFFF;strokeColor=#B0BAC4;", check=False)
-    leg = ("<b>Legend</b><br><span style='background:#E3EEF9'>&nbsp;S1 Fatima&nbsp;</span> lifecycle, membership, locality, "
-           "scheduler, keyword search<br><span style='background:#FDEBDD'>&nbsp;S2 Areeba&nbsp;</span> engine, reviews, "
-           "meaning-based search and ranking, notifications, app<br>"
-           "<span style='background:#EEE5F6'>&nbsp;S3 Minahil&nbsp;</span> moderation, audit, uploads, search logging, "
-           "evaluation<br><span style='background:#F7F7F7;color:#999'>&nbsp;grey&nbsp;</span> external or deferred &nbsp; "
-           "<span style='border:2px solid #0A7A36'>&nbsp;green border&nbsp;</span> new in iteration 2<br>"
-           "&#9675;&#8212; provided interface &nbsp;&nbsp; - - -&gt; required interface. Module 4 uses ILenderEvidence, so "
-           "ranking never computes trust itself and never shows a single number (FR-S-04).")
-    d.text(leg, 50, 1528, 625, 150, size=10.5, check=False)
+    # ---------------- external data stores
+    db = component(d, "db", "PostgreSQL 16 on Neon<br><span style='font-weight:normal;font-size:10px'>schema dm v2.4; "
+                   "btree_gist, vector, pg_trgm</span>", 900, 1300, 480, 64, owner="ALL", stereo="external")
+    d.edge(None, db, "&#171;use&#187; SQL", style=USE, src_pt=(1140, 1220), entry=(0.5, 0), label_dx=40)
+    st = component(d, "store", "Object storage<br><span style='font-weight:normal;font-size:10px'>photo files"
+                   "</span>", 1550, 1300, 410, 64, owner="OFF", stereo="external")
+    d.edge(None, st, "&#171;use&#187;", style=USE, src_pt=(1755, Y2 + H2), entry=(0.5, 0), label_dx=30,
+           label_x=0.6)
+    d.node("", 40, 1250, 820, 120, "rounded=0;html=1;fillColor=#FFFFFF;strokeColor=#B0BAC4;", check=False)
+    leg = ("<b>Legend</b><br>&#171;component&#187; box = a replaceable part with one responsibility; small boxes "
+           "inside = its internal classes.<br>&#9675;&#8212; provided interface &nbsp;&nbsp; - - -&gt; required "
+           "interface (the arrow points at the interface used).<br>"
+           "<span style='background:#E3EEF9'>&nbsp;S1 Fatima&nbsp;</span> "
+           "<span style='background:#FDEBDD'>&nbsp;S2 Areeba&nbsp;</span> "
+           "<span style='background:#EEE5F6'>&nbsp;S3 Minahil&nbsp;</span> "
+           "<span style='background:#F2F2F2'>&nbsp;shared&nbsp;</span> "
+           "<span style='background:#F7F7F7;color:#999'>&nbsp;external or planned&nbsp;</span><br>"
+           "Low coupling: a component is used only through the interfaces it provides; the engine depends on no other "
+           "component; Search reads trust only through ILenderEvidence, so it never shows a single number (FR-S-04).")
+    d.text(leg, 50, 1256, 800, 110, size=10.5, check=False)
     return d
 
 

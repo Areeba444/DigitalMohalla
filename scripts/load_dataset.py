@@ -3,6 +3,11 @@
     cd backend
     uv run python ../scripts/load_dataset.py ../data/derived/standard --reset
 
+For the local app (DM18, a demo that can be rebuilt after a reset), load into the development database
+and give every synthetic user the throwaway demo password of seed_demo.py so they can log in:
+
+    uv run python ../scripts/load_dataset.py ../data/derived/standard --reset --allow-non-test         --url "$DATABASE_URL" --demo-logins
+
 By default it only touches a database whose name ends in `_test`, and `--reset` drops and rebuilds
 schema `dm` from the Alembic migration first. The target URL is $TEST_DATABASE_URL or --url.
 
@@ -16,6 +21,10 @@ the schema's own `event_hash()` function, switches the triggers back on, and the
   * the schema's `replay_state()` and the backend's own Python replay agree with the stored state;
   * the stored projections (state, version, last event time) equal the last event;
   * views work; no closing event is missing its outcomes.
+Then, unless `--no-assess`, it runs the real assurance engine on every request that is waiting for
+the lender or held (ASSESSED, HELD_FOR_REVIEW) and stores the assessment, as the service would have
+when the request was made: the clock is the time of the request's assessment event, and outcomes
+recorded after that time are left out. Historical requests keep no stored assessment.
 All data is SYNTHETIC. Exit code 0 means everything loaded and verified.
 """
 
@@ -35,6 +44,7 @@ from alembic.config import Config  # noqa: E402
 from sqlalchemy import Engine, make_url, text  # noqa: E402
 
 from alembic import command  # noqa: E402
+from app.domain.accounts.auth import hash_password  # noqa: E402
 from app.domain.lifecycle.aggregate import BorrowingTransaction  # noqa: E402
 from app.domain.lifecycle.transition_table import TransitionTable  # noqa: E402
 from app.infra.db.session import make_engine  # noqa: E402
@@ -45,6 +55,8 @@ LOAD_ORDER = [
     "app_user",
     "community",
     "membership",
+    "membership_decision",
+    "invitation",
     "locality_verification",
     "category",
     "item",
@@ -57,7 +69,12 @@ LOAD_ORDER = [
     "outcome",
     "trust_edge",
     "review",
+    "case_statement",
+    "user_block",
+    "notification",
 ]
+# schema v2.4 tables: absent from a tier built before them (and from `scale`), then skipped
+OPTIONAL = {"membership_decision", "invitation", "case_statement", "user_block", "notification"}
 HASH_CHAIN_SQL = """
 DO $$
 DECLARE s uuid; e lifecycle_event; prev bytea; h bytea;
@@ -81,12 +98,30 @@ def reset_schema(engine: Engine) -> None:
         c.execute(text("DROP TABLE IF EXISTS public.alembic_version"))
     cfg = Config(str(BACKEND / "alembic.ini"))
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
-    with engine.begin() as c:
+    with engine.connect() as c:  # no outer transaction: each revision commits (alembic/env.py)
         cfg.attributes["connection"] = c
         command.upgrade(cfg, "head")
 
 
+DEMO_PASSWORD = "demo-password-synthetic"  # noqa: S105 - same throwaway local value as seed_demo.py
+
+
+def set_demo_logins(engine: Engine) -> int:
+    """Give every SYNTHETIC user the demo password (the datasets carry no password hashes).
+
+    Only rows flagged is_synthetic are touched, and only when --demo-logins is passed."""
+    with engine.begin() as c:
+        return c.execute(
+            text(
+                "UPDATE app_user SET password_hash = :h WHERE is_synthetic AND password_hash IS NULL"
+            ),
+            {"h": hash_password(DEMO_PASSWORD)},
+        ).rowcount
+
+
 def csv_rows(path: Path) -> int:
+    if not path.exists():
+        return 0
     with path.open(newline="", encoding="utf-8") as f:
         return sum(1 for _ in f) - 1
 
@@ -108,6 +143,9 @@ def load(engine: Engine, folder: Path) -> dict[str, int]:
             cur.execute(f"ALTER TABLE {t} DISABLE TRIGGER USER")
         for table in LOAD_ORDER:
             path = folder / f"{table}.csv"
+            if table in OPTIONAL and not path.exists():
+                counts[table] = 0
+                continue
             with path.open(newline="", encoding="utf-8") as f:
                 reader = csv.reader(f)
                 cols = next(reader)
@@ -136,6 +174,101 @@ def load(engine: Engine, folder: Path) -> dict[str, int]:
     finally:
         raw.close()
     return counts
+
+
+ASSESSMENT_SQL = (
+    "INSERT INTO assessment (transaction_id, generated_at, config_version, assurance_state, "
+    "policy_decision, hold_reason, posterior_mean, ci90_low, ci90_high, effective_evidence, "
+    "direct_evidence, indirect_evidence, manipulation_risk, manipulation_level, "
+    "manipulation_corroborated, manipulation_signals, safeguards, explanation, rule_fired) "
+    "VALUES (:t, :at, :cv, CAST(:st AS assurance_state), CAST(:pd AS policy_decision), "
+    "CAST(:hr AS hold_reason), :pm, :lo, :hi, :ee, CAST(:de AS jsonb), CAST(:ie AS jsonb), :mr, "
+    ":ml, :mc, CAST(:ms AS jsonb), CAST(:sg AS jsonb), :ex, :rf)"
+)
+
+
+class _AsOf:
+    """The evidence as it stood at the request: outcomes recorded later are left out. (The trust graph
+    is the stored one; it changes only when outcomes do, and the gap for open requests is short.)"""
+
+    def __init__(self, source, at) -> None:  # type: ignore[no-untyped-def]
+        self.source, self.at = source, at
+
+    def borrower_outcomes(self, borrower_id):  # type: ignore[no-untyped-def]
+        return [o for o in self.source.borrower_outcomes(borrower_id) if o.occurred_at <= self.at]
+
+    def __getattr__(self, name):  # type: ignore[no-untyped-def]
+        return getattr(self.source, name)
+
+
+def assess_open(engine: Engine) -> int:
+    """Store a real engine assessment for each request waiting for the lender or held."""
+    import json
+
+    from app.config.engine_config import load_engine_config
+    from app.domain.assurance.engine import AssuranceEngine
+    from app.domain.lifecycle.ports import AssessmentRequest
+    from app.infra.db.evidence import PostgresEvidenceSource
+    from app.infra.eventstore.postgres import PostgresLifecycleStore
+
+    cfg = load_engine_config()
+    n = 0
+    with engine.begin() as c:
+        rows = c.execute(
+            text(
+                "SELECT t.id, (SELECT max(e.occurred_at) FROM lifecycle_event e WHERE e.stream_id = t.id "
+                "  AND e.event_type IN ('assessment_generated', 'held_for_review')) AS at "
+                "FROM borrowing_transaction t "
+                "WHERE t.current_state IN ('ASSESSED', 'HELD_FOR_REVIEW') "
+                "AND NOT EXISTS (SELECT 1 FROM assessment a WHERE a.transaction_id = t.id) ORDER BY t.id"
+            )
+        ).all()
+        store = PostgresLifecycleStore(c)
+        for txn_id, at in rows:
+            if at is None:
+                continue
+            v = store.view(txn_id)
+            eng = AssuranceEngine(
+                _AsOf(PostgresEvidenceSource(lambda: engine), at), cfg, clock=lambda at=at: at
+            )
+            r = eng.assess(
+                AssessmentRequest(
+                    transaction_id=v.id,
+                    borrower_id=v.borrower_id,
+                    lender_id=v.lender_id,
+                    item_id=v.item_id,
+                    value_band=v.value_band,
+                    category_id=v.category_id,
+                    config_version=cfg.config_version,
+                    duration_days=v.duration_days,
+                )
+            )
+            c.execute(
+                text(ASSESSMENT_SQL),
+                {
+                    "t": txn_id,
+                    "at": at,
+                    "cv": r.config_version,
+                    "st": r.assurance_state,
+                    "pd": r.policy_decision,
+                    "hr": r.hold_reason,
+                    "pm": r.posterior_mean,
+                    "lo": r.ci90_low,
+                    "hi": r.ci90_high,
+                    "ee": r.effective_evidence,
+                    "de": json.dumps(r.direct_evidence),
+                    "ie": json.dumps(r.indirect_evidence),
+                    "mr": r.manipulation_risk,
+                    "ml": r.manipulation_level,
+                    "mc": r.manipulation_corroborated,
+                    "ms": json.dumps(r.manipulation_signals),
+                    "sg": json.dumps(r.safeguards),
+                    "ex": r.explanation,
+                    "rf": r.rule_fired,
+                },
+            )
+            n += 1
+    return n
 
 
 def verify(engine: Engine, folder: Path, counts: dict[str, int] | None = None) -> list[str]:
@@ -228,6 +361,16 @@ def main() -> int:
     ap.add_argument(
         "--verify-only", action="store_true", help="do not load; only verify what is there"
     )
+    ap.add_argument(
+        "--no-assess",
+        action="store_true",
+        help="do not run the engine on the open requests after loading",
+    )
+    ap.add_argument(
+        "--demo-logins",
+        action="store_true",
+        help="after loading, set the throwaway demo password on every synthetic user (local demos)",
+    )
     a = ap.parse_args()
     if not a.url:
         print("set TEST_DATABASE_URL or pass --url", file=sys.stderr)
@@ -245,6 +388,12 @@ def main() -> int:
             reset_schema(engine)
         counts = load(engine, a.folder)
         print("loaded:", ", ".join(f"{k} {v}" for k, v in counts.items()))
+        if not a.no_assess:
+            print(f"assessed {assess_open(engine)} open requests with the engine")
+        if a.demo_logins:
+            print(
+                f"demo logins set for {set_demo_logins(engine)} synthetic users (see DEMO_PASSWORD)"
+            )
     problems = verify(engine, a.folder)
     for p in problems:
         print("PROBLEM:", p)

@@ -79,6 +79,39 @@ def test_mini_loads_and_every_check_passes(engine: Engine, loaded: dict[str, int
     assert loaded["lifecycle_event"] > 1000 and loaded["outcome"] > 500
 
 
+def test_open_requests_get_a_real_engine_assessment(engine: Engine, loaded: dict[str, int]) -> None:
+    """The loader assesses every request waiting for the lender or held, at the request's time,
+    so the lender's evidence screen has something to show (iteration 2 cast UI-B01, UI-B02, UI-B03)."""
+    n = _loader().assess_open(engine)
+    with engine.connect() as c:
+        rows = c.execute(
+            text(
+                "SELECT t.current_state::text, a.assurance_state::text, a.config_version, a.explanation "
+                "FROM borrowing_transaction t JOIN assessment a ON a.transaction_id = t.id "
+                "WHERE t.current_state IN ('ASSESSED', 'HELD_FOR_REVIEW')"
+            )
+        ).all()
+        open_requests = c.execute(
+            text(
+                "SELECT count(*) FROM borrowing_transaction WHERE current_state IN ('ASSESSED', 'HELD_FOR_REVIEW')"
+            )
+        ).scalar_one()
+    assert n == open_requests == len(rows) and n >= 3
+    assert all(r[2] and r[3].endswith("Decision support, not a guarantee.") for r in rows)
+    assert _loader().assess_open(engine) == 0  # idempotent: nothing left to assess
+
+
+def test_iteration2_tables_are_loaded(engine: Engine, loaded: dict[str, int]) -> None:
+    """Join requests, invitations, statements, blocks and notifications reach the database."""
+    for t in ("membership_decision", "invitation", "case_statement", "user_block", "notification"):
+        assert loaded[t] > 0, t
+    with engine.connect() as c:
+        statuses = set(c.execute(text("SELECT DISTINCT status::text FROM membership")).scalars())
+        cases = set(c.execute(text("SELECT DISTINCT status::text FROM escalation_case")).scalars())
+    assert {"PENDING", "AWAITING_INFORMATION", "REJECTED", "APPROVED"} <= statuses
+    assert {"OPEN", "AWAITING_INFORMATION", "APPEALED", "DECIDED", "REVERSED"} <= cases
+
+
 def test_user_triggers_are_back_on_after_the_load(engine: Engine, loaded: dict[str, int]) -> None:
     with engine.connect() as c:
         off = c.execute(

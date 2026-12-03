@@ -1,167 +1,134 @@
-import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Link, router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 
-import { ApiError } from '@/api/client';
+import { API_URL } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
-import {
-  Body,
-  Button,
-  Caption,
-  Card,
-  ErrorText,
-  Field,
-  HeroScreen,
-  Icon,
-  SectionLabel,
-  ThemeSwitcher,
-  Title,
-} from '@/components/ui';
-import { useTheme } from '@/theme/ThemeProvider';
+import { space } from '@/theme/tokens';
+import { Avatar, Button, Card, Row, Stack, T } from '@/ui/core';
+import { Field, FormError } from '@/ui/form';
+import { AuthShell } from '@/ui/AuthShell';
 
-// Local demo helpers: the seeded SYNTHETIC users (scripts/seed_demo.py). The password comes from
-// frontend/.env.local (EXPO_PUBLIC_DEMO_PASSWORD) and is never committed or built into the deployed site.
-const DEMO_PASSWORD = process.env.EXPO_PUBLIC_DEMO_PASSWORD ?? '';
-const DEMO_USERS = [
-  ['Bilal (borrower)', 'borrower@example.test'],
-  ['Chand (borrower)', 'borrower2@example.test'],
-  ['Ayesha (lender)', 'lender@example.test'],
+/** Synthetic demo accounts of the standard dataset (scripts/load_dataset.py --demo-logins), the same
+ *  ones the README lists. Shown only when EXPO_PUBLIC_DEMO_PASSWORD is set. */
+const DEMO = [
+  ['Hassan Hashmi', 'es02-borrower@synthetic.invalid', 'Borrower with history (ES-02)'],
+  ['Rizwan Javed', 'es01-newcomer@synthetic.invalid', 'Newcomer, no history (ES-01)'],
+  ['Tahira Mirza', 'es13-v@synthetic.invalid', 'Community paths (ES-13)'],
+  ['Saima Khan', 'cast-L2@synthetic.invalid', 'Lender'],
+  ['Samina Siddiqui', 'mod-g7@synthetic.invalid', 'Moderator, Sector G-7'],
+  ['Mohsin Qureshi', 'admin-1@synthetic.invalid', 'Platform admin'],
 ] as const;
-
-function Pledge({ icon, text }: { icon: 'verified_user' | 'lock' | 'groups'; text: string }) {
-  const { theme } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Icon name={icon} size={16} color={theme.hero.textSoft} />
-      <Text style={{ fontFamily: theme.fonts.semibold, fontSize: 12.5, color: theme.hero.textSoft }}>{text}</Text>
-    </View>
-  );
-}
+const DEMO_PASSWORD = process.env.EXPO_PUBLIC_DEMO_PASSWORD ?? '';
 
 export default function Login() {
-  const { theme } = useTheme();
-  const router = useRouter();
-  const { signIn } = useAuth();
+  const { signIn, expired } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [slow, setSlow] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
-  const submit = async (e: string, p: string) => {
-    setBusy(true);
+  // Pre-warm the backend while the user is on the login screen (no-op if already awake).
+  useEffect(() => {
+    fetch(`${API_URL}/health`).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!busy) return;
+    const id = setTimeout(() => setSlow(true), 2500);
+    return () => clearTimeout(id);
+  }, [busy]);
+
+  const go = async (em: string, pw: string, key: string) => {
     setError(null);
+    if (!em.includes('@') || !pw) return setError('Enter your e-mail and password.');
+    setSlow(false);
+    setBusy(key);
     try {
-      await signIn(e.trim(), p);
-    } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 401
-          ? 'That email and password do not match. Check them and try again.'
-          : 'We could not reach the server. It may be waking up; wait a few seconds and try again.',
-      );
+      await signIn(em, pw);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not sign in.');
     } finally {
-      setBusy(false);
+      setSlow(false);
+      setBusy(null);
     }
   };
 
   return (
-    <HeroScreen
-      height={430}
-      hero={
-        <View style={{ flex: 1, justifyContent: 'space-between' }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-                paddingVertical: 6,
-                paddingHorizontal: 12,
-                borderRadius: 9999,
-                backgroundColor: 'rgba(255,255,255,0.28)',
-              }}>
-              <Icon name="location_city" size={18} color={theme.hero.text} />
-              <Text style={{ fontFamily: theme.fonts.bold, fontSize: 13, color: theme.hero.text }}>
-                Digital Mohalla
-              </Text>
-            </View>
-            <ThemeSwitcher onImage />
-          </View>
-          <View style={{ gap: 10 }}>
-            <Title size={34} color={theme.hero.text} style={{ fontFamily: theme.fonts.displayAlt }}>
-              Borrow from neighbours, with evidence you can see.
-            </Title>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-              <Pledge icon="verified_user" text="Verified neighbours" />
-              <Pledge icon="lock" text="Private by design" />
-              <Pledge icon="groups" text="Moderated" />
-            </View>
-          </View>
-        </View>
-      }>
-      <Card style={{ padding: 22, gap: 16, borderRadius: theme.radius.lg }}>
-        <View style={{ gap: 4 }}>
-          <Title size={26}>Welcome back</Title>
-          <Body muted>Sign in to see your requests and loans.</Body>
-        </View>
+    <AuthShell backFallback="/welcome" title="Welcome back" sub="Log in to borrow, lend and see what needs you.">
+      <Stack gap={space.lg}>
+        {expired ? (
+          <Card tone="saffron" pad={space.md} accessibilityLabel="Session ended">
+            <T v="small">Your session has ended. Please log in again.</T>
+          </Card>
+        ) : null}
         <Field
-          label="Email"
-          icon="mail"
+          label="E-mail"
           value={email}
           onChangeText={setEmail}
+          autoCapitalize="none"
           keyboardType="email-address"
           autoComplete="email"
-          placeholder="you@example.test"
+          textContentType="username"
         />
         <Field
           label="Password"
-          icon="lock"
           value={password}
           onChangeText={setPassword}
-          secure
-          autoComplete="password"
-          placeholder="Your password"
+          secureTextEntry
+          autoComplete="current-password"
+          textContentType="password"
+          onSubmitEditing={() => go(email, password, 'form')}
         />
-        <ErrorText message={error} />
+        <FormError>{error}</FormError>
         <Button
-          label="Sign in"
-          icon="login"
-          loading={busy}
-          disabled={!email || !password}
-          onPress={() => submit(email, password)}
+          label={busy === 'form' && slow ? 'Waking server…' : 'Log in'}
+          block
+          loading={busy === 'form'}
+          onPress={() => go(email, password, 'form')}
         />
-        <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 4 }}>
-          <Caption onPress={() => router.push('/register')} style={{ color: theme.colors.primary, fontWeight: '600' }}>
-            New neighbour? Create an account
-          </Caption>
-        </View>
-      </Card>
-
+        <T v="small" color="text2" center>
+          New here?{' '}
+          <Link href="/register" replace>
+            <T v="smallStrong" color="primary">
+              Create an account
+            </T>
+          </Link>
+        </T>
+        <T v="xs" color="text3" center>
+          E-mail or phone one-time codes come in iteration 3. Until then, a registered account signs in with its password.
+        </T>
+      </Stack>
       {DEMO_PASSWORD ? (
-        <Card>
-          <SectionLabel>Demo accounts (synthetic data)</SectionLabel>
-          <View style={{ gap: 8 }}>
-            {DEMO_USERS.map(([label, mail]) => (
+        <Card tone="muted" style={{ marginTop: space.x3, gap: space.sm }}>
+          <T v="h3">Demo accounts</T>
+          <T v="xs" color="text2">
+            Synthetic people for the live demo. Never reuse this password anywhere real.
+          </T>
+          {DEMO.map(([name, em, role]) => (
+            <Row key={em} gap={space.md} style={{ minHeight: 52 }}>
+              <Avatar name={name} size={36} />
+              <View style={{ flex: 1 }}>
+                <T v="smallStrong">{name}</T>
+                <T v="xs" color="text2">
+                  {role}
+                </T>
+              </View>
               <Button
-                key={mail}
-                label={label}
-                variant="soft"
-                icon="person"
-                compact
-                disabled={busy}
-                onPress={() => submit(mail, DEMO_PASSWORD)}
+                label="Use"
+                size="sm"
+                kind="secondary"
+                loading={busy === em}
+                onPress={() => go(em, DEMO_PASSWORD, em)}
+                accessibilityLabel={`Log in as ${name}, ${role}`}
               />
-            ))}
-          </View>
+            </Row>
+          ))}
         </Card>
       ) : null}
-
-      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 6 }}>
-        <Icon name="info" size={16} color={theme.colors.textMuted} />
-        <Caption style={{ flex: 1 }}>
-          Every account and item here is synthetic test data. Your exact location is never stored or shown;
-          only your neighbourhood is.
-        </Caption>
-      </View>
-    </HeroScreen>
+      <View style={{ height: space.lg }} />
+      <Button label="Back to the start" kind="ghost" onPress={() => router.replace('/welcome')} />
+    </AuthShell>
   );
 }

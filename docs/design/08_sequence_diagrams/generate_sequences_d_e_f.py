@@ -101,19 +101,26 @@ def sequence_d() -> Diagram:
             ("VER", ":GeofenceInvitation-<br>Verifier (M1)", 940, "#E3EEF9"),
             ("DB", ":Database<br>(PostgreSQL, triggers)", 1140, "#E3EEF9"), ("NOT", ":NotificationService<br>(M7)", 1340, "#FDEBDD")]
     X = {k: x for k, _, x, _ in life}
-    d = Diagram("Sequence (d) A3 + A4 (DA-12)", 1720, 2000)
+    d = Diagram("Sequence (d) A3 + A4 (DA-12)", 1720, 2140)
     header(d, "<b>Digital Mohalla &#8212; Sequence diagram (d): join a community with the locality check (UC-A3) and "
-              "the moderator's decision (UC-A4)</b> &#8212; iteration 2, DA-12, Student 1, v1.0",
-           "Locality method A11: one coarse fix evaluated in memory plus a single-use invitation; inconclusive or conflicting "
-           "goes to a moderator, never an automatic rejection (FR-A-08). The request body with the fix is never logged.")
-    lifelines(d, life, 1960)
+              "the moderator's decision (UC-A4)</b> &#8212; iteration 2, DA-12, Student 1, v1.1",
+           "Locality method A11: a one-time challenge and a few timed fixes, checked and combined in memory, plus a single-use "
+           "invitation; inconclusive or conflicting goes to a moderator, never an automatic rejection (FR-A-08). The request "
+           "body with the fixes is never logged.")
+    lifelines(d, life, 2100)
     s = Seq(d, X)
     s.heading("<b>UC-A3 Select neighbourhood and request membership</b> (FR-A-06 to FR-A-09)")
     s.msg("M", "API", "GET /communities?query=", dx=20)
     s.msg("API", "MEM", "communities(query)")
     s.msg("MEM", "DB", "SELECT community (name, rules, join_policy)")
     s.msg("API", "M", "200 [communities with rules and methods]", style=RET)
-    s.msg("M", "API", "POST /communities/{id}/join {fix | permission_refused, mock_flag, invitation_code}", dx=230)
+    s.msg("M", "API", "POST /communities/{id}/location-challenge", dx=20)
+    s.msg("API", "M", "201 {challenge (HMAC-signed, single-use, this member and community), min_fixes, interval_ms}",
+          style=RET, dx=230)
+    s.self_msg("M", "take min_fixes fixes about 1 s apart, each with its device time")
+    s.msg("M", "API", "POST /communities/{id}/join {challenge, fixes[] | permission_refused, invitation_code}", dx=230)
+    s.self_msg("API", "fix_check: redeem challenge once; fixes in its time window, spread, not frozen, no jumps; "
+                      "fail -> no usable fix (reason to audit)")
     s.msg("API", "MEM", "request_join(member, community, LocalityInput, code)  [body not logged]", dx=60)
     alt1 = s.y - 8
     g_code = s.y + 22
@@ -171,7 +178,7 @@ def sequence_d() -> Diagram:
                                          (g_race, "[another moderator decided first]")])
     s.y += 26
     s.note("Reversal (FR-A-11) is the same call with kind REVERSED and reverses_decision_id: a new row, the old decision "
-           "stays. Privacy: the fix exists only in the request and in the verifier's memory; storage holds the coarse signal "
+           "stays. Privacy: the fixes exist only in the request and in the verifier's memory; storage holds the coarse signal "
            "and outcome (NFR-PR-01, NFR-PR-02); suite 14 checks logs and responses.", 40, 1640, 46, colour="#F4F6F8")
     return finish(d, s, life)
 
