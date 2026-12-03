@@ -21,7 +21,11 @@ export default function Notifications() {
     <Screen
       title="Notifications"
       sub={unread ? `${unread} unread` : 'All caught up'}
-      right={unread ? <Button label="Mark all read" icon={CheckCheck} kind="ghost" size="sm" loading={mark.isPending} onPress={() => mark.mutate(undefined)} /> : undefined}
+      right={
+        unread ? (
+          <Button label="Mark all read" icon={CheckCheck} kind="ghost" size="sm" loading={mark.isPending} onPress={() => mark.mutate(undefined)} />
+        ) : undefined
+      }
       scroll={false}>
       <FlatList
         data={list}
@@ -30,7 +34,13 @@ export default function Notifications() {
         onRefresh={q.refetch}
         refreshing={q.isRefetching}
         ListEmptyComponent={
-          q.isLoading ? <SkeletonList n={5} h={72} /> : q.error ? <ErrorView error={q.error} onRetry={q.refetch} /> : <Empty icon={BellOff} title="Nothing yet" text="Requests, reminders and moderator messages show up here." />
+          q.isLoading ? (
+            <SkeletonList n={5} h={72} />
+          ) : q.error ? (
+            <ErrorView error={q.error} onRetry={q.refetch} />
+          ) : (
+            <Empty icon={BellOff} title="Nothing yet" text="Requests, reminders and moderator messages show up here." />
+          )
         }
         renderItem={({ item: n }) => {
           const v = noteView(n.type, n.payload as Record<string, unknown>);
@@ -63,7 +73,17 @@ export default function Notifications() {
                     {ago(n.created_at)}
                   </T>
                 </View>
-                {isUnread ? <View style={{ width: 10, height: 10, borderRadius: 5, marginTop: 6, backgroundColor: c.tone.coral.solid }} /> : null}
+                {isUnread ? (
+                  <View
+                    style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: 5,
+                      marginTop: 6,
+                      backgroundColor: c.tone.coral.solid,
+                    }}
+                  />
+                ) : null}
               </Row>
             </Pressable>
           );

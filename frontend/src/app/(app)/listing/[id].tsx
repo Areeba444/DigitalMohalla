@@ -11,7 +11,14 @@ import { ErrorView, Screen, Section, SkeletonList } from '@/ui/layout';
 import { emptyListing, ListingForm, listingErrors, type ListingValues } from '@/ui/ListingForm';
 import { PhotoPicker } from '@/ui/photos';
 
-const STATUS_TONE: Record<string, 'green' | 'saffron' | 'neutral' | 'violet'> = { PUBLISHED: 'green', DRAFT: 'saffron', PAUSED: 'neutral', PENDING_REVIEW: 'violet', EXPIRED: 'neutral', REMOVED: 'neutral' };
+const STATUS_TONE: Record<string, 'green' | 'saffron' | 'neutral' | 'violet'> = {
+  PUBLISHED: 'green',
+  DRAFT: 'saffron',
+  PAUSED: 'neutral',
+  PENDING_REVIEW: 'violet',
+  EXPIRED: 'neutral',
+  REMOVED: 'neutral',
+};
 
 /** W22: edit a listing (PATCH /items/{id}), publish a draft, pause or resume it, add photos. */
 export default function EditListing() {
@@ -28,11 +35,11 @@ export default function EditListing() {
 
   if (q.isLoading)
     return (
-      <Screen>
+      <Screen size="md">
         <SkeletonList n={3} h={120} />
       </Screen>
     );
-  if (!it) return <Screen>{<ErrorView error={q.error} onRetry={q.refetch} />}</Screen>;
+  if (!it) return <Screen size="md">{<ErrorView error={q.error} onRetry={q.refetch} />}</Screen>;
 
   const saved: ListingValues = {
     ...emptyListing,
@@ -49,7 +56,7 @@ export default function EditListing() {
   const v = form ?? saved;
   const setV = (fn: (s: ListingValues) => ListingValues) => setForm((s) => fn(s ?? saved));
 
-  const save =(status?: 'DRAFT' | 'PUBLISHED' | 'PAUSED') => {
+  const save = (status?: 'DRAFT' | 'PUBLISHED' | 'PAUSED') => {
     const publishing = status === 'PUBLISHED' || (!status && it.status === 'PUBLISHED');
     const e = listingErrors(v, publishing, false);
     setErrors(e);
@@ -76,6 +83,7 @@ export default function EditListing() {
 
   return (
     <Screen
+      size="md"
       title="Edit listing"
       eyebrow={<Badge label={it.status.replace('_', ' ').toLowerCase()} tone={STATUS_TONE[it.status] ?? 'neutral'} />}
       sub={it.community_name}
@@ -84,9 +92,21 @@ export default function EditListing() {
           <FormError>{upd.error?.message ?? (Object.keys(errors).length ? 'Check the highlighted fields.' : null)}</FormError>
           <Stack gap={space.sm}>
             {it.status === 'DRAFT' || it.status === 'PAUSED' || it.status === 'EXPIRED' ? (
-              <Button label={it.status === 'DRAFT' ? 'Publish' : 'Publish again'} icon={Play} block loading={upd.isPending} onPress={() => save('PUBLISHED')} />
+              <Button
+                label={it.status === 'DRAFT' ? 'Publish' : 'Publish again'}
+                icon={Play}
+                block
+                loading={upd.isPending}
+                onPress={() => save('PUBLISHED')}
+              />
             ) : null}
-            <Button label="Save changes" kind={it.status === 'PUBLISHED' ? 'primary' : 'secondary'} block loading={upd.isPending} onPress={() => save()} />
+            <Button
+              label="Save changes"
+              kind={it.status === 'PUBLISHED' ? 'primary' : 'secondary'}
+              block
+              loading={upd.isPending}
+              onPress={() => save()}
+            />
             {it.status === 'PUBLISHED' ? <Button label="Pause listing" icon={Pause} kind="ghost" block onPress={() => save('PAUSED')} /> : null}
           </Stack>
         </>

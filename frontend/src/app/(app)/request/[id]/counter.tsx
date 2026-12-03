@@ -33,14 +33,21 @@ export default function Counter() {
   if (!L.r) return <Screen>{<ErrorView error={L.q.error} onRetry={L.refetch} />}</Screen>;
   const other = firstName(L.other);
   const end = start ? toISO(addDays(fromISO(last ?? start), 1)) : null;
-  const blocked = (item.data?.booked_periods ?? []).map(parsePeriod).filter(Boolean).map((p) => [p!.start, p!.end] as [string, string]);
+  const blocked = (item.data?.booked_periods ?? [])
+    .map(parsePeriod)
+    .filter(Boolean)
+    .map((p) => [p!.start, p!.end] as [string, string]);
 
   const send = async () => {
     if (!start || !end) return;
     setErr(null);
     setBusy(true);
     try {
-      await cmd.counterOffer({ start_date: start, end_date: end, message: message.trim() || null });
+      await cmd.counterOffer({
+        start_date: start,
+        end_date: end,
+        message: message.trim() || null,
+      });
       toast(`New dates sent to ${other}`);
       router.replace(`/request/${id}`);
     } catch (e) {
@@ -52,15 +59,27 @@ export default function Counter() {
 
   return (
     <Screen
+      backLabel="Loan"
       title="Suggest other dates"
       sub={`${other} can take your dates, keep their own, or cancel. They have 72 hours to answer.`}
       footer={
         <>
           <FormError>{err}</FormError>
-          <Button label={start ? `Suggest ${periodText(`[${start},${end})`, { backBy: false })}` : 'Pick the days'} block disabled={!start} loading={busy} onPress={send} />
+          <Button
+            label={start ? `Suggest ${periodText(`[${start},${end})`, { backBy: false })}` : 'Pick the days'}
+            block
+            disabled={!start}
+            loading={busy}
+            onPress={send}
+          />
         </>
       }>
-      <ItemHeader title={L.r.item_title} sub={`${other} asked for ${periodText(L.r.requested_period, { backBy: false })}`} />
+      <ItemHeader
+        title={L.r.item_title}
+        url={L.item?.photos?.[0]}
+        category={L.item?.category_name}
+        sub={`${other} asked for ${periodText(L.r.requested_period, { backBy: false })}`}
+      />
       <Card style={{ marginTop: space.lg }}>
         <RangeCalendar
           start={start}
@@ -72,7 +91,15 @@ export default function Counter() {
           }}
         />
       </Card>
-      <Field label="Message (optional)" value={message} onChangeText={setMessage} multiline max={500} placeholder="We're using it on the 14th. Does the 17th work?" style={{ marginTop: space.lg }} />
+      <Field
+        label="Message (optional)"
+        value={message}
+        onChangeText={setMessage}
+        multiline
+        max={500}
+        placeholder="We're using it on the 14th. Does the 17th work?"
+        style={{ marginTop: space.lg }}
+      />
       <T v="xs" color="text3" style={{ marginTop: space.sm }}>
         If {other} takes the new dates, a fresh evidence report is prepared, because loan length feeds the assessment.
       </T>

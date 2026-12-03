@@ -1,18 +1,19 @@
 import { router } from 'expo-router';
-import { Info, Search, SearchX, SlidersHorizontal, X } from 'lucide-react-native';
+import { Lock, Search, SearchX, SlidersHorizontal, X, ZapOff } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { useCategories, useSearch, useSearchClick, type SearchParams, type SearchResult } from '@/api/hooks';
 import { CONDITION } from '@/lib/copy';
-import { periodText, rs, toISO, addDays, fromISO } from '@/lib/format';
+import { addDays, fromISO, periodText, toISO } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space, type } from '@/theme/tokens';
+import { font, space, type } from '@/theme/tokens';
 import { ItemCard, TopBar } from '@/ui/cards';
-import { Badge, Button, Card, IconButton, Row, T } from '@/ui/core';
+import { Button, Card, Icon, IconButton, Row, T, ToneIcon } from '@/ui/core';
 import { lenderLevel } from '@/ui/evidence';
 import { Chips, RangeCalendar, Segmented } from '@/ui/form';
-import { CONTENT_MAX, Empty, ErrorView, Sheet, SkeletonList } from '@/ui/layout';
+import { Empty, ErrorView, Sheet, SkeletonList } from '@/ui/layout';
+import { PAGE, useLayout } from '@/ui/responsive';
 import { TAB_SPACE } from '@/ui/TabBar';
 
 type Sort = NonNullable<SearchParams['sort']>;
@@ -25,9 +26,11 @@ const DEPOSITS: [string, string][] = [
   ['15000', 'Up to Rs 15,000'],
 ];
 
-/** W23, B3: search with filters, sorts and a reason per result. FR-S-01 to S-05. */
+/** W23, B3: search with filters, sorts and a reason per result (FR-S-01 to S-05), laid out like the
+ *  prototype's `borrowView`: filters on the left from 1000 px, in a sheet on phones. */
 export default function Borrow() {
   const { c } = useTheme();
+  const { wide, twoCol, gutter } = useLayout();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
@@ -39,12 +42,8 @@ export default function Borrow() {
   const [open, setOpen] = useState(false);
   const cats = useCategories();
 
-  // Debounce typing so each keystroke doesn't hit the API.
   useEffect(() => {
-    const t = setTimeout(() => {
-      setQ(text.trim());
-      setPage(1);
-    }, 350);
+    const t = setTimeout(() => (setQ(text.trim()), setPage(1)), 350); // debounce typing
     return () => clearTimeout(t);
   }, [text]);
 
@@ -64,203 +63,250 @@ export default function Borrow() {
   const s = useSearch(params);
   const click = useSearchClick();
   const nFilters = [category, condition, maxDeposit, dates[0]].filter((x) => x != null).length;
-
+  const results = s.data?.results ?? [];
+  const reset = () => (setCategory(null), setCondition(null), setMaxDeposit(null), setDates([null, null]), setPage(1));
   // Log the click for search evaluation (S-05), then open the item.
-  const open_ = (r: SearchResult) => {
+  const openItem = (r: SearchResult) => {
     if (s.data?.query_id) click.mutate({ queryId: s.data.query_id, itemId: r.item_id });
     router.push(`/item/${r.item_id}`);
   };
+  const period = dates[0] ? periodText(`[${dates[0]},${toISO(addDays(fromISO(dates[1] ?? dates[0]), 1))})`, { backBy: false }) : null;
 
-  const reset = () => {
-    setCategory(null);
-    setCondition(null);
-    setMaxDeposit(null);
-    setDates([null, null]);
-    setPage(1);
-  };
-
-  const header = (
-    <View style={{ gap: space.md, paddingBottom: space.md }}>
-      <T v="title" accessibilityRole="header">
-        Borrow
-      </T>
-      <Row gap={space.sm}>
-        <View
-          style={{
-            flex: 1,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: space.sm,
-            minHeight: 52,
-            paddingHorizontal: space.md,
-            borderRadius: radius.pill,
-            borderWidth: 1,
-            borderColor: c.border2,
-            backgroundColor: c.surface,
-          }}>
-          <Search size={20} color={c.text2} />
-          <TextInput
-            accessibilityLabel="Search items"
-            placeholder="Try “deg for a dawat” or “ladder”"
-            placeholderTextColor={c.text3}
-            value={text}
-            onChangeText={setText}
-            returnKeyType="search"
-            style={[type.body, { flex: 1, color: c.text, minHeight: 48 }]}
-          />
-          {text ? <IconButton icon={X} label="Clear search" onPress={() => setText('')} /> : null}
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Filters${nFilters ? `, ${nFilters} on` : ''}`}
-          onPress={() => setOpen(true)}
-          style={({ pressed }) => ({
-            width: 52,
-            height: 52,
-            borderRadius: 26,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: nFilters ? c.tone.green.soft : pressed ? c.surface2 : c.surface,
-            borderWidth: 1,
-            borderColor: nFilters ? c.primary : c.border2,
-          })}>
-          <SlidersHorizontal size={20} color={nFilters ? c.primary : c.text} />
-        </Pressable>
-      </Row>
-      <Segmented
-        label="Sort results"
-        value={sort}
-        onChange={(k) => {
-          setSort(k);
-          setPage(1);
-        }}
-        options={[
-          ['relevance', 'Best match'],
-          ['evidence', 'Lender history'],
-          ['newest', 'Newest'],
-        ]}
-      />
-      {dates[0] ? <Badge label={`Free ${periodText(`[${dates[0]},${toISO(addDays(fromISO(dates[1] ?? dates[0]), 1))})`, { backBy: false })}`} tone="green" /> : null}
-      {s.data?.mode === 'KEYWORD_ONLY' && q ? (
-        <Card tone="sky" pad={space.md}>
-          <Row gap={space.sm} align="flex-start">
-            <Info size={18} color={c.tone.sky.ink} />
-            <T v="small" color="sky" style={{ flex: 1 }}>
-              Keyword results only. Meaning-based search is unavailable right now, so results match your words exactly.
-            </T>
-          </Row>
-        </Card>
-      ) : null}
-      {s.data ? (
+  const filters = (
+    <View style={{ gap: 20 }}>
+      <View style={{ gap: 8 }}>
+        <T v="label">Category</T>
+        <Chips
+          label="Category"
+          value={category}
+          onChange={(k) => (setCategory(k), setPage(1))}
+          options={(cats.data ?? []).map((x) => [String(x.id), x.name + (x.is_restricted ? ' · verified only' : '')] as [string, string])}
+        />
+      </View>
+      <View style={{ gap: 8 }}>
+        <T v="label">Dates you need it</T>
+        <RangeCalendar start={dates[0]} lastDay={dates[1]} onChange={(a, b) => (setDates([a, b]), setPage(1))} />
         <T v="xs" color="text3">
-          {s.data.total} result{s.data.total === 1 ? '' : 's'}
-          {q ? ` for “${q}”` : ''} · only from communities you belong to
+          Booked items are left out when you give dates.
         </T>
-      ) : null}
+      </View>
+      <View style={{ gap: 8 }}>
+        <T v="label">Highest deposit</T>
+        <Chips label="Deposit" value={maxDeposit} onChange={(k) => (setMaxDeposit(k), setPage(1))} options={DEPOSITS} />
+      </View>
+      <View style={{ gap: 8 }}>
+        <T v="label">Condition</T>
+        <Chips
+          label="Condition"
+          value={condition}
+          onChange={(k) => (setCondition(k), setPage(1))}
+          options={Object.entries(CONDITION) as [string, string][]}
+        />
+      </View>
+      {nFilters ? <Button label="Clear filters" kind="ghost" size="sm" onPress={reset} /> : null}
     </View>
   );
 
-  const results = s.data?.results ?? [];
-  const pageSize = PAGE_SIZE;
-  return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <TopBar />
-      <FlatList
-        data={results}
-        keyExtractor={(r) => r.item_id}
-        contentContainerStyle={{ width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', paddingHorizontal: space.lg, paddingBottom: TAB_SPACE + space.xl, gap: space.md }}
-        ListHeaderComponent={header}
-        keyboardShouldPersistTaps="handled"
-        initialNumToRender={8}
-        windowSize={7}
-        removeClippedSubviews
-        onRefresh={s.refetch}
-        refreshing={s.isRefetching && !s.isPlaceholderData}
-        renderItem={({ item: r }) => (
-          <ItemCard
-            wide
-            it={{
-              id: r.item_id,
-              title: r.title,
-              category: r.category_name,
-              deposit: r.deposit_amount,
-              owner: r.owner_name,
-              condition: r.condition,
-              community: r.community_name,
-              sameCommunity: r.same_community,
-              reason: r.reason,
-              available: r.available,
-              lender: lenderLevel(r.lender_evidence),
-            }}
-            onPress={() => open_(r)}
+  const list = (
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Row justify="space-between" wrap gap={12} style={{ marginBottom: 14 }}>
+        <T v="small">
+          <T v="smallStrong">{s.isLoading ? 'Searching…' : `${s.data?.total ?? 0} result${s.data?.total === 1 ? '' : 's'}`}</T>
+          <T v="small" color="text3">
+            {period ? ` · ${period}` : ''}
+            {s.data?.mode === 'KEYWORD_ONLY' && q ? ' · keyword only' : ''}
+          </T>
+        </T>
+        <View style={{ width: 340, maxWidth: '100%' }}>
+          <Segmented
+            label="Sort results"
+            value={sort}
+            onChange={(k) => (setSort(k), setPage(1))}
+            options={[
+              ['relevance', 'Best match'],
+              ['evidence', 'Lender history'],
+              ['newest', 'Newest'],
+            ]}
           />
-        )}
-        ListEmptyComponent={
-          s.isLoading ? (
-            <SkeletonList n={4} h={104} />
-          ) : s.error ? (
-            <ErrorView error={s.error} onRetry={s.refetch} />
-          ) : (
-            <Empty
-              icon={SearchX}
-              tone="neutral"
-              title={q ? `Nothing matches “${q}”` : 'No items yet'}
-              text={nFilters ? 'Try fewer filters.' : 'Try other words, or ask a neighbour to list it.'}
-              action={nFilters ? <Button label="Clear filters" kind="secondary" onPress={reset} /> : undefined}
+        </View>
+      </Row>
+      {s.data?.mode === 'KEYWORD_ONLY' && q ? (
+        <Card tone="muted" style={{ marginBottom: 16 }}>
+          <Row gap={12} align="flex-start">
+            <ToneIcon icon={ZapOff} tone="saffron" size={36} />
+            <View style={{ flex: 1 }}>
+              <T v="smallStrong">Showing keyword matches only</T>
+              <T v="xs" color="text2">
+                Meaning-based search is unavailable right now, so results match your exact words. Similar items may be missed.
+              </T>
+            </View>
+          </Row>
+        </Card>
+      ) : null}
+      {s.isLoading ? (
+        <SkeletonList n={4} h={124} />
+      ) : s.error ? (
+        <ErrorView error={s.error} onRetry={s.refetch} />
+      ) : !results.length ? (
+        <Empty
+          icon={SearchX}
+          tone="neutral"
+          title={q ? `Nothing matches “${q}”` : 'No items yet'}
+          text={nFilters ? 'Try fewer filters.' : 'Try other words, or ask a neighbour to list it.'}
+          action={nFilters ? <Button label="Clear filters" kind="secondary" onPress={reset} /> : undefined}
+        />
+      ) : (
+        <View style={{ gap: 12 }}>
+          {results.map((r) => (
+            <ItemCard
+              key={r.item_id}
+              wide
+              it={{
+                id: r.item_id,
+                title: r.title,
+                category: r.category_name,
+                deposit: r.deposit_amount,
+                owner: r.owner_name,
+                condition: r.condition,
+                community: r.community_name,
+                sameCommunity: r.same_community,
+                reason: r.reason,
+                available: r.available,
+                lender: lenderLevel(r.lender_evidence),
+                photo: r.photo_url,
+              }}
+              onPress={() => openItem(r)}
             />
-          )
-        }
-        ListFooterComponent={
-          s.data && (page > 1 || results.length < s.data.total) ? (
-            <Row justify="space-between" style={{ marginTop: space.sm }}>
+          ))}
+          {page > 1 || results.length < (s.data?.total ?? 0) ? (
+            <Row justify="space-between" style={{ marginTop: 8 }}>
               <Button label="Previous" kind="secondary" size="sm" disabled={page <= 1} onPress={() => setPage(page - 1)} />
               <T v="xs" color="text2">
-                Page {page} of {Math.max(1, Math.ceil(s.data.total / Math.max(pageSize, 1)))}
+                Page {page} of {Math.max(1, Math.ceil((s.data?.total ?? 0) / PAGE_SIZE))}
               </T>
               <Button
                 label="Next"
                 kind="secondary"
                 size="sm"
                 loading={s.isFetching}
-                disabled={page * pageSize >= s.data.total}
+                disabled={page * PAGE_SIZE >= (s.data?.total ?? 0)}
                 onPress={() => setPage(page + 1)}
               />
             </Row>
-          ) : null
-        }
-      />
-      <Sheet open={open} onClose={() => setOpen(false)} title="Filters">
-        <View style={{ gap: space.sm }}>
-          <T v="label">Category</T>
-          <Chips label="Category" value={category} onChange={setCategory} options={(cats.data ?? []).map((x) => [String(x.id), x.name] as [string, string])} />
+          ) : null}
         </View>
-        <View style={{ gap: space.sm }}>
-          <T v="label">Condition</T>
-          <Chips label="Condition" value={condition} onChange={setCondition} options={Object.entries(CONDITION) as [string, string][]} />
-        </View>
-        <View style={{ gap: space.sm }}>
-          <T v="label">Deposit</T>
-          <Chips label="Deposit" value={maxDeposit} onChange={setMaxDeposit} options={DEPOSITS} />
-          <T v="xs" color="text3">
-            Lending has no price. The deposit is agreed in person; no money moves through the app. {maxDeposit ? `Showing ${rs(Number(maxDeposit))} or less.` : ''}
+      )}
+    </View>
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <TopBar />
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          paddingBottom: wide ? 72 : TAB_SPACE + space.xl,
+        }}>
+        <View
+          style={{
+            width: '100%',
+            maxWidth: PAGE.lg,
+            alignSelf: 'center',
+            paddingHorizontal: gutter,
+          }}>
+          <View style={{ paddingTop: wide ? 32 : 8, paddingBottom: 20 }}>
+            <T
+              accessibilityRole="header"
+              style={{
+                fontFamily: font.bold,
+                fontSize: wide ? 38 : 28,
+                lineHeight: wide ? 44 : 34,
+                letterSpacing: -1.2,
+                color: c.text,
+              }}>
+              Borrow
+            </T>
+            <T v="body" color="text2" style={{ marginTop: 6, maxWidth: 640 }}>
+              Ranked by how well it matches, whether it's free on your dates, and the lender's history in words. New lenders are shown at the
+              community baseline, never pushed down.
+            </T>
+          </View>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              height: 56,
+              borderRadius: 16,
+              borderWidth: 1,
+              borderColor: c.border2,
+              backgroundColor: c.surface,
+              paddingLeft: 16,
+              paddingRight: 8,
+              gap: 10,
+            }}>
+            <Icon as={Search} size={20} />
+            <TextInput
+              accessibilityLabel="Search items"
+              placeholder="Try “deg for a dawat” or “ladder”"
+              placeholderTextColor={c.text3}
+              value={text}
+              onChangeText={setText}
+              returnKeyType="search"
+              onSubmitEditing={() => setQ(text.trim())}
+              style={[type.body, { flex: 1, fontSize: 17, color: c.text, height: 54 }]}
+            />
+            {text ? <IconButton icon={X} label="Clear search" onPress={() => setText('')} /> : null}
+            {!twoCol ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Filters${nFilters ? `, ${nFilters} on` : ''}`}
+                onPress={() => setOpen(true)}
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  borderColor: nFilters ? c.primary : c.border2,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <SlidersHorizontal size={18} color={nFilters ? c.primary : c.text} />
+              </Pressable>
+            ) : null}
+            <Button label="Search" size="sm" onPress={() => setQ(text.trim())} />
+          </View>
+          <T v="xs" color="text3" style={{ marginTop: 8 }}>
+            Roman Urdu works too, for example “deg”, “seedhi” or “barma”.
           </T>
+
+          <View
+            style={{
+              marginTop: 24,
+              flexDirection: twoCol ? 'row' : 'column',
+              gap: 32,
+              alignItems: 'flex-start',
+            }}>
+            {twoCol ? (
+              <View style={{ width: 260, gap: 16 }}>
+                <Card>{filters}</Card>
+                <Card tone="muted">
+                  <Row gap={6}>
+                    <Icon as={Lock} size={14} />
+                    <T v="smallStrong">No exact locations</T>
+                  </Row>
+                  <T v="xs" color="text2" style={{ marginTop: 4 }}>
+                    Results say whether an item is in your community, never how far away it is.
+                  </T>
+                </Card>
+              </View>
+            ) : null}
+            {list}
+          </View>
         </View>
-        <View style={{ gap: space.sm }}>
-          <T v="label">Free on these dates</T>
-          <RangeCalendar start={dates[0]} lastDay={dates[1]} onChange={(a, b) => setDates([a, b])} />
-        </View>
-        <Row gap={space.sm}>
-          <Button label="Clear all" kind="ghost" onPress={reset} />
-          <Button
-            label="Show results"
-            style={{ flex: 1 }}
-            block
-            onPress={() => {
-              setPage(1);
-              setOpen(false);
-            }}
-          />
-        </Row>
+      </ScrollView>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Filters">
+        {filters}
+        <Button label="Show results" block onPress={() => setOpen(false)} />
       </Sheet>
     </View>
   );

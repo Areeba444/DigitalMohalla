@@ -12,19 +12,32 @@ import { Empty, ErrorView, Screen, Section, SkeletonList } from '@/ui/layout';
 export default function MyEvidence() {
   const q = useMyEvidence();
   return (
-    <Screen title="My evidence" sub="What lenders and borrowers see about your loans: ranges built from verified history, never one number." onRefresh={q.refetch} refreshing={q.isRefetching}>
+    <Screen
+      size="md"
+      title="My evidence"
+      sub="What lenders and borrowers see about your loans: ranges built from verified history, never one number."
+      onRefresh={q.refetch}
+      refreshing={q.isRefetching}>
       {q.isLoading ? (
         <SkeletonList n={2} h={180} />
       ) : q.error ? (
         <ErrorView error={q.error} onRetry={q.refetch} />
       ) : !q.data?.roles.length ? (
-        <Empty icon={Sprout} tone="sky" title="Not enough history yet" text="That's not a negative finding. Your first completed loans start building it." />
+        <Empty
+          icon={Sprout}
+          tone="sky"
+          title="Not enough history yet"
+          text="That's not a negative finding. Your first completed loans start building it."
+        />
       ) : (
         <Stack gap={space.lg}>
           {q.data.roles.map((r) => {
             const enough = r.factors.some((f) => f.enough);
             return (
-              <Section key={r.role} title={r.role === 'BORROWER' ? 'As a borrower' : 'As a lender'} action={<Badge label={enough ? 'Some history' : 'Not enough history yet'} tone={enough ? 'green' : 'sky'} />}>
+              <Section
+                key={r.role}
+                title={r.role === 'BORROWER' ? 'As a borrower' : 'As a lender'}
+                action={<Badge label={enough ? 'Some history' : 'Not enough history yet'} tone={enough ? 'green' : 'sky'} />}>
                 <Card>
                   <Row gap={space.md} style={{ marginBottom: space.sm }}>
                     <ToneIcon icon={r.role === 'BORROWER' ? Search : HandHeart} tone={r.role === 'BORROWER' ? 'sky' : 'green'} size={34} />

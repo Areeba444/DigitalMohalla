@@ -23,7 +23,14 @@ export default function Queue() {
   const forbidden = q.error instanceof ApiError && q.error.status === 403;
 
   return (
-    <Screen title="Moderator console" sub={`${open.length} open · your community only`} scroll={false} backFallback="/">
+    <Screen
+      size="lg"
+      console
+      back={false}
+      title="Moderator console"
+      sub={`${open.length} open · your community only`}
+      scroll={false}
+      backFallback="/">
       <ConsoleTabs active="cases" />
       {forbidden ? (
         <Empty icon={ShieldOff} tone="neutral" title="For moderators only" text="You're not a moderator of any community." />
@@ -50,13 +57,21 @@ export default function Queue() {
             </View>
           }
           ListEmptyComponent={
-            q.isLoading ? <SkeletonList n={4} /> : q.error ? <ErrorView error={q.error} onRetry={q.refetch} /> : <Empty icon={ListChecks} tone="green" title="Queue is clear" text="New disputes and holds appear here." />
+            q.isLoading ? (
+              <SkeletonList n={4} />
+            ) : q.error ? (
+              <ErrorView error={q.error} onRetry={q.refetch} />
+            ) : (
+              <Empty icon={ListChecks} tone="green" title="Queue is clear" text="New disputes and holds appear here." />
+            )
           }
           renderItem={({ item: x }) => {
             const t = TRIGGER[x.trigger_type] ?? TRIGGER.DISPUTE;
             const [sl, st] = caseStatus(x.status);
             return (
-              <Card onPress={() => router.push(`/console/case/${x.id}`)} accessibilityLabel={`${caseTitle(x)}. ${sl}. Priority ${priorityLabel(x.priority)}`}>
+              <Card
+                onPress={() => router.push(`/console/case/${x.id}`)}
+                accessibilityLabel={`${caseTitle(x)}. ${sl}. Priority ${priorityLabel(x.priority)}`}>
                 <Row gap={space.md} align="flex-start">
                   <ToneIcon icon={t.icon} tone={t.tone} />
                   <View style={{ flex: 1, gap: 4 }}>
@@ -64,7 +79,10 @@ export default function Queue() {
                       <T v="mono" color="text3">
                         {caseCode(x)}
                       </T>
-                      <Badge label={`${priorityLabel(x.priority)} priority`} tone={x.priority <= 1 ? 'coral' : x.priority === 2 ? 'saffron' : 'neutral'} />
+                      <Badge
+                        label={`${priorityLabel(x.priority)} priority`}
+                        tone={x.priority <= 1 ? 'coral' : x.priority === 2 ? 'saffron' : 'neutral'}
+                      />
                     </Row>
                     <T v="h3">{caseTitle(x)}</T>
                     {x.reason ? (

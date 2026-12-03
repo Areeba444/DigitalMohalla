@@ -42,6 +42,7 @@ export default function Review() {
 
   return (
     <Screen
+      backLabel="Loan"
       title={L.isLender ? `How was lending to ${other}?` : `How was borrowing from ${other}?`}
       sub={`${L.r.item_title}. Your review helps future lenders and borrowers, and it's checked for unusual patterns before it counts.`}
       footer={
@@ -62,7 +63,14 @@ export default function Review() {
             <Stars key={k} label={l} value={ratings[k] ?? 0} onChange={(n) => setRatings((s) => ({ ...s, [k]: n }))} />
           ))}
         </Card>
-        <Field label="Comment (optional)" value={comment} onChangeText={setComment} multiline max={1000} placeholder="Say what went well, or what could be better." />
+        <Field
+          label="Comment (optional)"
+          value={comment}
+          onChangeText={setComment}
+          multiline
+          max={1000}
+          placeholder="Say what went well, or what could be better."
+        />
         <Row gap={space.sm} align="flex-start">
           <Icon as={Info} size={16} />
           <T v="xs" color="text2" style={{ flex: 1 }}>
