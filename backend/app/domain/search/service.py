@@ -72,6 +72,7 @@ class SearchStore(Protocol):
         limit: int,
         vector: str | None = None,
         model: str | None = None,
+        alt_similarity: float = 1.01,
     ) -> list[dict[str, Any]]:
         """Eligible, filtered items with: keyword (raw score), in_title, in_terms, in_description,
         fuzzy (title similarity), lender_loans, same_community, created_at and listing fields. With
@@ -86,6 +87,15 @@ def query_words(q: str) -> list[str]:
     return [w.lower() for w in _WORD.findall(q or "")][:10]
 
 
+def tsquery_text(words: list[str], prefix_min_chars: int) -> str:
+    """OR-ed query text. Words of at least `prefix_min_chars` letters also match as a prefix, so
+    "boo" finds "books" and "deg" finds "degh"; shorter words must match whole. Only letters and
+    digits come in (query_words), so the ':*' suffix is the only syntax added."""
+    return " | ".join(
+        f"{w}:*" if prefix_min_chars and len(w) >= prefix_min_chars else w for w in words
+    )
+
+
 def reason_line(c: dict[str, Any], words: list[str]) -> str:
     """Where the words matched, in plain words. No score is ever shown."""
     if not words:
@@ -98,6 +108,8 @@ def reason_line(c: dict[str, Any], words: list[str]) -> str:
         reason = "Matches another name for this item"
     elif c["in_description"]:
         reason = "Matches your words in the description"
+    elif c.get("alt_close"):
+        reason = "Close spelling of another name for this item"
     else:
         reason = "Close spelling of a word in the title"
     return reason + (" · in your community" if c["same_community"] else "")
@@ -115,8 +127,12 @@ class SearchService:
         weights: Mapping[str, float] | None = None,
         freshness_half_life_days: float = 30.0,
         lender_value: Callable[[list[UUID]], Mapping[UUID, float]] | None = None,
+        prefix_min_chars: int = 0,
+        alt_name_similarity: float = 1.01,
     ) -> None:
         self.store = store
+        self.prefix_min = prefix_min_chars  # 0: whole words only
+        self.alt_sim = alt_name_similarity  # above 1: no close-spelling match on other names
         self.min_relevance = min_relevance
         self.pool = candidate_pool
         self.w_sem = semantic_weight
@@ -151,11 +167,12 @@ class SearchService:
         rows = self.store.candidates(
             member,
             words,
-            " | ".join(words),
+            tsquery_text(words, self.prefix_min),
             filters,
             self.pool,
             query_vector if hybrid else None,
             model if hybrid else None,
+            self.alt_sim,
         )
         best = max((r["keyword"] for r in rows if r.get("keyword_match", True)), default=0.0)
         results = []

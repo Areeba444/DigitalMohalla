@@ -50,6 +50,8 @@ def search_service(conn: Connection) -> SearchService:
         weights={k: float(v) for k, v in ranking["weights"].items() if k != "source"},
         freshness_half_life_days=float(ranking["freshness"]["half_life_days"]),
         lender_value=lambda owners: lender_ranking_values(conn, owners),
+        prefix_min_chars=int(retrieval["prefix_min_chars"]),
+        alt_name_similarity=float(retrieval["alt_name_similarity"]),
     )
 
 

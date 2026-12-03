@@ -433,6 +433,12 @@ Keep a seed-reset script and a local Docker Compose fallback.
 ### Settled
 Single state list · frozen schema (field names unified in v1.1) · "recency-weighted Beta posterior" wording · I4 covers disputes and holds · k-hop in iteration 1 · no interviews or survey (location evidence comes from A11: method comparison, six test cases, threat model, privacy design) · deposits record-only (I-4 closed) · modules = overview's ten · ADR-0001–0004 signed off in A1.
 
+### Hardening, 5 December 2026 (config 1.3.8)
+- **Locality (A11 §3.4):** the app asks for a one-time HMAC challenge (`POST /communities/{id}/location-challenge`) and sends 3 timed fixes. A replayed, forged, frozen, stale, jumping or challenge-less fix is not used: geofence UNAVAILABLE, so INCONCLUSIVE and a moderator decides. A mock provider is still CONFLICTING. The reason word goes to `audit_log.new_value.fix_check`. No schema or event change. Play Integrity was not chosen (web is a supported client).
+- **Who is signed in:** `GET /auth/me` returns name, platform role, memberships and `can_moderate` (no e-mail or location). The app's console guard and display name come from it; the API still checks every console call. A 401 signs the app out with a "session ended" notice.
+- **Search:** query words of 3 or more letters also match as word starts; close spellings of an item's other names (`search_terms`) match with `word_similarity` ≥ 0.5 (`ranking_alg5.retrieval`).
+- **Data:** the generated datasets give each community a coarse boundary polygon. The live database gets them only when it is reloaded (a team decision, not done).
+
 ### Decided in Part A — fill in before coding
 | Decision | Value |
 | :--- | :--- |

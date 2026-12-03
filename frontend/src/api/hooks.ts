@@ -246,6 +246,12 @@ export const useCommunities = (query?: string) =>
     queryKey: ['communities', query ?? ''],
     queryFn: async () => unwrap(await api.GET(`${A}/communities`, { params: { query: query ? { query } : {} } })),
   });
+/** A one-time location challenge for the join check (A11). The fixes sent with it must be taken after it. */
+export const useLocationChallenge = (communityId: string) =>
+  useMutation({
+    mutationFn: async () =>
+      unwrap(await api.POST(`${A}/communities/{community_id}/location-challenge`, { params: { path: { community_id: communityId } } })),
+  });
 export function useJoin(communityId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -320,25 +326,12 @@ export const useRunJobs = () =>
    Moderators are per community, and no endpoint says who moderates: both moderation queues answer
    200 with an empty list for everyone else. So the console shows only on real signals: work in either
    queue, or a notification that only moderators receive. (A /me endpoint with roles would be exact.) */
-const MODERATOR_NOTES = new Set(['case_opened', 'membership_request', 'membership_requested', 'appeal_to_decide', 'information_received', 'info_received']);
-export function useConsoleAccess(signedIn: boolean) {
-  const q = useQuery({
-    queryKey: ['console-access'],
+/** GET /auth/me: the signed-in person's name, platform role and memberships, and whether they may
+ *  open the moderator console. The console is hidden from others; the API still checks every call. */
+export const useMe = (signedIn: boolean) =>
+  useQuery({
+    queryKey: ['me'],
     enabled: signedIn,
     staleTime: 2 * 60_000,
-    retry: false,
-    queryFn: async () => {
-      const [cases, members, inbox] = await Promise.all([
-        api.GET(`${A}/moderation/cases`),
-        api.GET(`${A}/moderation/memberships`),
-        api.GET(`${A}/notifications`, { params: { query: { limit: 50 } } }),
-      ]);
-      return (
-        (cases.data?.length ?? 0) > 0 ||
-        (members.data?.length ?? 0) > 0 ||
-        (inbox.data?.notifications ?? []).some((n) => MODERATOR_NOTES.has(n.type))
-      );
-    },
+    queryFn: async () => unwrap(await api.GET(`${A}/auth/me`)),
   });
-  return q.data ?? false;
-}

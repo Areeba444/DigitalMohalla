@@ -2,7 +2,7 @@
 
 FR-S-02, FR-S-03, issue I-5. A dedicated synthetic community with a searcher, two lenders, a
 lender who blocked the searcher, and items in another community, so eligibility can be checked
-exactly. TC-280 to TC-286, input / expected / actual in each docstring.
+exactly. TC-280 to TC-286 and TC-313 to TC-314, input / expected / actual in each docstring.
 """
 
 from collections.abc import Iterator
@@ -136,3 +136,18 @@ def test_tc286_query_syntax_cannot_reach_postgres() -> None:
     assert query_words("drill & | !:* (x)") == ["drill", "x"]
     assert query_words("SEEDHI") == ["seedhi"]
     assert query_words("") == []
+
+
+def test_tc313_the_start_of_a_word_finds_the_item(client: TestClient, s: S) -> None:
+    """Input: "alumin" and "mix" (the start of a title word). Expected: the ladder; the mixer. Three
+    letters are the minimum for a prefix (config ranking_alg5.retrieval.prefix_min_chars)."""
+    assert ids(s, find(client, q="alumin"))[:1] == ["ladder"]
+    assert ids(s, find(client, q="mix"))[:1] == ["mixer"]
+
+
+def test_tc314_a_close_spelling_of_another_name(client: TestClient, s: S) -> None:
+    """Input: "seedhy", a different spelling of the ladder's other name "seedhi". Expected: the
+    ladder, with a reason line that says it is a close spelling of another name."""
+    body = find(client, q="seedhy")
+    assert ids(s, body)[:1] == ["ladder"]
+    assert "Close spelling of another name" in body["results"][0]["reason"]

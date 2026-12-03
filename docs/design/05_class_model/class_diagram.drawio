@@ -376,7 +376,7 @@
           <mxGeometry x="40" y="1384" width="500" height="258" as="geometry" />
         </mxCell>
         <mxCell id="b_p_acc" value="&lt;b&gt;accounts.membership  (Module 1)&lt;/b&gt;" style="shape=folder;fontStyle=0;tabWidth=234;tabHeight=24;tabPosition=left;html=1;whiteSpace=wrap;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontSize=12;fillColor=#F7FAFD;strokeColor=#8A9AAA;container=1;collapsible=0;" vertex="1" parent="1">
-          <mxGeometry x="30" y="1686" width="540" height="920" as="geometry" />
+          <mxGeometry x="30" y="1686" width="540" height="950" as="geometry" />
         </mxCell>
         <mxCell id="b_p_life" value="&lt;b&gt;lifecycle.listings and scheduling  (Module 3)&lt;/b&gt;" style="shape=folder;fontStyle=0;tabWidth=327;tabHeight=24;tabPosition=left;html=1;whiteSpace=wrap;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontSize=12;fillColor=#F7FAFD;strokeColor=#8A9AAA;container=1;collapsible=0;" vertex="1" parent="1">
           <mxGeometry x="600" y="1686" width="1040" height="1165" as="geometry" />
@@ -391,25 +391,25 @@
           <mxGeometry x="0" y="38" width="480" height="80" as="geometry" />
         </mxCell>
         <mxCell id="b_MemSvc" value="&lt;span style='font-weight:normal;font-size:10px'&gt;&amp;#171;application service&amp;#187;&lt;/span&gt;&lt;br&gt;&lt;b&gt;MembershipService&lt;/b&gt;" style="swimlane;html=1;startSize=38;fillColor=#E3EEF9;strokeColor=#0A7A36;strokeWidth=2.5;fontColor=#1D1D1D;swimlaneFillColor=#FFFFFF;fontSize=12;whiteSpace=wrap;collapsible=0;container=1;childLayout=stackLayout;horizontalStack=0;resizeParent=1;resizeParentMax=0;marginBottom=0;rounded=0;" vertex="1" parent="1">
-          <mxGeometry x="60" y="1900" width="480" height="208" as="geometry" />
+          <mxGeometry x="60" y="1900" width="480" height="238" as="geometry" />
         </mxCell>
-        <mxCell id="b_MemSvc_body" value="- locality: GeofenceInvitationVerifier&lt;br&gt;- invitations: InvitationService&lt;br&gt;- notify: INotify&lt;hr style='margin:3px 0'&gt;communities(query): list[CommunitySummary]&lt;br&gt;request_join(user, community, LocalityInput, code)&lt;br&gt;  : Membership  # OPEN + VERIFIED: approved at once&lt;br&gt;queue(moderator): list[MembershipRequest]&lt;br&gt;decide(moderator, membership, kind, reason): MembershipDecision&lt;br&gt;reverse(moderator, decision, reason)&lt;hr style='margin:3px 0'&gt;&lt;i style='color:#6A7A8A'&gt;FR-A-06, A-09, A-10, A-11 (UC-A3, UC-A4)&lt;/i&gt;" style="text;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;fontSize=10.5;whiteSpace=wrap;overflow=hidden;" vertex="1" parent="b_MemSvc">
-          <mxGeometry x="0" y="38" width="480" height="170" as="geometry" />
+        <mxCell id="b_MemSvc_body" value="- locality: GeofenceInvitationVerifier&lt;br&gt;- invitations: InvitationService&lt;br&gt;- notify: INotify&lt;hr style='margin:3px 0'&gt;communities(query): list[CommunitySummary]&lt;br&gt;location_challenge(user, community): str  # single-use&lt;br&gt;request_join(user, community, LocalityInput, code)&lt;br&gt;  # fix_check first: challenge + timed fixes (A11 3.4)&lt;br&gt;  : Membership  # OPEN + VERIFIED: approved at once&lt;br&gt;queue(moderator): list[MembershipRequest]&lt;br&gt;decide(moderator, membership, kind, reason): MembershipDecision&lt;br&gt;reverse(moderator, decision, reason)&lt;hr style='margin:3px 0'&gt;&lt;i style='color:#6A7A8A'&gt;FR-A-06 to A-11 (UC-A3, UC-A4)&lt;/i&gt;" style="text;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;fontSize=10.5;whiteSpace=wrap;overflow=hidden;" vertex="1" parent="b_MemSvc">
+          <mxGeometry x="0" y="38" width="480" height="200" as="geometry" />
         </mxCell>
         <mxCell id="b_Inv" value="&lt;span style='font-weight:normal;font-size:10px'&gt;&amp;#171;service&amp;#187;&lt;/span&gt;&lt;br&gt;&lt;b&gt;InvitationService&lt;/b&gt;" style="swimlane;html=1;startSize=38;fillColor=#E3EEF9;strokeColor=#0A7A36;strokeWidth=2.5;fontColor=#1D1D1D;swimlaneFillColor=#FFFFFF;fontSize=12;whiteSpace=wrap;collapsible=0;container=1;childLayout=stackLayout;horizontalStack=0;resizeParent=1;resizeParentMax=0;marginBottom=0;rounded=0;" vertex="1" parent="1">
-          <mxGeometry x="60" y="2154" width="480" height="118" as="geometry" />
+          <mxGeometry x="60" y="2184" width="480" height="118" as="geometry" />
         </mxCell>
         <mxCell id="b_Inv_body" value="issue(member, community): str  # code shown once&lt;br&gt;redeem(code, community): Invitation&lt;hr style='margin:3px 0'&gt;&lt;i style='color:#6A7A8A'&gt;FR-A-07, UC-A3 3d&lt;/i&gt;" style="text;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;fontSize=10.5;whiteSpace=wrap;overflow=hidden;" vertex="1" parent="b_Inv">
           <mxGeometry x="0" y="38" width="480" height="80" as="geometry" />
         </mxCell>
         <mxCell id="b_MemDec" value="&lt;span style='font-weight:normal;font-size:10px'&gt;&amp;#171;entity&amp;#187;&lt;/span&gt;&lt;br&gt;&lt;b&gt;MembershipDecision&lt;/b&gt;" style="swimlane;html=1;startSize=38;fillColor=#E3EEF9;strokeColor=#0A7A36;strokeWidth=2.5;fontColor=#1D1D1D;swimlaneFillColor=#FFFFFF;fontSize=12;whiteSpace=wrap;collapsible=0;container=1;childLayout=stackLayout;horizontalStack=0;resizeParent=1;resizeParentMax=0;marginBottom=0;rounded=0;" vertex="1" parent="1">
-          <mxGeometry x="60" y="2318" width="480" height="142" as="geometry" />
+          <mxGeometry x="60" y="2348" width="480" height="142" as="geometry" />
         </mxCell>
         <mxCell id="b_MemDec_body" value="membership_id, decided_by: UUID&lt;br&gt;kind: MembershipDecisionKind&lt;br&gt;reason: str&lt;br&gt;reverses_decision_id: UUID | None&lt;br&gt;decided_at: datetime&lt;hr style='margin:3px 0'&gt;&lt;i style='color:#6A7A8A'&gt;FR-A-10, FR-A-11 (append-only)&lt;/i&gt;" style="text;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;fontSize=10.5;whiteSpace=wrap;overflow=hidden;" vertex="1" parent="b_MemDec">
           <mxGeometry x="0" y="38" width="480" height="104" as="geometry" />
         </mxCell>
         <mxCell id="b_MemKind" value="&lt;span style='font-weight:normal;font-size:10px'&gt;&amp;#171;enumeration&amp;#187;&lt;/span&gt;&lt;br&gt;&lt;b&gt;MembershipDecisionKind&lt;/b&gt;" style="swimlane;html=1;startSize=38;fillColor=#F4F6F8;strokeColor=#0A7A36;strokeWidth=2.5;fontColor=#1D1D1D;swimlaneFillColor=#FFFFFF;fontSize=12;whiteSpace=wrap;collapsible=0;container=1;childLayout=stackLayout;horizontalStack=0;resizeParent=1;resizeParentMax=0;marginBottom=0;rounded=0;" vertex="1" parent="1">
-          <mxGeometry x="60" y="2506" width="480" height="76" as="geometry" />
+          <mxGeometry x="60" y="2536" width="480" height="76" as="geometry" />
         </mxCell>
         <mxCell id="b_MemKind_body" value="APPROVED, REJECTED,&lt;br&gt;INFO_REQUESTED, REVERSED" style="text;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;fontSize=10.5;whiteSpace=wrap;overflow=hidden;" vertex="1" parent="b_MemKind">
           <mxGeometry x="0" y="38" width="480" height="38" as="geometry" />
@@ -422,8 +422,8 @@
         <mxCell id="b_e2" value="" style="html=1;rounded=0;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#1d1d1d;endSize=8;endArrow=open;endFill=0;dashed=1;dashPattern=6 3;strokeColor=#46535F;strokeWidth=1.2;;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0" edge="1" parent="1" source="b_MemSvc" target="b_MemDec">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="556" y="2004" />
-              <mxPoint x="556" y="2389" />
+              <mxPoint x="556" y="2019" />
+              <mxPoint x="556" y="2419" />
             </Array>
             <mxPoint x="0" y="-10" as="offset" />
           </mxGeometry>
@@ -1570,7 +1570,7 @@
         <mxCell id="e4" value="&amp;#171;use&amp;#187;" style="html=1;rounded=0;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#1d1d1d;endSize=8;endArrow=open;endFill=0;dashed=1;dashPattern=6 3;strokeColor=#46535F;strokeWidth=1.2;;exitX=0;exitY=0.3;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.7;entryDx=0;entryDy=0;entryPerimeter=0" edge="1" parent="1" source="b_Inv" target="a_c_Verifier">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="22" y="2189.40" />
+              <mxPoint x="22" y="2219.40" />
               <mxPoint x="22" y="950.60" />
             </Array>
             <mxPoint x="22" y="0" as="offset" />

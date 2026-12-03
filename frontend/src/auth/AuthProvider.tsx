@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { api, loadToken, loadUser, saveToken, saveUser, tokenRole, unwrap, type StoredUser } from '@/api/client';
-import { useConsoleAccess, useLogin } from '@/api/hooks';
+import { api, loadToken, loadUser, saveToken, saveUser, setSessionLostHandler, tokenRole, unwrap, type StoredUser } from '@/api/client';
+import { useLogin, useMe } from '@/api/hooks';
 
 type Auth = {
   ready: boolean;
@@ -10,8 +10,12 @@ type Auth = {
   user: StoredUser | null;
   /** Platform role from the token: "ADMIN" or "MEMBER". */
   role: string | null;
-  /** True when the moderation queue answers: a community moderator or an admin. */
+  /** From GET /auth/me: an approved moderator of some community, or an admin. */
   canModerate: boolean;
+  /** Set when the server stopped accepting the session; the sign-in page says so. */
+  expired: boolean;
+  /** False while /auth/me is still loading, so guards don't flash "not allowed". */
+  accessKnown: boolean;
   signIn: (email: string, password: string, name?: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -22,30 +26,11 @@ const AuthContext = createContext<Auth>({
   user: null,
   role: null,
   canModerate: false,
+  expired: false,
+  accessKnown: false,
   signIn: async () => {},
   signOut: async () => {},
 });
-
-/** The seeded demo accounts (scripts/seed_demo.py, all synthetic) get their display names. The API
- *  has no "me" endpoint, so anyone else is shown by the name they registered with or their e-mail. */
-const DEMO_NAMES: Record<string, string> = {
-  // standard dataset (the live site)
-  'es02-borrower@synthetic.invalid': 'Hassan Hashmi',
-  'es01-newcomer@synthetic.invalid': 'Rizwan Javed',
-  'es13-v@synthetic.invalid': 'Tahira Mirza',
-  'es07-borrower@synthetic.invalid': 'Gulnaz Qureshi',
-  'cast-l2@synthetic.invalid': 'Saima Khan',
-  'mod-g7@synthetic.invalid': 'Samina Siddiqui',
-  'mod-f10@synthetic.invalid': 'Parveen Malik',
-  'mod-e7@synthetic.invalid': 'Rozina Cheema',
-  'admin-1@synthetic.invalid': 'Mohsin Qureshi',
-  // minimal seed (scripts/seed_demo.py)
-  'borrower@example.test': 'Bilal',
-  'borrower2@example.test': 'Chand',
-  'lender@example.test': 'Ayesha',
-  'moderator@example.test': 'Dua',
-  'admin@example.test': 'Admin',
-};
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -54,7 +39,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [role, setRole] = useState<string | null>(null);
   const login = useLogin();
   const qc = useQueryClient();
-  const canModerate = useConsoleAccess(signedIn);
+  const [expired, setExpired] = useState(false);
+  const meQuery = useMe(signedIn);
+  const me = meQuery.data;
 
   useEffect(() => {
     Promise.all([loadToken(), loadUser()]).then(([token, u]) => {
@@ -70,7 +57,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { access_token } = await login.mutateAsync({ email, password });
       const em = email.toLowerCase().trim();
       const local = em.split('@')[0] ?? em;
-      const stored = { email: em, name: name || DEMO_NAMES[em] || local.charAt(0).toUpperCase() + local.slice(1) };
+      // The real display name comes from /auth/me once it loads; this is only the first paint.
+      const stored = { email: em, name: name || local.charAt(0).toUpperCase() + local.slice(1) };
       qc.clear(); // never show the previous person's data
       // Persist token & user in parallel; saveToken sets memoryToken synchronously so prefetches start immediately.
       const persist = Promise.all([saveToken(access_token), saveUser(stored)]);
@@ -85,6 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await persist;
       setUser(stored);
       setRole(tokenRole());
+      setExpired(false);
       setSignedIn(true);
     },
     [login, qc],
@@ -99,9 +88,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSignedIn(false);
   }, [qc]);
 
+  // The server refused our token (expired or revoked): sign out once and tell the person why.
+  useEffect(() => {
+    setSessionLostHandler(() => {
+      setExpired(true);
+      void signOut();
+    });
+    return () => setSessionLostHandler(null);
+  }, [signOut]);
+
+  // The account's own name from /auth/me wins over the first-paint guess; it is saved for the next start.
+  const shown = useMemo(() => (me && user ? { email: user.email, name: me.name } : user), [me, user]);
+  useEffect(() => {
+    if (shown && shown !== user) void saveUser(shown);
+  }, [shown, user]);
+
   const value = useMemo(
-    () => ({ ready, signedIn, user, role, canModerate: canModerate || role === 'ADMIN', signIn, signOut }),
-    [ready, signedIn, user, role, canModerate, signIn, signOut],
+    () => ({
+      ready,
+      signedIn,
+      user: shown,
+      role,
+      canModerate: !!me?.can_moderate,
+      expired,
+      accessKnown: !meQuery.isPending || !signedIn,
+      signIn,
+      signOut,
+    }),
+    [ready, signedIn, shown, role, me, meQuery.isPending, expired, signIn, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

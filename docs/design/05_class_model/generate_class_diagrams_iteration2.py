@@ -120,10 +120,11 @@ def class_diagram_s1_page2(unified: bool = False) -> Diagram:
         A.ref("Acc", "User")
     A.add("MemSvc", "MembershipService", ["- locality: GeofenceInvitationVerifier", "- invitations: InvitationService",
                                           "- notify: INotify"],
-          ["communities(query): list[CommunitySummary]", "request_join(user, community, LocalityInput, code)",
+          ["communities(query): list[CommunitySummary]", "location_challenge(user, community): str  # single-use",
+           "request_join(user, community, LocalityInput, code)", "  # fix_check first: challenge + timed fixes (A11 3.4)",
            "  : Membership  # OPEN + VERIFIED: approved at once", "queue(moderator): list[MembershipRequest]",
            "decide(moderator, membership, kind, reason): MembershipDecision", "reverse(moderator, decision, reason)"],
-          frs="FR-A-06, A-09, A-10, A-11 (UC-A3, UC-A4)", stereo="application service")
+          frs="FR-A-06 to A-11 (UC-A3, UC-A4)", stereo="application service")
     A.add("Inv", "InvitationService", [], ["issue(member, community): str  # code shown once",
                                            "redeem(code, community): Invitation"],
           frs="FR-A-07, UC-A3 3d", stereo="service")
