@@ -6,7 +6,8 @@
 | Version | 2.1 draft, 13 November 2026: diagrams kept in place (iteration 1 versions in `archive_v1/`); Module 4 and 9 components and three endpoints aligned with sequences (h), (i) and the class diagrams. 2.0 of 3 November |
 | Status | Draft for the 10 November design gate. Section 4 is the **API contract** that Areeba's screen shells are built against; changes after the gate go through Fatima |
 | Builds on | `../03_architecture/Architecture_Design.md` v1.2 (iteration 1 endpoints unchanged) |
-| Files | `component_diagram.drawio`, `layer_diagram.drawio`, `generate_architecture_v2.py`, `DigitalMohalla_ADRs_Ver1.md` |
+| Files | `high_level_architecture.drawio` (`generate_high_level_architecture.py`), `component_diagram.drawio`, `layer_diagram.drawio`, `generate_architecture_v2.py`, `DigitalMohalla_ADRs_Ver1.md` |
+| Diagram changes, 3 December 2026 | New high-level architecture diagram (three tiers). Component diagram v3.0: components named by responsibility instead of module numbers ("Account &amp; Membership" replaces "Accounts &amp; communities"); Listing, Scheduler (JobRunner) and File Storage (AttachmentService, the ADR-0014 storage port, new interface `IAttachment`) are components of their own; Evaluation is a component. Section 2 still lists the parts by module for ownership |
 | GenAI | Drafted with Claude (Claude Code); reviewed by the owner. Log in `docs/ai-usage-log.md` and on Form 13 |
 
 ## 1. Design reasoning
