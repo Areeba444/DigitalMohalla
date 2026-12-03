@@ -21,8 +21,25 @@ export default function Communities() {
   const q = useCommunities(query || undefined);
 
   return (
-    <Screen title="Find your mohalla" sub="Join with a quick location check or an invitation code from a neighbour." scroll={false} backFallback="/community">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border2, backgroundColor: c.surface, marginBottom: space.lg }}>
+    <Screen
+      size="md"
+      title="Find your mohalla"
+      sub="Join with a quick location check or an invitation code from a neighbour."
+      scroll={false}
+      backFallback="/community">
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+          minHeight: 52,
+          paddingHorizontal: space.md,
+          borderRadius: radius.pill,
+          borderWidth: 1,
+          borderColor: c.border2,
+          backgroundColor: c.surface,
+          marginBottom: space.lg,
+        }}>
         <Search size={20} color={c.text2} />
         <TextInput
           accessibilityLabel="Search communities by name or code"
@@ -59,7 +76,10 @@ export default function Communities() {
                   {cm.member_count} members · code <T v="mono">{cm.join_code}</T>
                 </T>
                 <Row wrap gap={6} style={{ marginTop: 4 }}>
-                  <Badge label={cm.join_policy === 'OPEN' ? 'Open to join' : 'Moderator approval'} tone={cm.join_policy === 'OPEN' ? 'green' : 'saffron'} />
+                  <Badge
+                    label={cm.join_policy === 'OPEN' ? 'Open to join' : 'Moderator approval'}
+                    tone={cm.join_policy === 'OPEN' ? 'green' : 'saffron'}
+                  />
                   {cm.methods.map((m) => (
                     <Badge key={m} label={m.replace(/_/g, ' ').toLowerCase()} outline />
                   ))}

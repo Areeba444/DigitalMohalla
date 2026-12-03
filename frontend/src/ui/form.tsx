@@ -93,7 +93,13 @@ export function Segmented<K extends string>({
     <View
       accessibilityRole="tablist"
       accessibilityLabel={label}
-      style={{ flexDirection: 'row', backgroundColor: c.surface2, borderRadius: radius.pill, padding: 4, gap: 4 }}>
+      style={{
+        flexDirection: 'row',
+        backgroundColor: c.surface2,
+        borderRadius: radius.pill,
+        padding: 4,
+        gap: 4,
+      }}>
       {options.map(([k, l]) => {
         const on = k === value;
         return (
@@ -259,7 +265,13 @@ export function OptionCards<K extends string>({
   label,
   columns = 2,
 }: {
-  options: { key: K; title: string; sub?: string; icon?: LucideIcon; tone?: Tone }[];
+  options: {
+    key: K;
+    title: string;
+    sub?: string;
+    icon?: LucideIcon;
+    tone?: Tone;
+  }[];
   value: K | null;
   onChange: (k: K) => void;
   label: string;
@@ -321,7 +333,12 @@ export function Stars({ label, value, onChange }: { label: string; value: number
             accessibilityLabel={`${n} of 5`}
             accessibilityState={{ selected: n <= value }}
             onPress={() => onChange(n)}
-            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            style={{
+              width: 44,
+              height: 44,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
             <Star
               size={28}
               strokeWidth={1.8}
@@ -372,7 +389,10 @@ export function RangeCalendar({
   const e = lastDay ? fromISO(lastDay) : s;
   const lead = (month.getDay() + 6) % 7;
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const cells: (Date | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1))];
+  const cells: (Date | null)[] = [
+    ...Array(lead).fill(null),
+    ...Array.from({ length: days }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1)),
+  ];
 
   const pick = (d: Date) => {
     const iso = toISO(d);
@@ -419,7 +439,12 @@ export function RangeCalendar({
               accessibilityRole="button"
               accessibilityState={{ disabled: off, selected: sel || inR }}
               accessibilityLabel={`${d.getDate()} ${MONTHS[d.getMonth()]}${booked ? ', booked' : ''}`}
-              style={{ width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              style={{
+                width: `${100 / 7}%`,
+                height: 44,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
               <View
                 style={{
                   position: 'absolute',
@@ -467,7 +492,14 @@ export function RangeCalendar({
 function Legend({ color, label }: { color: string; label: string }) {
   return (
     <Row gap={6}>
-      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: color }} />
+      <View
+        style={{
+          width: 12,
+          height: 12,
+          borderRadius: 6,
+          backgroundColor: color,
+        }}
+      />
       <T v="xs" color="text2">
         {label}
       </T>
@@ -482,7 +514,11 @@ export function FormError({ children }: { children: ReactNode }) {
     <View
       accessibilityRole="alert"
       accessibilityLiveRegion="assertive"
-      style={{ backgroundColor: c.tone.coral.soft, borderRadius: radius.md, padding: space.md }}>
+      style={{
+        backgroundColor: c.tone.coral.soft,
+        borderRadius: radius.md,
+        padding: space.md,
+      }}>
       <T v="small" color="coral">
         {children}
       </T>

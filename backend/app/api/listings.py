@@ -15,6 +15,7 @@ from sqlalchemy import Engine
 
 from app.api import schemas
 from app.api.deps import current_actor, get_engine
+from app.api.uploads import item_photos
 from app.config.engine_config import load_engine_config
 from app.domain.lifecycle.service import Actor
 from app.domain.listings.service import ListingDraft, ListingService
@@ -54,8 +55,13 @@ def my_listings(
 ) -> list[schemas.MyListingOut]:
     with engine.connect() as conn:
         rows = PostgresListingStore(conn).owned_by(actor.user_id)
+        photos = item_photos(conn, [r["id"] for r in rows])
     return [
-        schemas.MyListingOut(**{**r, "deposit_amount": float(r["deposit_amount"])}) for r in rows
+        schemas.MyListingOut(
+            **{**r, "deposit_amount": float(r["deposit_amount"])},
+            photo_url=(photos.get(r["id"]) or [None])[0],
+        )
+        for r in rows
     ]
 
 

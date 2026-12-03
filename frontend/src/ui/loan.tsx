@@ -9,25 +9,11 @@ import { firstName, stamp } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 
-import { Badge, Card, Icon, Row, Stack, T } from './core';
-import { ItemArt, Timeline, type Step } from './data';
+import { Badge, Card, Icon, Row, T } from './core';
+import { ItemHead, Timeline, type Step } from './data';
 
-export function ItemHeader({ title, sub }: { title: string; sub: string }) {
-  return (
-    <Card pad={space.md}>
-      <Row gap={space.md}>
-        <ItemArt title={title} size={52} />
-        <Stack gap={2} style={{ flex: 1 }}>
-          <T v="h3" numberOfLines={2}>
-            {title}
-          </T>
-          <T v="small" color="text2">
-            {sub}
-          </T>
-        </Stack>
-      </Row>
-    </Card>
-  );
+export function ItemHeader({ title, sub, url, category }: { title: string; sub: string; url?: string | null; category?: string | null }) {
+  return <ItemHead title={title} sub={sub} url={url} category={category} />;
 }
 
 /** Checklist entries may be booleans or text; show each as a ticked or flagged line. */
@@ -49,9 +35,14 @@ export function ReportCard({ r, who }: { r: Report; who: string }) {
     <Card>
       <Row justify="space-between" wrap gap={space.sm} style={{ marginBottom: space.sm }}>
         <T v="h3" style={{ flex: 1 }}>
-          {who === 'Your' ? 'Your' : `${firstName(who)}'s`} {r.phase === 'HANDOVER' ? 'handover' : 'return'} {r.reporter_role === 'LENDER' ? 'checklist' : 'confirmation'}
+          {who === 'Your' ? 'Your' : `${firstName(who)}'s`} {r.phase === 'HANDOVER' ? 'handover' : 'return'}{' '}
+          {r.reporter_role === 'LENDER' ? 'checklist' : 'confirmation'}
         </T>
-        <Badge label={r.condition_agreed ? 'Matches' : 'Disagreement recorded'} tone={r.condition_agreed ? 'green' : 'coral'} icon={r.condition_agreed ? CircleCheck : TriangleAlert} />
+        <Badge
+          label={r.condition_agreed ? 'Matches' : 'Disagreement recorded'}
+          tone={r.condition_agreed ? 'green' : 'coral'}
+          icon={r.condition_agreed ? CircleCheck : TriangleAlert}
+        />
       </Row>
       <T v="xs" color="text3">
         {stamp(r.created_at)}
@@ -70,12 +61,24 @@ export function ReportCard({ r, who }: { r: Report; who: string }) {
         </View>
       ) : null}
       <Row wrap gap={space.sm} style={{ marginTop: space.sm }}>
-        {r.deposit_received != null ? <Badge label={r.deposit_received ? 'Deposit recorded' : 'No deposit recorded'} icon={Wallet} tone={r.deposit_received ? 'green' : 'neutral'} /> : null}
+        {r.deposit_received != null ? (
+          <Badge
+            label={r.deposit_received ? 'Deposit recorded' : 'No deposit recorded'}
+            icon={Wallet}
+            tone={r.deposit_received ? 'green' : 'neutral'}
+          />
+        ) : null}
         <Badge label={`${r.photos ?? 0} photo${r.photos === 1 ? '' : 's'}`} icon={Camera} tone="neutral" />
         {r.reduced_evidence ? <Badge label="Reduced evidence: no photos" tone="saffron" /> : null}
       </Row>
       {r.notes ? (
-        <View style={{ marginTop: space.md, padding: space.md, borderRadius: 12, backgroundColor: c.surface2 }}>
+        <View
+          style={{
+            marginTop: space.md,
+            padding: space.md,
+            borderRadius: 12,
+            backgroundColor: c.surface2,
+          }}>
           <T v="small">
             <T v="smallStrong">Note: </T>“{r.notes}”
           </T>
