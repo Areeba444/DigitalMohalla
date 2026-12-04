@@ -5,12 +5,14 @@ for plausibility and go to the LocalityVerifier in memory; they are never logged
 (NFR-PR-01); the response holds only the coarse outcome.
 """
 
+import json
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import Connection, Engine
+from sqlalchemy import Connection, Engine, text
 
 from app.api import schemas
 from app.api.deps import current_actor, get_engine
@@ -94,14 +96,56 @@ def location_challenge(
     )
 
 
+def _challenge_ledger(engine: Engine, actor: Actor) -> Callable[[str, datetime], bool]:
+    """Records each used challenge in the audit log, so a challenge stays used across restarts and
+    workers. The advisory lock makes two simultaneous uses of one challenge take turns."""
+
+    def mark_used(sig: str, expires: datetime) -> bool:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT pg_advisory_xact_lock(hashtext(:s))"), {"s": sig})
+            seen = conn.execute(
+                text(
+                    "SELECT 1 FROM audit_log WHERE action = 'location_challenge_used' "
+                    "AND target_type = 'location_challenge' AND target_id = :s"
+                ),
+                {"s": sig},
+            ).first()
+            if seen:
+                return False
+            conn.execute(
+                text(
+                    "INSERT INTO audit_log (actor_id, authorisation, action, target_type, "
+                    "target_id, new_value, outcome) VALUES (:a, 'member', "
+                    "'location_challenge_used', 'location_challenge', :s, CAST(:v AS jsonb), "
+                    "'SUCCESS')"
+                ),
+                {
+                    "a": actor.user_id,
+                    "s": sig,
+                    "v": json.dumps({"expires_at": expires.isoformat()}),
+                },
+            )
+        return True
+
+    return mark_used
+
+
 def _usable_fix(
-    body: schemas.JoinIn, actor: Actor, community_id: UUID
+    body: schemas.JoinIn, actor: Actor, community_id: UUID, engine: Engine
 ) -> tuple[Fix | None, str | None]:
     """The fix the geofence rule may use, or (None, reason). Coordinates stay in memory."""
     cfg = _fix_check_cfg()
     now = datetime.now(UTC)
     if body.fixes:
-        issued = redeem_challenge(body.challenge, _secret(), actor.user_id, community_id, now, cfg)
+        issued = redeem_challenge(
+            body.challenge,
+            _secret(),
+            actor.user_id,
+            community_id,
+            now,
+            cfg,
+            mark_used=_challenge_ledger(engine, actor),
+        )
         if issued is None:
             return None, "challenge_invalid"
         fixes = [TimedFix(f.lat, f.lng, f.accuracy_m, f.at, f.mock_provider) for f in body.fixes]
@@ -122,7 +166,7 @@ def join(
     engine: Engine = Depends(get_engine),
 ) -> schemas.JoinOut:
     fix, fix_check = (
-        (None, None) if body.permission_refused else _usable_fix(body, actor, community_id)
+        (None, None) if body.permission_refused else _usable_fix(body, actor, community_id, engine)
     )
     with engine.begin() as conn:
         outcome = _service(conn, engine).request_join(
