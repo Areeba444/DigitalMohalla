@@ -8,7 +8,8 @@ Sequence (h) and the escalation-case state machine DA-07:
     C09  APPEALED --appeal_decided [upheld; a second moderator, not the first decider; reason]
                                   / APPEAL_UPHELD--> DECIDED
     C10  APPEALED --appeal_decided [overturned; same guards] / APPEAL_OVERTURNED--> REVERSED
-    C11  DECIDED  --decision_reversed [a moderator of the community or an admin; reason]
+    C11  DECIDED  --decision_reversed [a moderator of the community or an admin, not the decider;
+                                  reason]
                                   / REVERSAL--> REVERSED
 
 Both decisions always stay in `moderator_decision` (append-only; `decision_reversal_ck` makes the
@@ -182,6 +183,8 @@ class AppealService:
             raise StreamNotFound(f"decision {decision_id}")
         case = self._case(old["case_id"])
         role, authorisation = self._moderator(actor_id, platform_role, case, "reverse_decision")
+        if old["decided_by"] == actor_id:  # a second moderator reviews, never the decider (M3)
+            raise NotAuthorised("a different moderator or an admin must reverse this decision")
         if not reason:
             raise InvalidCaseInput("a reason is required to reverse a decision")
         latest = self.store.latest_decision(case["id"])
@@ -191,7 +194,13 @@ class AppealService:
             case["id"], actor_id, role, "REVERSAL", reason, decision_id
         )
         self.store.set_status(case["id"], "REVERSED")
-        flagged = self._reevaluate(decision_id, new, case["transaction_id"])
+        # An upheld appeal applied nothing itself: the outcomes came from the first decision it
+        # confirmed, so reversing the appeal flags that decision's outcomes.
+        source = decision_id
+        if old["kind"] == "APPEAL_UPHELD":
+            first = self.store.appealed_decision(case["id"])
+            source = first["id"] if first else decision_id
+        flagged = self._reevaluate(source, new, case["transaction_id"])
         self.store.audit(
             actor_id=actor_id,
             authorisation=authorisation,

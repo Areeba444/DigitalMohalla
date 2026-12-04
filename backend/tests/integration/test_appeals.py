@@ -2,7 +2,7 @@
 
 The second moderator differs from the first; both decisions are kept; an overturned or reversed
 dispute decision flags its outcomes, which then stop counting, so the next assessment changes.
-TC-250 to TC-256, input / expected / actual in each docstring. Synthetic loans on PostgreSQL; a
+TC-250 to TC-256, TC-323 and TC-324, input / expected / actual in each docstring. Synthetic loans on PostgreSQL; a
 second moderator is added to the test community for these tests.
 """
 
@@ -257,7 +257,8 @@ def test_tc254_es11_reversal_flags_outcomes_and_the_next_assessment_changes(
 def test_tc255_reversal_needs_the_latest_decision_of_a_decided_case(
     client: TestClient, world: World
 ) -> None:
-    """Expected: a party cannot reverse (403); a reason is required (422); reversing twice is 409."""
+    """Expected: a party cannot reverse (403); the moderator who decided cannot reverse their own
+    decision (403, TC-324); a reason is required (422); reversing twice is 409."""
     _, _, first = decided_dispute(client, world, item=6, start=335)
     url = f"/api/v1/moderation/decisions/{first}/reversal"
     assert (
@@ -266,7 +267,39 @@ def test_tc255_reversal_needs_the_latest_decision_of_a_decided_case(
         ).status_code
         == 403
     )
-    mod = login(client, "moderator@example.test")
+    decider = login(client, "moderator@example.test")
+    assert client.post(url, json={"reason": "Mistake"}, headers=decider).status_code == 403
+    mod = login(client, "moderator2@example.test")
     assert client.post(url, json={"reason": " "}, headers=mod).status_code == 422
     assert client.post(url, json={"reason": "Mistake"}, headers=mod).status_code == 200
     assert client.post(url, json={"reason": "Again"}, headers=mod).status_code == 409
+
+
+def test_tc323_reversing_an_upheld_appeal_flags_the_original_outcomes(
+    client: TestClient, world: World, engine: Engine
+) -> None:
+    """Input: appeal upheld by Moderator2; the admin then reverses the APPEAL_UPHELD decision.
+    Expected: REVERSED and the outcomes written by the original dispute decision are flagged
+    (the uphold wrote none of its own)."""
+    txn, case_id, _ = decided_dispute(client, world, item=7, start=350)
+    client.post(
+        f"/api/v1/cases/{case_id}/appeal",
+        json={"reason": "Scratch was there before"},
+        headers=login(client, "borrower@example.test"),
+    )
+    m2 = login(client, "moderator2@example.test")
+    client.post(
+        f"/api/v1/moderation/cases/{case_id}/appeal-decision",
+        json={"result": "UPHELD", "reason": "Stands"},
+        headers=m2,
+    )
+    upheld = client.get(f"/api/v1/moderation/cases/{case_id}", headers=m2).json()["decisions"][-1]
+    assert upheld["kind"] == "APPEAL_UPHELD"
+    assert set(outcome_status(engine, txn)) == {"VALID"}
+    rev = client.post(
+        f"/api/v1/moderation/decisions/{upheld['id']}/reversal",
+        json={"reason": "Handover photos were misread"},
+        headers=login(client, "admin@example.test"),
+    )
+    assert rev.status_code == 200 and rev.json()["status"] == "REVERSED", rev.text
+    assert set(outcome_status(engine, txn)) == {"FLAGGED_FOR_REEVALUATION"}

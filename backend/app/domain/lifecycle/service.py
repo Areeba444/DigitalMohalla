@@ -6,8 +6,9 @@ Every command appends at most the events its use case lists; the rules themselve
 table, who may act, the booking calendar, hash chain) are enforced by the database, and this class
 adds a fast pre-check and an audit entry for every rejected command (suite 1).
 
-Slice A scope: request -> locality -> assessment -> accept/decline/cancel -> handover -> return ->
-completed. Disputes, holds' resolution and outcomes to the engine belong to Slices B and C.
+Scope (iterations 1 and 2): request -> locality -> assessment -> accept/decline/cancel or
+counter-offer -> handover -> return -> completed, with extensions, no-shows, disputes and their
+resolution, holds, and the outcomes each close sends to the engine (FR-B-15).
 """
 
 from collections.abc import Mapping
