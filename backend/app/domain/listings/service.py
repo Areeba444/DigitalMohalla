@@ -9,8 +9,9 @@ Status moves an owner may make (others are a moderator's, e.g. REMOVED, or the s
 
     DRAFT -> DRAFT (edit), DRAFT -> PUBLISHED, PUBLISHED <-> PAUSED, EXPIRED -> PUBLISHED
 
-A saved listing is re-embedded for meaning-based search (A9) through `on_saved`; until A9 is built,
-keyword search reads the generated `search_tsv` column and needs nothing here.
+A saved listing is re-embedded for meaning-based search (A9) through `on_saved`: the API queues the
+embedding after the save commits (`app.api.listings.embed_listing`); the scheduler's backfill catches
+any it misses. Keyword search reads the generated `search_tsv` column and needs nothing here.
 """
 
 from collections.abc import Callable, Mapping
