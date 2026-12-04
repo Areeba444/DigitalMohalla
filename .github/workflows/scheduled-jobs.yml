@@ -8,7 +8,7 @@
 # Needs two repository settings (Settings > Secrets and variables > Actions):
 #   secret   JOB_TOKEN  the same value as the JOB_TOKEN environment variable on Render
 #   variable API_URL    e.g. https://digitalmohalla-api.onrender.com
-# Without them the workflow says so and stops without failing.
+# Without them the run fails, so a missing setting shows as a red run instead of a silent green one.
 
 name: Scheduled jobs
 
@@ -30,8 +30,8 @@ jobs:
           API_URL: ${{ vars.API_URL }}
         run: |
           if [ -z "$JOB_TOKEN" ] || [ -z "$API_URL" ]; then
-            echo "::notice::JOB_TOKEN or API_URL is not set; nothing to call."
-            exit 0
+            echo "::error::JOB_TOKEN or API_URL is not set, so no jobs ran. Add them under Settings > Secrets and variables > Actions."
+            exit 1
           fi
           # the first call may take a minute while the free service wakes up
           curl --fail-with-body --silent --show-error --retry 3 --retry-delay 20 --max-time 120 \

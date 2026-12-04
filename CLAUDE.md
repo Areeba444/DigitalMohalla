@@ -19,7 +19,7 @@ Open this context file for any task touching the lifecycle, assurance engine, ev
 ## Layout
 ```text
 backend/   app/{api, domain/{lifecycle, assurance/{estimation,indirect,detection,policy}, moderation, accounts}, infra/{db,eventstore}, config}
-           config/engine.yaml (to create), alembic/, tests/{unit,integration,scenarios}
+           config/engine.json, alembic/, tests/{unit,integration,scenarios}
 frontend/  src/app/(app) (signed-in screens: (tabs), request/, case/, console/ …), src/ui (primitives), src/api (generated client + hooks)
 infra/     docker-compose.yml, Caddyfile, deploy/ (to create)
 scripts/   seed, reset, load tests
@@ -58,7 +58,7 @@ The UI follows the v3 prototype (`prototype/`): design tokens in `frontend/src/t
 - Small diffs; no rewrites; don't touch files outside the task; don't delete things unasked. Simplest thing that meets the spec: no extra frameworks.
 - Map work to a module (context doc §4). If it maps to nothing, question it. Stay in frozen scope; out-of-scope needs a formal change request (Form 12) — push back first.
 - **The event schema is frozen.** Don't add/rename fields or event types without flagging it (needs sign-off from all three students). If a task touches engine internals, the schema or the event log and is bigger than it looks, stop and flag it.
-- Tunable parameters live in versioned config (`backend/config/engine.yaml`), never hardcoded; every stored assessment records `config_version`.
+- Tunable parameters live in versioned config (`backend/config/engine.json`), never hardcoded; every stored assessment records `config_version`.
 - Tests for anything touching state transitions, trust maths, propagation or detection. Every invalid transition is tested. Deterministic, fixed seeds.
 - Assurance state is separate from lifecycle state. Never show a single trust number to users. Indirect evidence alone never yields SUFFICIENT_EVIDENCE. No restriction without human review. Zero history is INSUFFICIENT_EVIDENCE, not a negative finding.
 - Call it a "recency-weighted Beta posterior" (never "Beta-Binomial"). Never say "AI-powered".

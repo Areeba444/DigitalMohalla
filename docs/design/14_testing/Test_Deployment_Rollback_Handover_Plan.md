@@ -18,7 +18,7 @@
 | Deployed | Render web service (API) and static site (web app), Neon PostgreSQL 16, Singapore | Synthetic seed without reset; labelled synthetic | Demo, examiner, alpha sessions |
 
 **Added in iteration 2 (planned; grey on the diagram).**
-- **Scheduler trigger** (ADR-0012, proposed). A GitHub Actions cron workflow calls the API's run-due-jobs endpoint with a token (`JOBS_TOKEN` secret). In-process timers do not fire while Render's free service sleeps.
+- **Scheduler trigger** (ADR-0012, proposed). A GitHub Actions cron workflow calls the API's run-due-jobs endpoint with a token (`JOB_TOKEN` secret). In-process timers do not fire while Render's free service sleeps.
 - **Object storage for photos** (ADR-0014, proposed). Render's disk does not survive a redeploy.
 - **The `vector` extension on Neon and migration 0002** (schema v2.4; ADR-0016, DA-09).
 
@@ -47,7 +47,7 @@ Every defect is a GitHub issue labelled with its severity, the test case that fo
 The as-built procedure in `infra/deploy/README.md` stays: merge to `main`; CI passes; Render builds; the container runs `alembic upgrade head`; Render switches only when `/health` answers. Iteration 2 adds the steps below, in this order.
 
 1. **Before migration 0002.** Take a manual `pg_dump` of the Neon database and keep it outside the repository; it may contain synthetic accounts only. Check that the migration is additive (expand first, contract in a later release). Enable the `vector` extension on Neon if ADR-0016 is accepted.
-2. **Secrets.** Add `JOBS_TOKEN` to the Render API service and the same value to the GitHub repository secret used by the cron workflow. Add the storage credentials to Render only. Never commit them or print them in logs.
+2. **Secrets.** Add `JOB_TOKEN` to the Render API service and the same value to the GitHub repository secret used by the cron workflow. Add the storage credentials to Render only. Never commit them or print them in logs.
 3. **Cron workflow.** Schedule the run-due-jobs call every 15 minutes (proposed). GitHub's scheduled workflows can start late, so the jobs are written to catch up and are idempotent with a job-run key and an advisory lock (NFR-R-05). One run also wakes a sleeping service.
 4. **After deploy: smoke TC-91 (extended).**
    - `/health` answers.
@@ -95,7 +95,7 @@ The goal is that the person who did not write this plan can deploy, roll back an
 | Roll back the API from the dashboard (5.1) | Minahil | Fatima | ☐ |
 | Restore the database from a dump to a scratch Neon branch or a local database | Minahil | Fatima | ☐ |
 | Disable and re-enable the cron workflow | Fatima | Minahil | ☐ |
-| Rotate `JOBS_TOKEN` and `JWT_SECRET` | Fatima | Minahil | ☐ |
+| Rotate `JOB_TOKEN` and `JWT_SECRET` | Fatima | Minahil | ☐ |
 | Run TC-91 and TC-92 | Minahil | Areeba | ☐ |
 
 The primary and second person for each task are a proposal (build item M10: "Minahil, with Fatima watching"). Dashboard access is granted by the account owners. This plan does not record who holds which login.

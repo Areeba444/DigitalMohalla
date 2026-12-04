@@ -27,6 +27,36 @@
         }
       }
     },
+    "/version": {
+      "get": {
+        "summary": "Version",
+        "description": "Which build is running (M10 smoke test): the API version, the engine config version and\nthe deployed commit, which Render sets as RENDER_GIT_COMMIT.",
+        "operationId": "version_version_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "type": "object",
+                  "title": "Response Version Version Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "summary": "Login",
@@ -107,7 +137,7 @@
     "/api/v1/items/{item_id}": {
       "get": {
         "summary": "Get Item",
-        "description": "B4: the listing (drafts and paused listings only for their owner) and its booked dates.",
+        "description": "B4: the listing (drafts and paused listings only for their owner) and its booked dates.\n\nVisible to the same people search shows it to (FR-S-01): approved members of the item's\ncommunity whom the lender has not blocked. The owner, a platform admin and anyone already on a\nloan of this item also see it. Anyone else gets 404, so the item's existence is not revealed.",
         "operationId": "get_item_api_v1_items__item_id__get",
         "security": [
           {

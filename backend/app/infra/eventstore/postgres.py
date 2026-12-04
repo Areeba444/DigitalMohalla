@@ -8,11 +8,12 @@ rejected command is still recorded after the command's transaction rolls back (s
 import json
 from contextlib import AbstractContextManager
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import Connection, Engine, text
 
+from app.domain.lifecycle.errors import StreamNotFound
 from app.domain.lifecycle.ports import AssessmentResult, TransactionView
 from app.infra.db import outcomes, trust_edges
 from app.infra.eventstore import store
@@ -95,7 +96,7 @@ class PostgresLifecycleStore:
             .first()
         )
         if row is None:
-            raise store.StreamNotFound(str(transaction_id))
+            raise StreamNotFound(str(transaction_id))
         data = dict(row)
         data["duration_days"] = (
             float(data["duration_days"]) if data["duration_days"] is not None else None
@@ -115,14 +116,17 @@ class PostgresLifecycleStore:
             .first()
         )
         if row is None:
-            raise store.StreamNotFound(f"item {item_id}")
+            raise StreamNotFound(f"item {item_id}")
         return dict(row)
 
     def locality_outcome(self, user_id: UUID, community_id: UUID) -> str:
         """The member's stored coarse result (A11); no coordinates are read here (NFR-PR-01)."""
-        return self.conn.execute(
-            text("SELECT locality_outcome_for(:u, :c)::text"), {"u": user_id, "c": community_id}
-        ).scalar_one()
+        return cast(
+            str,
+            self.conn.execute(
+                text("SELECT locality_outcome_for(:u, :c)::text"), {"u": user_id, "c": community_id}
+            ).scalar_one(),
+        )
 
     def overlapping_pending(self, transaction_id: UUID) -> list[UUID]:
         rows = self.conn.execute(
@@ -200,22 +204,25 @@ class PostgresLifecycleStore:
         safeguards: list[dict[str, Any]],
         resolved_outcome: dict[str, Any] | None,
     ) -> UUID:
-        return self.conn.execute(
-            text(
-                "INSERT INTO moderator_decision (case_id, decided_by, decider_role, kind, reason, "
-                "safeguards, resolved_outcome) VALUES (:c, :u, CAST(:r AS actor_role), "
-                "CAST(:k AS decision_kind), :why, CAST(:sg AS jsonb), CAST(:ro AS jsonb)) RETURNING id"
-            ),
-            {
-                "c": case_id,
-                "u": decided_by,
-                "r": decider_role,
-                "k": kind,
-                "why": reason,
-                "sg": json.dumps(safeguards),
-                "ro": json.dumps(resolved_outcome) if resolved_outcome is not None else None,
-            },
-        ).scalar_one()
+        return cast(
+            UUID,
+            self.conn.execute(
+                text(
+                    "INSERT INTO moderator_decision (case_id, decided_by, decider_role, kind, reason, "
+                    "safeguards, resolved_outcome) VALUES (:c, :u, CAST(:r AS actor_role), "
+                    "CAST(:k AS decision_kind), :why, CAST(:sg AS jsonb), CAST(:ro AS jsonb)) RETURNING id"
+                ),
+                {
+                    "c": case_id,
+                    "u": decided_by,
+                    "r": decider_role,
+                    "k": kind,
+                    "why": reason,
+                    "sg": json.dumps(safeguards),
+                    "ro": json.dumps(resolved_outcome) if resolved_outcome is not None else None,
+                },
+            ).scalar_one(),
+        )
 
     def decisions(self, case_id: UUID) -> list[dict[str, Any]]:
         rows = self.conn.execute(
@@ -351,7 +358,7 @@ class PostgresLifecycleStore:
             .first()
         )
         if row is None:
-            raise store.StreamNotFound(str(transaction_id))
+            raise StreamNotFound(str(transaction_id))
         return dict(row)
 
     def latest_reports(self, transaction_id: UUID) -> dict[tuple[str, str], dict[str, Any]]:
@@ -378,38 +385,41 @@ class PostgresLifecycleStore:
         )
 
     def insert_assessment(self, transaction_id: UUID, result: AssessmentResult) -> UUID:
-        return self.conn.execute(
-            text(
-                "INSERT INTO assessment (transaction_id, config_version, assurance_state, "
-                "policy_decision, hold_reason, posterior_mean, ci90_low, ci90_high, "
-                "effective_evidence, direct_evidence, indirect_evidence, manipulation_risk, "
-                "manipulation_level, manipulation_corroborated, manipulation_signals, safeguards, "
-                "explanation, rule_fired) VALUES (:t, :cv, CAST(:st AS assurance_state), "
-                "CAST(:pd AS policy_decision), CAST(:hr AS hold_reason), :pm, :lo, :hi, :ee, "
-                "CAST(:de AS jsonb), CAST(:ie AS jsonb), :mr, :ml, :mc, CAST(:ms AS jsonb), "
-                "CAST(:sg AS jsonb), :ex, :rf) RETURNING id"
-            ),
-            {
-                "t": transaction_id,
-                "cv": result.config_version,
-                "st": result.assurance_state,
-                "pd": result.policy_decision,
-                "hr": result.hold_reason,
-                "pm": result.posterior_mean,
-                "lo": result.ci90_low,
-                "hi": result.ci90_high,
-                "ee": result.effective_evidence,
-                "de": json.dumps(result.direct_evidence),
-                "ie": json.dumps(result.indirect_evidence),
-                "mr": result.manipulation_risk,
-                "ml": result.manipulation_level,
-                "mc": result.manipulation_corroborated,
-                "ms": json.dumps(result.manipulation_signals),
-                "sg": json.dumps(result.safeguards),
-                "ex": result.explanation,
-                "rf": result.rule_fired,
-            },
-        ).scalar_one()
+        return cast(
+            UUID,
+            self.conn.execute(
+                text(
+                    "INSERT INTO assessment (transaction_id, config_version, assurance_state, "
+                    "policy_decision, hold_reason, posterior_mean, ci90_low, ci90_high, "
+                    "effective_evidence, direct_evidence, indirect_evidence, manipulation_risk, "
+                    "manipulation_level, manipulation_corroborated, manipulation_signals, safeguards, "
+                    "explanation, rule_fired) VALUES (:t, :cv, CAST(:st AS assurance_state), "
+                    "CAST(:pd AS policy_decision), CAST(:hr AS hold_reason), :pm, :lo, :hi, :ee, "
+                    "CAST(:de AS jsonb), CAST(:ie AS jsonb), :mr, :ml, :mc, CAST(:ms AS jsonb), "
+                    "CAST(:sg AS jsonb), :ex, :rf) RETURNING id"
+                ),
+                {
+                    "t": transaction_id,
+                    "cv": result.config_version,
+                    "st": result.assurance_state,
+                    "pd": result.policy_decision,
+                    "hr": result.hold_reason,
+                    "pm": result.posterior_mean,
+                    "lo": result.ci90_low,
+                    "hi": result.ci90_high,
+                    "ee": result.effective_evidence,
+                    "de": json.dumps(result.direct_evidence),
+                    "ie": json.dumps(result.indirect_evidence),
+                    "mr": result.manipulation_risk,
+                    "ml": result.manipulation_level,
+                    "mc": result.manipulation_corroborated,
+                    "ms": json.dumps(result.manipulation_signals),
+                    "sg": json.dumps(result.safeguards),
+                    "ex": result.explanation,
+                    "rf": result.rule_fired,
+                },
+            ).scalar_one(),
+        )
 
     def insert_condition_report(
         self,
@@ -423,24 +433,27 @@ class PostgresLifecycleStore:
         deposit_received: bool | None,
         notes: str | None,
     ) -> UUID:
-        return self.conn.execute(
-            text(
-                "INSERT INTO condition_report (transaction_id, phase, reporter_id, reporter_role, "
-                "checklist, condition_agreed, deposit_received, notes) VALUES (:t, "
-                "CAST(:ph AS condition_phase), :r, CAST(:rr AS party_role), CAST(:cl AS jsonb), "
-                ":ag, :dep, :n) RETURNING id"
-            ),
-            {
-                "t": transaction_id,
-                "ph": phase,
-                "r": reporter_id,
-                "rr": reporter_role,
-                "cl": json.dumps(checklist),
-                "ag": condition_agreed,
-                "dep": deposit_received,
-                "n": notes,
-            },
-        ).scalar_one()
+        return cast(
+            UUID,
+            self.conn.execute(
+                text(
+                    "INSERT INTO condition_report (transaction_id, phase, reporter_id, reporter_role, "
+                    "checklist, condition_agreed, deposit_received, notes) VALUES (:t, "
+                    "CAST(:ph AS condition_phase), :r, CAST(:rr AS party_role), CAST(:cl AS jsonb), "
+                    ":ag, :dep, :n) RETURNING id"
+                ),
+                {
+                    "t": transaction_id,
+                    "ph": phase,
+                    "r": reporter_id,
+                    "rr": reporter_role,
+                    "cl": json.dumps(checklist),
+                    "ag": condition_agreed,
+                    "dep": deposit_received,
+                    "n": notes,
+                },
+            ).scalar_one(),
+        )
 
     # evidence -----------------------------------------------------------------------------------
     def record_outcomes(self, event_id: int) -> int:

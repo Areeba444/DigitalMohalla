@@ -68,8 +68,8 @@ jobs:
       - name: Format check (ruff)
         run: uv run ruff format --check . ../data/generators ../scripts
 
-      - name: Type check (mypy, engine and lifecycle packages)
-        run: uv run mypy app/domain
+      - name: Type check (mypy, whole app package)
+        run: uv run mypy app
 
       - name: Security scan (bandit)
         run: uv run bandit -q -r app
@@ -83,6 +83,7 @@ jobs:
           uv run pytest
           --junitxml=reports/junit.xml
           --cov=app --cov-report=term --cov-report=xml:reports/coverage.xml
+          --cov-fail-under=90
 
       - name: Upload test and coverage reports
         if: always()
