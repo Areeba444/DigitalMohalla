@@ -7,9 +7,9 @@ Results carry a reason line and the search `mode`, never a score (NFR-U-01).
 import logging
 import time
 from dataclasses import asdict
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from datetime import time as day_start
-from typing import Literal
+from typing import Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -131,7 +131,10 @@ def search(
     actor: Actor = Depends(current_actor),
     engine: Engine = Depends(get_engine),
 ) -> schemas.SearchOut:
-    filters = SearchFilters(category, community, _day(from_), _day(to), max_deposit, condition)
+    # `to` is the last day wanted, so the range ends at the start of the next day: a one-day
+    # search (from = to) covers that whole day.
+    end = _day(to + timedelta(days=1)) if to else None
+    filters = SearchFilters(category, community, _day(from_), end, max_deposit, condition)
     started = time.perf_counter()
     with engine.connect() as conn:
         vector, model = query_vector(conn, q)
@@ -145,7 +148,7 @@ def search(
         photos = item_photos(conn, [r["id"] for r in found.results])
     return schemas.SearchOut(
         query_id=query_id,
-        mode=found.mode,
+        mode=cast(Literal["HYBRID", "KEYWORD_ONLY"], found.mode),
         total=found.total,
         results=[
             schemas.SearchResultOut(
@@ -156,7 +159,7 @@ def search(
                 },
                 item_id=r["id"],
                 lender_evidence=evidence[r["owner_id"]],
-                photo_url=(photos.get(r["id"]) or [None])[0],
+                photo_url=next(iter(photos.get(r["id"]) or []), None),
             )
             for r in found.results
         ],
