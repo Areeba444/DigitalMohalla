@@ -17,6 +17,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.domain.lifecycle.ports import check_deadline
+
 Graph = Mapping[str, Mapping[str, float]]  # source -> {target: weight}, one role and metric
 
 
@@ -74,6 +76,7 @@ def find_paths(graph: Graph, u: str, v: str, k: int) -> list[tuple[str, ...]]:
         return out
     stack: list[tuple[str, tuple[str, ...]]] = [(u, (u,))]
     while stack:
+        check_deadline()  # a dense graph can make this search long (A13)
         node, path = stack.pop()
         for nxt in sorted(graph.get(node, {}), reverse=True):
             if nxt in path:  # simple paths only: cycles and self-loops are never followed
