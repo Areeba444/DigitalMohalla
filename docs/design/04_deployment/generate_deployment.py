@@ -103,7 +103,7 @@ def build():
     artifact(d, "&#171;artifact&#187; <i>config/engine.json</i><br>config_version 1.3.0-iteration1-draft; planned: 1.4.0 (ranking, timers)",
              66, 752, 328, 62)
     d.node("Secrets in Render settings: <i>DATABASE_URL</i>, <i>JWT_SECRET</i> (generated); "
-           "<i>CORS_ORIGINS</i> = the web app only; planned: <i>JOBS_TOKEN</i>, storage keys", 66, 826, 328, 72, COMMENT + "fillColor=#FFF3E0;strokeColor=#C77700;")
+           "<i>CORS_ORIGINS</i> = the web app only; planned: <i>JOB_TOKEN</i>, storage keys", 66, 826, 328, 72, COMMENT + "fillColor=#FFF3E0;strokeColor=#C77700;")
 
     static = d.node("&#171;executionEnvironment&#187;<br><b>Static site</b> <i>digitalmohalla-web</i> on "
                     "Render's CDN (does not sleep)", 480, 500, 310, 230, ENV + st("#FFFFFF"))

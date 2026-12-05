@@ -21,6 +21,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Version
+         * @description Which build is running (M10 smoke test): the API version, the engine config version and
+         *     the deployed commit, which Render sets as RENDER_GIT_COMMIT.
+         */
+        get: operations["version_version_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -72,6 +93,10 @@ export interface paths {
         /**
          * Get Item
          * @description B4: the listing (drafts and paused listings only for their owner) and its booked dates.
+         *
+         *     Visible to the same people search shows it to (FR-S-01): approved members of the item's
+         *     community whom the lender has not blocked. The owner, a platform admin and anyone already on a
+         *     loan of this item also see it. Anyone else gets 404, so the item's existence is not revealed.
          */
         get: operations["get_item_api_v1_items__item_id__get"];
         put?: never;
@@ -2392,6 +2417,28 @@ export interface operations {
                 content: {
                     "application/json": {
                         [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    version_version_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string | null;
                     };
                 };
             };

@@ -1,3 +1,4 @@
+import os
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
@@ -24,6 +25,7 @@ from app.api import (
 )
 from app.api.deps import default_assessor
 from app.api.routes import router
+from app.config.engine_config import load_engine_config
 from app.config.settings import get_settings
 from app.domain.lifecycle.errors import (
     DatesTaken,
@@ -74,6 +76,16 @@ def create_app(engine: Engine | None = None, assess: IAssess | None = None) -> F
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/version")
+    def version() -> dict[str, str | None]:
+        """Which build is running (M10 smoke test): the API version, the engine config version and
+        the deployed commit, which Render sets as RENDER_GIT_COMMIT."""
+        return {
+            "api": app.version,
+            "config_version": load_engine_config().config_version,
+            "commit": os.environ.get("RENDER_GIT_COMMIT") or os.environ.get("GIT_COMMIT"),
+        }
 
     app.add_exception_handler(NotAuthorised, _refusal(403))
     app.add_exception_handler(InvalidDecision, _refusal(422))
