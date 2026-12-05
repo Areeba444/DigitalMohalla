@@ -239,6 +239,18 @@ class PostgresMembershipStore:
             {"u": user_id, "l": level},
         )
 
+    def lower_verification_if_no_membership(self, user_id: UUID) -> bool:
+        """COMMUNITY_VERIFIED -> CONTACT_VERIFIED when no APPROVED membership is left (M07)."""
+        row = self.conn.execute(
+            text(
+                "UPDATE app_user SET verification_level = 'CONTACT_VERIFIED' WHERE id = :u "
+                "AND verification_level = 'COMMUNITY_VERIFIED' AND NOT EXISTS (SELECT 1 FROM "
+                "membership WHERE user_id = :u AND status = 'APPROVED') RETURNING id"
+            ),
+            {"u": user_id},
+        ).first()
+        return row is not None
+
     def activate_account(self, user_id: UUID) -> None:
         """PENDING_VERIFICATION -> ACTIVE (interim while OTP is not built, registration_a1)."""
         self.conn.execute(
