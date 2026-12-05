@@ -356,9 +356,10 @@ class BorrowingService:
                 self._party_event(actor, view, "return_confirmed", "BORROWER")
         except InvalidTransition as exc:  # lender report missing, or made after the borrower's
             return CommandResult(txn_id, "RETURN_INITIATED", str(exc))
-        returned = self.store.last_event(txn_id, "return_confirmed")
+        # on time = the borrower started the return by the due date, extensions included (ADR-0017)
+        started = self.store.last_event(txn_id, "return_initiated")
         due_at = self.store.view(txn_id).due_at
-        outcome = "on_time" if returned and due_at and returned["occurred_at"] <= due_at else "late"
+        outcome = "on_time" if started and due_at and started["occurred_at"] <= due_at else "late"
         closed = self._system_event(txn_id, "transaction_closed", "COMPLETED", {"outcome": outcome})
         # FR-B-15: the confirmed outcome becomes evidence in the same DB transaction as the close
         self.store.record_outcomes(closed)

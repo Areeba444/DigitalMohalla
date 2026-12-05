@@ -3629,7 +3629,7 @@ event_id,stream_id,stream_seq,event_type,schema_version,actor_id,occurred_at,pre
 3628,5481cc00-e48c-5ae6-b1a0-28e7e00edde6,8,dispute_withdrawn,1,73ec6298-c6d7-5d17-9f90-049d77a5c386,2025-10-30T18:51:02+00:00,DISPUTED,RETURN_INITIATED,{},party:lender,,{}
 3629,40b05295-27c8-5346-baf6-f0b5eba94491,6,handover_confirmed,1,a424a705-6fe4-569e-b61b-2d0b6b0a6a3b,2025-10-30T19:15:07+00:00,ACCEPTED,ACTIVE,{},party:borrower,,{}
 3630,5481cc00-e48c-5ae6-b1a0-28e7e00edde6,9,return_confirmed,1,9b5c70df-15b5-540e-a038-ec827ff75c5b,2025-10-30T20:40:43+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
-3631,5481cc00-e48c-5ae6-b1a0-28e7e00edde6,10,transaction_closed,1,,2025-10-30T20:40:46+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""late""}"
+3631,5481cc00-e48c-5ae6-b1a0-28e7e00edde6,10,transaction_closed,1,,2025-10-30T20:40:46+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
 3632,74e876af-e090-5635-9426-5635ac695ca8,9,return_initiated,1,9b5c70df-15b5-540e-a038-ec827ff75c5b,2025-10-30T21:20:41+00:00,ACTIVE,RETURN_INITIATED,{},party:borrower,,{}
 3633,74e876af-e090-5635-9426-5635ac695ca8,10,return_confirmed,1,9b5c70df-15b5-540e-a038-ec827ff75c5b,2025-10-30T22:50:14+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
 3634,74e876af-e090-5635-9426-5635ac695ca8,11,transaction_closed,1,,2025-10-30T22:50:15+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
@@ -5131,7 +5131,7 @@ event_id,stream_id,stream_seq,event_type,schema_version,actor_id,occurred_at,pre
 5130,381cb98c-48ce-5268-a7c0-695006638895,10,dispute_withdrawn,1,946494fd-f6fd-58a7-840d-dbae069edaa8,2025-12-14T05:56:26+00:00,DISPUTED,RETURN_INITIATED,{},party:lender,,{}
 5131,6fa8048f-e4e6-53ac-8161-d8bacb6c248e,4,request_accepted,1,f6703db3-3166-5a72-a7f1-7d42ca683355,2025-12-14T06:50:23+00:00,ASSESSED,ACCEPTED,{},party:lender,,{}
 5132,381cb98c-48ce-5268-a7c0-695006638895,11,return_confirmed,1,7fc5e377-ca9d-59af-bc56-40a4dd5f8ae6,2025-12-14T07:26:05+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
-5133,381cb98c-48ce-5268-a7c0-695006638895,12,transaction_closed,1,,2025-12-14T07:26:08+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""late""}"
+5133,381cb98c-48ce-5268-a7c0-695006638895,12,transaction_closed,1,,2025-12-14T07:26:08+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
 5134,67edc9b8-88c7-5c4f-a315-4691b5dd1689,4,counter_offered,1,470ebf8d-bf43-583a-b7f9-fbbd9011657f,2025-12-14T08:53:31+00:00,ASSESSED,ASSESSED,{},party:lender,,"{""message"":""I need it myself that day; could you take it a day later?"",""proposed_period"":""[2025-12-17T22:56:26+00:00,2025-12-19T22:56:26+00:00)""}"
 5135,9a6e1600-b717-5d67-9b42-82865e8a7aa3,8,request_accepted,1,2efbc822-47bc-5f96-8291-41554bce3b31,2025-12-14T10:07:56+00:00,ASSESSED,ACCEPTED,{},party:lender,,{}
 5136,34fe995c-6f65-5b1e-9b96-43ed200043a4,4,request_accepted,1,ffcf662a-0f02-5309-9719-b2e5f424704c,2025-12-14T11:19:04+00:00,ASSESSED,ACCEPTED,{},party:lender,,{}
@@ -5318,7 +5318,7 @@ event_id,stream_id,stream_seq,event_type,schema_version,actor_id,occurred_at,pre
 5317,6074ab0e-428f-525b-8496-8b5467347b54,2,locality_checked,1,,2025-12-18T04:27:04+00:00,REQUEST_CREATED,LOCALITY_CHECKED,{},system:borrowing-service,,"{""locality_outcome"":""VERIFIED""}"
 5318,6074ab0e-428f-525b-8496-8b5467347b54,3,assessment_generated,1,,2025-12-18T04:27:07+00:00,LOCALITY_CHECKED,ASSESSED,{},system:borrowing-service,1.3.8-iteration2-draft,{}
 5319,00631b43-4de2-55ec-bae2-7f46d8dc9d95,10,return_confirmed,1,ad194d2f-f4be-5a40-aabc-38226a058f3b,2025-12-18T05:50:33+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
-5320,00631b43-4de2-55ec-bae2-7f46d8dc9d95,11,transaction_closed,1,,2025-12-18T05:50:36+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""late""}"
+5320,00631b43-4de2-55ec-bae2-7f46d8dc9d95,11,transaction_closed,1,,2025-12-18T05:50:36+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
 5321,43ba24da-aa08-5cdc-84e5-3e26b46e3f57,1,request_created,1,4cccb77a-0b67-5ec2-90f2-5aac80b2750d,2025-12-18T07:39:39+00:00,,REQUEST_CREATED,{},party:borrower,,"{""item_id"":""7bcfd06e-034b-5984-9d4e-df18f5cda8f4"",""requested_period"":""[2025-12-21T23:46:44+00:00,2025-12-26T23:46:44+00:00)""}"
 5322,43ba24da-aa08-5cdc-84e5-3e26b46e3f57,2,locality_checked,1,,2025-12-18T07:39:41+00:00,REQUEST_CREATED,LOCALITY_CHECKED,{},system:borrowing-service,,"{""locality_outcome"":""VERIFIED""}"
 5323,43ba24da-aa08-5cdc-84e5-3e26b46e3f57,3,assessment_generated,1,,2025-12-18T07:39:44+00:00,LOCALITY_CHECKED,ASSESSED,{},system:borrowing-service,1.3.8-iteration2-draft,{}
@@ -5768,7 +5768,7 @@ event_id,stream_id,stream_seq,event_type,schema_version,actor_id,occurred_at,pre
 5767,fb579cf5-632d-50dd-9de2-371de59b42cc,8,return_confirmed,1,f1fc825a-755f-5d66-9978-b6de14a08542,2026-01-01T05:05:47+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
 5768,fb579cf5-632d-50dd-9de2-371de59b42cc,9,transaction_closed,1,,2026-01-01T05:05:50+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
 5769,f62ca8bf-0ffe-5e0a-9344-7b3ca6377f5f,10,return_confirmed,1,7873da1d-74db-5026-8072-45b344827d8e,2026-01-01T05:58:18+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
-5770,f62ca8bf-0ffe-5e0a-9344-7b3ca6377f5f,11,transaction_closed,1,,2026-01-01T05:58:21+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""late""}"
+5770,f62ca8bf-0ffe-5e0a-9344-7b3ca6377f5f,11,transaction_closed,1,,2026-01-01T05:58:21+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
 5771,a592a383-af18-55cc-ae35-3ebd748b456c,1,request_created,1,c2c57aaf-47ae-54f9-89bc-5805b6901ef5,2026-01-01T06:31:25+00:00,,REQUEST_CREATED,{},party:borrower,,"{""item_id"":""94c58e1d-8714-52d6-9a28-0b8ad3e35d94"",""requested_period"":""[2026-01-01T21:13:26+00:00,2026-01-08T21:13:26+00:00)""}"
 5772,a592a383-af18-55cc-ae35-3ebd748b456c,2,locality_checked,1,,2026-01-01T06:31:27+00:00,REQUEST_CREATED,LOCALITY_CHECKED,{},system:borrowing-service,,"{""locality_outcome"":""VERIFIED""}"
 5773,a592a383-af18-55cc-ae35-3ebd748b456c,3,assessment_generated,1,,2026-01-01T06:31:28+00:00,LOCALITY_CHECKED,ASSESSED,{},system:borrowing-service,1.3.8-iteration2-draft,{}
@@ -5901,7 +5901,7 @@ event_id,stream_id,stream_seq,event_type,schema_version,actor_id,occurred_at,pre
 5900,bd867b37-d5f9-5378-b6d6-20546546b42f,8,dispute_withdrawn,1,bd551b62-8be7-5bad-91d2-385af60adf55,2026-01-04T21:47:17+00:00,DISPUTED,RETURN_INITIATED,{},party:lender,,{}
 5901,93f82371-90ce-58e2-8ab4-2b6f21f60987,9,reminder_sent,1,,2026-01-04T22:41:37+00:00,ACTIVE,ACTIVE,{},system:borrowing-service,,"{""due"":""2026-01-05T22:34:37+00:00"",""kind"":""return_due"",""n"":1}"
 5902,bd867b37-d5f9-5378-b6d6-20546546b42f,9,return_confirmed,1,9b2d9980-abbb-51cf-a312-47d7267ab47f,2026-01-04T23:29:59+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
-5903,bd867b37-d5f9-5378-b6d6-20546546b42f,10,transaction_closed,1,,2026-01-04T23:30:02+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""late""}"
+5903,bd867b37-d5f9-5378-b6d6-20546546b42f,10,transaction_closed,1,,2026-01-04T23:30:02+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
 5904,35c3dc4d-135c-5dfa-a583-31618464cd3d,4,request_declined,1,bd551b62-8be7-5bad-91d2-385af60adf55,2026-01-04T23:39:48+00:00,ASSESSED,DECLINED,{},party:lender,,"{""reason"":""dates_taken""}"
 5905,90f89f1d-378b-5c18-8140-933ae721d414,8,dispute_opened,1,55a96e01-25ca-5eaf-9983-ce996bfd5307,2026-01-05T03:06:23+00:00,RETURN_INITIATED,DISPUTED,{},party:lender,,"{""description"":""The rice cooker came back with a crack that was not there at handover."",""reason"":""DAMAGE""}"
 5906,bbc57db1-9e3c-5e5a-bcbf-cd2af17d6736,7,reminder_sent,1,,2026-01-05T06:13:08+00:00,ACCEPTED,ACCEPTED,{},system:borrowing-service,,"{""kind"":""handover""}"
@@ -7191,7 +7191,7 @@ event_id,stream_id,stream_seq,event_type,schema_version,actor_id,occurred_at,pre
 7190,d4f8995a-b65b-562e-8150-ae97f0fa5e24,4,request_accepted,1,d37eb844-ec81-5783-9ff3-e991f26a8326,2026-02-01T09:19:34+00:00,ASSESSED,ACCEPTED,{},party:lender,,{}
 7191,bf28730e-5835-534b-a61c-25f10eb4dd23,10,dispute_withdrawn,1,946494fd-f6fd-58a7-840d-dbae069edaa8,2026-02-01T09:37:00+00:00,DISPUTED,RETURN_INITIATED,{},party:lender,,{}
 7192,bf28730e-5835-534b-a61c-25f10eb4dd23,11,return_confirmed,1,5fe58cae-395d-5ce1-b85d-37bcea4355b2,2026-02-01T10:49:08+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
-7193,bf28730e-5835-534b-a61c-25f10eb4dd23,12,transaction_closed,1,,2026-02-01T10:49:11+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""late""}"
+7193,bf28730e-5835-534b-a61c-25f10eb4dd23,12,transaction_closed,1,,2026-02-01T10:49:11+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
 7194,f00b6540-cfe7-53c6-8a4c-346a6f034b4d,5,reminder_sent,1,,2026-02-01T11:34:06+00:00,ACCEPTED,ACCEPTED,{},system:borrowing-service,,"{""kind"":""handover""}"
 7195,c55a4664-cacc-5d94-8daa-4ff7e0442579,1,request_created,1,054ae583-2ebe-5588-85d8-3a4f9f9deb69,2026-02-01T11:35:25+00:00,,REQUEST_CREATED,{},party:borrower,,"{""item_id"":""69b4530e-fada-565c-8037-3b6c2703e627"",""requested_period"":""[2026-02-03T07:37:02+00:00,2026-02-05T07:37:02+00:00)""}"
 7196,c55a4664-cacc-5d94-8daa-4ff7e0442579,2,locality_checked,1,,2026-02-01T11:35:27+00:00,REQUEST_CREATED,LOCALITY_CHECKED,{},system:borrowing-service,,"{""locality_outcome"":""VERIFIED""}"
@@ -9145,7 +9145,7 @@ event_id,stream_id,stream_seq,event_type,schema_version,actor_id,occurred_at,pre
 9144,2ab9d089-c12b-56ce-aa44-0e13029b75ea,7,return_initiated,1,c2c57aaf-47ae-54f9-89bc-5805b6901ef5,2026-03-17T15:09:30+00:00,ACTIVE,RETURN_INITIATED,{},party:borrower,,{}
 9145,34b58cd4-f166-5eaf-a288-a79b2f84efd8,5,handover_confirmed,1,f235b475-a222-5354-bfd4-cc7f0b8c8a6e,2026-03-17T15:39:40+00:00,ACCEPTED,ACTIVE,{},party:borrower,,{}
 9146,55b50a80-cf9d-5f61-aa9f-b1c8fe5f47aa,10,return_confirmed,1,f66725e9-69e5-5ca4-a6c2-a1927e350f38,2026-03-17T15:43:00+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
-9147,55b50a80-cf9d-5f61-aa9f-b1c8fe5f47aa,11,transaction_closed,1,,2026-03-17T15:43:03+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""late""}"
+9147,55b50a80-cf9d-5f61-aa9f-b1c8fe5f47aa,11,transaction_closed,1,,2026-03-17T15:43:03+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
 9148,65027a1a-0d26-5ad8-ba38-a58f23bc1715,4,request_accepted,1,7fc5e377-ca9d-59af-bc56-40a4dd5f8ae6,2026-03-17T15:46:38+00:00,ASSESSED,ACCEPTED,{},party:lender,,{}
 9149,34b58cd4-f166-5eaf-a288-a79b2f84efd8,6,reminder_sent,1,,2026-03-17T15:51:36+00:00,ACTIVE,ACTIVE,{},system:borrowing-service,,"{""due"":""2026-03-18T15:44:36+00:00"",""kind"":""return_due"",""n"":1}"
 9150,2ab9d089-c12b-56ce-aa44-0e13029b75ea,8,return_confirmed,1,c2c57aaf-47ae-54f9-89bc-5805b6901ef5,2026-03-17T16:27:31+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
@@ -11042,7 +11042,7 @@ event_id,stream_id,stream_seq,event_type,schema_version,actor_id,occurred_at,pre
 11041,c79e85c0-6d53-5a46-8b9e-7611ee4c08ce,6,reminder_sent,1,,2026-04-28T23:31:59+00:00,ACTIVE,ACTIVE,{},system:borrowing-service,,"{""due"":""2026-04-29T23:24:59+00:00"",""kind"":""return_due"",""n"":1}"
 11042,8af31739-5fe0-59a8-98c3-30e3cd315faa,12,dispute_withdrawn,1,0702e3a3-f20d-53b1-83c7-352aa72c1663,2026-04-29T00:12:34+00:00,DISPUTED,RETURN_INITIATED,{},party:lender,,{}
 11043,8af31739-5fe0-59a8-98c3-30e3cd315faa,13,return_confirmed,1,c2c57aaf-47ae-54f9-89bc-5805b6901ef5,2026-04-29T01:11:31+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
-11044,8af31739-5fe0-59a8-98c3-30e3cd315faa,14,transaction_closed,1,,2026-04-29T01:11:34+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""late""}"
+11044,8af31739-5fe0-59a8-98c3-30e3cd315faa,14,transaction_closed,1,,2026-04-29T01:11:34+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
 11045,c79e85c0-6d53-5a46-8b9e-7611ee4c08ce,7,return_initiated,1,55a96e01-25ca-5eaf-9983-ce996bfd5307,2026-04-29T01:29:07+00:00,ACTIVE,RETURN_INITIATED,{},party:borrower,,{}
 11046,50db581d-87f7-5711-966b-269be80024a5,7,extension_approved,1,34678837-4d93-5c8a-94cc-9aa43f757fad,2026-04-29T01:48:04+00:00,ACTIVE,ACTIVE,{},party:lender,,"{""new_due"":""2026-05-03T12:47:03+00:00""}"
 11047,debaae4a-b6f3-54e6-abb2-ca921723d8f6,7,return_initiated,1,f83ae81d-2396-56d2-95b9-942ff860bab5,2026-04-29T01:57:28+00:00,ACTIVE,RETURN_INITIATED,{},party:borrower,,{}
@@ -12119,7 +12119,7 @@ event_id,stream_id,stream_seq,event_type,schema_version,actor_id,occurred_at,pre
 12118,3c29ad86-26d4-5873-ba7b-70582f2a8dab,3,assessment_generated,1,,2026-05-21T02:06:36+00:00,LOCALITY_CHECKED,ASSESSED,{},system:borrowing-service,1.3.8-iteration2-draft,{}
 12119,682d00c8-c2b3-5763-80ee-431d54a9f146,6,request_accepted,1,288effee-c12b-5c9d-8747-e7256e31e9b6,2026-05-21T02:14:39+00:00,ASSESSED,ACCEPTED,{},party:lender,,{}
 12120,31be53e5-0981-52f5-a505-437ab4d3d43d,10,return_confirmed,1,3f71d0b8-4dfc-515d-9d56-8b42a0876f8d,2026-05-21T02:27:41+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
-12121,31be53e5-0981-52f5-a505-437ab4d3d43d,11,transaction_closed,1,,2026-05-21T02:27:44+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""late""}"
+12121,31be53e5-0981-52f5-a505-437ab4d3d43d,11,transaction_closed,1,,2026-05-21T02:27:44+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
 12122,9b9222de-816b-5821-a790-403c586aa4b6,1,request_created,1,6cb55ab5-4ac9-542b-be9a-9f8e25e42c36,2026-05-21T04:24:24+00:00,,REQUEST_CREATED,{},party:borrower,,"{""item_id"":""afffd291-2381-5689-9462-0e39e29383bc"",""requested_period"":""[2026-05-23T04:33:08+00:00,2026-05-26T04:33:08+00:00)""}"
 12123,9b9222de-816b-5821-a790-403c586aa4b6,2,locality_checked,1,,2026-05-21T04:24:26+00:00,REQUEST_CREATED,LOCALITY_CHECKED,{},system:borrowing-service,,"{""locality_outcome"":""VERIFIED""}"
 12124,9b9222de-816b-5821-a790-403c586aa4b6,3,assessment_generated,1,,2026-05-21T04:24:30+00:00,LOCALITY_CHECKED,ASSESSED,{},system:borrowing-service,1.3.8-iteration2-draft,{}
@@ -15836,7 +15836,7 @@ event_id,stream_id,stream_seq,event_type,schema_version,actor_id,occurred_at,pre
 15835,1de298b7-400b-52fc-8f43-2ba7003e227e,8,return_confirmed,1,3b3129f2-33c6-51f8-b7a5-974c9f998e2a,2026-07-31T02:45:57+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
 15836,1de298b7-400b-52fc-8f43-2ba7003e227e,9,transaction_closed,1,,2026-07-31T02:46:00+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
 15837,5a4e3115-7a3e-5239-976d-7e11bbd17b86,11,return_confirmed,1,c6b0dd53-a4a3-5255-8fde-c5d51162cb88,2026-07-31T02:57:49+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
-15838,5a4e3115-7a3e-5239-976d-7e11bbd17b86,12,transaction_closed,1,,2026-07-31T02:57:52+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""late""}"
+15838,5a4e3115-7a3e-5239-976d-7e11bbd17b86,12,transaction_closed,1,,2026-07-31T02:57:52+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
 15839,4f8a0197-204f-57ad-b428-207e14e169e9,4,request_accepted,1,9467d055-db03-5117-8e8c-04ba0c38ddf3,2026-07-31T04:04:10+00:00,ASSESSED,ACCEPTED,{},party:lender,,{}
 15840,28afe6ae-985c-5a27-8983-04bcd40daa6c,1,request_created,1,2efbc822-47bc-5f96-8291-41554bce3b31,2026-07-31T04:05:43+00:00,,REQUEST_CREATED,{},party:borrower,,"{""item_id"":""55a73770-4718-5f0c-a322-edeb65be41a3"",""requested_period"":""[2026-07-31T15:01:23+00:00,2026-08-02T15:01:23+00:00)""}"
 15841,28afe6ae-985c-5a27-8983-04bcd40daa6c,2,locality_checked,1,,2026-07-31T04:05:45+00:00,REQUEST_CREATED,LOCALITY_CHECKED,{},system:borrowing-service,,"{""locality_outcome"":""VERIFIED""}"
@@ -16134,7 +16134,7 @@ event_id,stream_id,stream_seq,event_type,schema_version,actor_id,occurred_at,pre
 16133,63fac6d0-cd2b-500c-b0a1-c0d1a1632fbd,5,reminder_sent,1,,2026-08-03T16:06:22+00:00,ACCEPTED,ACCEPTED,{},system:borrowing-service,,"{""kind"":""handover""}"
 16134,266b4d87-cd4e-5505-98d1-14a784ec8706,7,request_cancelled,1,38c8b84a-db02-5ba3-938b-eda710456f96,2026-08-03T16:11:47+00:00,ASSESSED,CANCELLED,{},party:borrower,,{}
 16135,95e859f8-93b8-5579-9482-679ab9f3b899,10,return_confirmed,1,74bc2b44-a964-58d2-a084-683c43bb64bd,2026-08-03T16:12:54+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
-16136,95e859f8-93b8-5579-9482-679ab9f3b899,11,transaction_closed,1,,2026-08-03T16:12:57+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""late""}"
+16136,95e859f8-93b8-5579-9482-679ab9f3b899,11,transaction_closed,1,,2026-08-03T16:12:57+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
 16137,4f8a0197-204f-57ad-b428-207e14e169e9,8,return_initiated,1,38c8b84a-db02-5ba3-938b-eda710456f96,2026-08-03T16:15:04+00:00,ACTIVE,RETURN_INITIATED,{},party:borrower,,{}
 16138,aa3c2e61-2316-560e-8a3e-15be22b1aa17,4,request_accepted,1,10e1faec-25ff-5b2b-adc4-899cd795df07,2026-08-03T16:43:18+00:00,ASSESSED,ACCEPTED,{},party:lender,,{}
 16139,63fac6d0-cd2b-500c-b0a1-c0d1a1632fbd,6,handover_confirmed,1,7dd606f2-d037-5e0d-97f5-3c9049346c64,2026-08-03T16:47:31+00:00,ACCEPTED,ACTIVE,{},party:borrower,,{}
@@ -17706,7 +17706,7 @@ event_id,stream_id,stream_seq,event_type,schema_version,actor_id,occurred_at,pre
 17705,1875fa93-4d04-525b-b5ba-9ca4411bc648,2,locality_checked,1,,2026-08-30T15:55:44+00:00,REQUEST_CREATED,LOCALITY_CHECKED,{},system:borrowing-service,,"{""locality_outcome"":""VERIFIED""}"
 17706,1875fa93-4d04-525b-b5ba-9ca4411bc648,3,assessment_generated,1,,2026-08-30T15:55:50+00:00,LOCALITY_CHECKED,ASSESSED,{},system:borrowing-service,1.3.8-iteration2-draft,{}
 17707,03bcfd4c-daed-59f3-824a-e39a5cd4dd42,10,return_confirmed,1,69a50b90-5250-551c-bfb8-4dc54d5fa22d,2026-08-30T16:19:30+00:00,RETURN_INITIATED,RETURNED,{},party:borrower,,{}
-17708,03bcfd4c-daed-59f3-824a-e39a5cd4dd42,11,transaction_closed,1,,2026-08-30T16:19:33+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""late""}"
+17708,03bcfd4c-daed-59f3-824a-e39a5cd4dd42,11,transaction_closed,1,,2026-08-30T16:19:33+00:00,RETURNED,COMPLETED,{},system:borrowing-service,,"{""outcome"":""on_time""}"
 17709,a9d5ec59-2319-53b7-9ba2-6348ae6863b9,4,request_accepted,1,4862561d-bcab-52fb-9cb4-5c3b96787506,2026-08-30T16:22:40+00:00,ASSESSED,ACCEPTED,{},party:lender,,{}
 17710,a4a8fa82-dc06-59a2-aba9-42427248d6b3,1,request_created,1,f294819d-6467-5c5a-af9b-8bf66ae9b28e,2026-08-30T16:40:30+00:00,,REQUEST_CREATED,{},party:borrower,,"{""item_id"":""1b00fc49-62ca-54d2-9061-a60fda595819"",""requested_period"":""[2026-09-01T11:53:00+00:00,2026-09-08T11:53:00+00:00)""}"
 17711,a4a8fa82-dc06-59a2-aba9-42427248d6b3,2,locality_checked,1,,2026-08-30T16:40:32+00:00,REQUEST_CREATED,LOCALITY_CHECKED,{},system:borrowing-service,,"{""locality_outcome"":""VERIFIED""}"

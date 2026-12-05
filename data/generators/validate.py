@@ -1064,8 +1064,8 @@ def check_trigger_rules(r: Report, d: dict[str, list[dict[str, str]]]) -> None:
                     "return needs both parties agreeing, the borrower after the lender",
                 )
             if et == "transaction_closed":
-                rc = max(
-                    (T(x["occurred_at"]) for x in evs if x["event_type"] == "return_confirmed"),
+                rc = max(  # on time = return started by the due date (ADR-0017)
+                    (T(x["occurred_at"]) for x in evs if x["event_type"] == "return_initiated"),
                     default=None,
                 )
                 due_at = T(PERIOD.match(t["requested_period"]).group(2))
@@ -1078,7 +1078,7 @@ def check_trigger_rules(r: Report, d: dict[str, list[dict[str, str]]]) -> None:
                     due_at = T(ext[-1])
                 r.check(
                     rc is not None and pl.get("outcome") == ("on_time" if rc <= due_at else "late"),
-                    "transaction_closed payload.outcome must match return time against the due date",
+                    "transaction_closed payload.outcome must match return start against the due date",
                 )
             if et == "dispute_withdrawn":
                 opened = [x for x in evs[:k] if x["event_type"] == "dispute_opened"]
