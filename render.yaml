@@ -22,10 +22,18 @@ services:
         generateValue: true
       - key: CORS_ORIGINS        # only the deployed web app may call the API from a browser (Android needs no CORS)
         value: https://digitalmohalla-web.onrender.com
-      - key: CORS_ORIGIN_REGEX   # turn off the development default that allows any localhost origin
+      - key: CORS_ORIGIN_REGEX   # deliberately empty: turns off the development default that allows any localhost origin
         value: ""
       - key: JOB_TOKEN           # ADR-0012: same value as the GitHub secret JOB_TOKEN; entered in the dashboard
         sync: false
+      - key: PHOTO_STORAGE       # ADR-0014 amendment: photo bytes in PostgreSQL, because this service has no lasting disk
+        value: database
+      - key: PHOTO_DB_MAX_MB     # total photo bytes kept in Neon; over this, uploads answer 503 and checklists go on alone
+        value: "300"
+      - key: EMBEDDING_MODEL     # meaning-based search (A9, ADR-0016); the model is baked into the image at build time
+        value: BAAI/bge-small-en-v1.5
+      - key: WEB_CONCURRENCY     # one worker fits the 512 MB free instance with the embedding model loaded
+        value: "1"
 
   # Web version of the Expo app: static files on Render's CDN (free, does not sleep).
   - type: web

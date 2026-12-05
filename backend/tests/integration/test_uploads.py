@@ -1,6 +1,6 @@
 """Photo uploads through the API (suite 27; plan item M4; ADR-0014; FR-B-01, FR-B-11, NFR-S-06).
 
-TC-265 to TC-270, input / expected / actual in each docstring. Storage is a temporary local
+TC-265 to TC-270 and TC-336, input / expected / actual in each docstring. Storage is a temporary local
 directory; images are generated in memory. All users and items are synthetic.
 """
 
@@ -197,3 +197,37 @@ def test_tc272_no_storage_means_no_photo_links_and_the_item_still_loads(
     assert detail.status_code == 200 and detail.json()["photos"] == []
     rows = {r["id"]: r for r in client.get("/api/v1/items", headers=member).json()}
     assert rows[item]["photo_url"] is None
+
+
+def test_tc336_deployed_photos_are_kept_in_the_database_with_a_size_cap(
+    client: TestClient, world: World, engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Input: no storage directory and PHOTO_STORAGE=database (as on Render); the lender uploads a
+    listing photo, a member opens its link; then the cap is set to 0 MB and another is uploaded.
+    Expected: 201, the bytes sit in photo_blob and the signed link serves them; over the cap 503,
+    so the checklist goes on alone (FR-B-11)."""
+    monkeypatch.delenv("STORAGE_DIR")
+    monkeypatch.setenv("PHOTO_STORAGE", "database")
+    get_settings.cache_clear()
+    item = str(world.items[10])
+    saved = upload(client, f"/api/v1/items/{item}/photos", "lender", photo())
+    assert saved.status_code == 201, saved.text
+    link = client.get(
+        f"/api/v1/attachments/{saved.json()['id']}",
+        headers=login(client, "borrower@example.test"),
+    )
+    served = client.get(link.json()["url"])
+    assert served.status_code == 200 and served.headers["content-type"] == "image/jpeg"
+    with engine.connect() as c:
+        stored = c.execute(
+            text(
+                "SELECT b.data FROM photo_blob b JOIN attachment a ON a.storage_key = b.key "
+                "WHERE a.id = :a"
+            ),
+            {"a": saved.json()["id"]},
+        ).scalar_one()
+    assert bytes(stored) == served.content
+    monkeypatch.setenv("PHOTO_DB_MAX_MB", "0")
+    get_settings.cache_clear()
+    full = upload(client, f"/api/v1/items/{item}/photos", "lender", photo())
+    assert full.status_code == 503, full.text
