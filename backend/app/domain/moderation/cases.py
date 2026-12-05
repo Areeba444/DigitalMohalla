@@ -44,12 +44,16 @@ class CaseStore(Protocol):
 
     def insert_statement(self, case_id: UUID, author_id: UUID, role: str, text: str) -> UUID: ...
 
+    def statements(self, case_id: UUID) -> list[dict[str, Any]]:
+        """The case's statements with author_role and created_at, oldest first."""
+        ...
+
     def overdue_information(
         self, now: datetime, case_id: UUID | None = None
     ) -> list[dict[str, Any]]: ...
 
     def information_request(self, case_id: UUID) -> dict[str, Any] | None:
-        """The latest info_requested audit entry's value: to, question, deadline."""
+        """The latest info_requested audit entry's value: to, question, deadline, and `at`."""
         ...
 
     def moderators_of(self, community_id: UUID) -> list[UUID]: ...
@@ -145,7 +149,8 @@ class CaseService:
         if case["info_deadline"] is not None and case["info_deadline"] <= self.now:
             raise InvalidTransition("the deadline for this response has passed")
         statement_id = self.store.insert_statement(case_id, actor_id, role, statement)
-        self.store.reopen(case_id)
+        if self._all_answered(case_id, asked):
+            self.store.reopen(case_id)  # with BOTH, the case waits until each party has answered
         self.store.audit(
             actor_id=actor_id,
             authorisation=f"party:{role.lower()}",
@@ -161,6 +166,19 @@ class CaseService:
                 f"{case_id}:received:{statement_id}",
             )
         return statement_id
+
+    def _all_answered(self, case_id: UUID, asked: dict[str, Any] | None) -> bool:
+        if asked is None or asked.get("to") != "BOTH":
+            return True
+        since = asked.get("at")
+        if isinstance(since, str):
+            since = datetime.fromisoformat(since)
+        roles = {
+            s["author_role"]
+            for s in self.store.statements(case_id)
+            if since is None or s["created_at"] >= since
+        }
+        return {"BORROWER", "LENDER"} <= roles
 
     # ------------------------------------------------------------------ C04 (scheduler, F4)
     def expire_information(self, case_id: UUID | None = None) -> int:
