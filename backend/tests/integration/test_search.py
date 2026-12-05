@@ -151,3 +151,28 @@ def test_tc314_a_close_spelling_of_another_name(client: TestClient, s: S) -> Non
     body = find(client, q="seedhy")
     assert ids(s, body)[:1] == ["ladder"]
     assert "Close spelling of another name" in body["results"][0]["reason"]
+
+
+def test_tc327_a_one_day_search_leaves_out_an_item_booked_that_day(
+    client: TestClient, s: S
+) -> None:
+    """Input: the drill is accepted for days 450-451; search with from = to = day 450.
+    Expected: 200 and no drill (the one-day period covers the whole day)."""
+    day = date.today() + timedelta(days=450)
+    searcher, lender = (
+        login(client, "searcher@example.test"),
+        login(client, "slender1@example.test"),
+    )
+    asked = client.post(
+        "/api/v1/requests",
+        json={
+            "item_id": str(s.items["drill"]),
+            "start_date": str(day),
+            "end_date": str(day + timedelta(days=1)),
+        },
+        headers=searcher,
+    )
+    assert asked.status_code == 201, asked.text
+    client.post(f"/api/v1/requests/{asked.json()['transaction_id']}/accept", headers=lender)
+    body = find(client, q="drill", **{"from": str(day), "to": str(day)})
+    assert "drill" not in ids(s, body)
