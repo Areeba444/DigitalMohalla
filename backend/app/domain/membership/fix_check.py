@@ -26,6 +26,7 @@ import hmac
 import math
 import secrets
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from statistics import median
@@ -83,8 +84,21 @@ class TimedFix:
 
 
 # ------------------------------------------------------------------------- the one-time challenge
-_used: dict[str, datetime] = {}  # signature -> expiry; one process (single Render instance)
+# Fallback memory of used challenges, for callers without a database (unit tests). The API passes
+# `mark_used`, which records each use in the database, so a restart or a second worker cannot
+# accept the same challenge again.
+_used: dict[str, datetime] = {}  # signature -> expiry
 _lock = threading.Lock()
+
+
+def _mark_used_in_memory(sig: str, expires: datetime, now: datetime) -> bool:
+    with _lock:
+        for k in [k for k, exp in _used.items() if exp < now]:
+            del _used[k]  # forget expired ones; they would fail the time check anyway
+        if sig in _used:
+            return False
+        _used[sig] = expires
+    return True
 
 
 def _sign(secret: str, payload: str) -> str:
@@ -106,8 +120,11 @@ def redeem_challenge(
     community_id: UUID,
     now: datetime,
     cfg: FixCheckConfig,
+    mark_used: Callable[[str, datetime], bool] | None = None,
 ) -> datetime | None:
-    """The time the challenge was issued, or None if it is not valid. Marks it used."""
+    """The time the challenge was issued, or None if it is not valid. Marks it used.
+
+    `mark_used(signature, expires)` records the use and returns False if it was already used."""
     parts = (token or "").split(".")
     if len(parts) != 5:
         return None
@@ -123,13 +140,8 @@ def redeem_challenge(
     expires = issued + timedelta(seconds=cfg.challenge_ttl_s)
     if not issued - timedelta(seconds=cfg.max_clock_skew_s) <= now <= expires:
         return None
-    with _lock:
-        for k in [k for k, exp in _used.items() if exp < now]:
-            del _used[k]  # forget expired ones; they would fail the time check anyway
-        if sig in _used:
-            return None
-        _used[sig] = expires
-    return issued
+    first_use = mark_used(sig, expires) if mark_used else _mark_used_in_memory(sig, expires, now)
+    return issued if first_use else None
 
 
 # ------------------------------------------------------------------------- the plausibility rules
