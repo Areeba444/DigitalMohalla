@@ -77,3 +77,15 @@ def test_scores_are_not_part_of_the_api_model() -> None:  # NFR-U-01
 
     assert "rank_score" not in SearchResultOut.model_fields
     assert "score_parts" not in SearchResultOut.model_fields
+
+
+def test_tc331_evidence_sort_follows_the_lender_evidence_value() -> None:
+    """Input: lender A has more verified loans but a lower evidence value than lender B.
+    Expected: sort=evidence puts B first (value first, loans only break ties)."""
+    a, b = uuid4(), uuid4()
+    ra, rb = row(a), row(b)
+    ra["lender_loans"], rb["lender_loans"] = 9, 1
+    out = service([ra, rb], {a: 0.55, b: 0.8}).search(
+        uuid4(), "drill", SearchFilters(), sort="evidence"
+    )
+    assert [r["owner_id"] for r in out.results] == [b, a]
