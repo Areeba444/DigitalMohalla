@@ -1,9 +1,11 @@
 import { HandHeart, Info, Search, Sprout } from 'lucide-react-native';
-import { View } from 'react-native';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
 import { useMyEvidence } from '@/api/hooks';
 import { space } from '@/theme/tokens';
-import { Badge, Card, Icon, Row, Stack, T, ToneIcon } from '@/ui/core';
+import { Badge, Button, Card, Icon, Row, Stack, T, ToneIcon } from '@/ui/core';
 import { FactorList } from '@/ui/evidence';
 import { Empty, ErrorView, Screen, Section, SkeletonList } from '@/ui/layout';
 
@@ -11,11 +13,12 @@ import { Empty, ErrorView, Screen, Section, SkeletonList } from '@/ui/layout';
  *  Detail is hidden below the loan minimum, and there is never a single number. */
 export default function MyEvidence() {
   const q = useMyEvidence();
+  const [more, setMore] = useState(false);
   return (
     <Screen
       size="md"
       title="My evidence"
-      sub="What lenders and borrowers see about your loans: ranges built from verified history, never one number."
+      sub="Ranges built from your verified loans, never a single score."
       onRefresh={q.refetch}
       refreshing={q.isRefetching}>
       {q.isLoading ? (
@@ -28,6 +31,7 @@ export default function MyEvidence() {
           tone="sky"
           title="Not enough history yet"
           text="That's not a negative finding. Your first completed loans start building it."
+          action={<Button label="Find something to borrow" onPress={() => router.push('/borrow')} />}
         />
       ) : (
         <Stack gap={space.lg}>
@@ -53,11 +57,18 @@ export default function MyEvidence() {
           <Card tone="muted">
             <Row gap={space.sm} align="flex-start">
               <Icon as={Info} size={18} />
-              <View style={{ flex: 1, gap: 4 }}>
-                <T v="small">{q.data.note}</T>
-                <T v="xs" color="text3">
-                  Each range is a recency-weighted Beta posterior: recent, similar loans weigh most. Wide means uncertain, not bad.
-                </T>
+              <View style={{ flex: 1, gap: 6 }}>
+                <T v="small">Decision support only, never a guarantee or a single score. Few loans simply means little history yet.</T>
+                <Pressable accessibilityRole="button" onPress={() => setMore((v) => !v)} style={{ alignSelf: 'flex-start' }}>
+                  <T v="xs" color="primary">
+                    {more ? 'Hide technical details' : 'How ranges are calculated'}
+                  </T>
+                </Pressable>
+                {more ? (
+                  <T v="xs" color="text3">
+                    Each range is a recency-weighted Beta posterior: recent, similar loans weigh most. Wide means uncertain, not bad.
+                  </T>
+                ) : null}
               </View>
             </Row>
           </Card>

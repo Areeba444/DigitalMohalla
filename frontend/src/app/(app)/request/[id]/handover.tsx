@@ -13,6 +13,7 @@ import { CheckRow, Field, FormError } from '@/ui/form';
 import { Done, Empty, ErrorView, Screen, Section, Sheet, SkeletonList } from '@/ui/layout';
 import { ItemHeader, ReportCard } from '@/ui/loan';
 import { PhotoPicker } from '@/ui/photos';
+import { Stepper, type Step } from '@/ui/Stepper';
 
 /** W3a (lender checklist, deposit, photos: W17) and W3b (borrower confirms). Disagreeing records it
  *  and the loan stays ACCEPTED (UC-B7 3a). */
@@ -110,6 +111,45 @@ export default function Handover() {
       );
     const allTicked = CHECKS.every(([k]) => checks[k]);
     const ready = allTicked && (!r.deposit_required || deposit);
+
+    const handoverSteps: Step[] = [
+      {
+        key: 'checklist',
+        title: 'Condition checklist',
+        description: 'Check each item with the borrower present',
+        status: saved ? 'completed' : allTicked ? 'current' : 'pending' as const,
+        tone: 'green' as const,
+      },
+      {
+        key: 'deposit',
+        title: r.deposit_required ? 'Deposit received' : 'No deposit needed',
+        description: r.deposit_required ? 'Confirm you received the deposit in person' : 'This loan has no deposit',
+        status: r.deposit_required ? (deposit ? 'completed' : (saved ? 'current' : 'pending')) : 'completed' as const,
+        tone: 'saffron' as const,
+      },
+      {
+        key: 'notes',
+        title: 'Notes recorded',
+        description: 'Any damage or details noted for both parties',
+        status: saved ? 'completed' : 'pending' as const,
+        tone: 'sky' as const,
+      },
+      {
+        key: 'photos',
+        title: 'Photos (optional)',
+        description: 'Add photos of the item condition',
+        status: saved ? (photos > 0 ? 'completed' : 'current') : 'pending' as const,
+        tone: 'violet' as const,
+      },
+      {
+        key: 'send',
+        title: 'Send to borrower',
+        description: 'Borrower confirms to start the loan',
+        status: saved && !doneMsg ? 'current' : doneMsg ? 'completed' : 'pending' as const,
+        tone: 'green' as const,
+      },
+    ];
+
     return (
       <Screen
         backLabel="Loan"
@@ -147,6 +187,7 @@ export default function Handover() {
             )}
           </>
         }>
+        <Stepper steps={handoverSteps} compact showDescription />
         <Section title="1. Condition checklist">
           <Card pad={space.md}>
             {CHECKS.map(([k, l]) => (
@@ -200,6 +241,31 @@ export default function Handover() {
         />
       </Screen>
     );
+
+    const confirmSteps: Step[] = [
+      {
+        key: 'review',
+        title: 'Review lender\'s checklist',
+        description: 'Check the condition report the lender recorded',
+        status: 'completed' as const,
+        tone: 'green' as const,
+      },
+      {
+        key: 'confirm',
+        title: 'Confirm condition',
+        description: 'Verify the item matches the checklist in front of you',
+        status: mismatch ? 'blocked' : 'current' as const,
+        tone: mismatch ? 'coral' : 'green' as const,
+      },
+      {
+        key: 'start',
+        title: 'Loan starts',
+        description: 'The loan becomes active and the return date is set',
+        status: 'pending' as const,
+        tone: 'green' as const,
+      },
+    ];
+
   return (
     <Screen
       backLabel="Loan"
@@ -230,6 +296,7 @@ export default function Handover() {
         </>
       }>
       <Stack gap={space.lg}>
+        <Stepper steps={confirmSteps} compact showDescription />
         <ReportCard r={lenderReport} who={L.other} />
         <Card tone="muted">
           <Row justify="space-between">

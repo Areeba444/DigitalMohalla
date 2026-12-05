@@ -57,7 +57,7 @@ export default function RootLayout() {
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { retry: 1, staleTime: 15_000, refetchOnWindowFocus: true },
+          queries: { retry: 1, staleTime: 45_000, gcTime: 5 * 60_000, refetchOnWindowFocus: false },
           mutations: { retry: 0 },
         },
       }),

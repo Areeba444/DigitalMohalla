@@ -7,7 +7,7 @@
  * more than the API returned. With no verified loans the curve is flat: every outcome is equally
  * possible, which is not a negative finding.
  */
-import { CircleCheck, Compass, History, Info, Radar, Waypoints } from 'lucide-react-native';
+import { CircleCheck, Compass, ChevronDown, ChevronUp, History, Info, Radar, Waypoints } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Defs, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
@@ -213,6 +213,7 @@ export function EvidencePanel({
   extraSafeguards?: string[];
 }) {
   const { c } = useTheme();
+  const [expanded, setExpanded] = useState(false);
   const [tech, setTech] = useState(moderator);
   const st = ASSURANCE[a.assurance_state];
   const flat = !a.verified_loans;
@@ -232,6 +233,14 @@ export function EvidencePanel({
   const level = a.manipulation_level ?? 1;
   const safeguards = [...(a.safeguards ?? []).map(safeguardText), ...extraSafeguards.map((s) => `${s} (set by a moderator)`)].filter(Boolean);
 
+  const summary = flat
+    ? `Not enough history yet — safeguards suggested instead.`
+    : a.assurance_state === 'SUFFICIENT_EVIDENCE'
+      ? `Strong evidence from ${a.verified_loans} verified loan${a.verified_loans !== 1 ? 's' : ''}.`
+      : a.assurance_state === 'REVIEW_RECOMMENDED'
+        ? `Some evidence but review recommended.`
+        : `Insufficient evidence — ${a.verified_loans} verified loan${a.verified_loans !== 1 ? 's' : ''}.`;
+
   return (
     <Card pad={0} accessibilityLabel="Evidence report">
       <View style={{ padding: space.lg, gap: space.md }}>
@@ -246,48 +255,85 @@ export function EvidencePanel({
           </T>
         </Row>
         <BetaCurve mean={flat ? null : a.posterior_mean} low={a.ci90_low} high={a.ci90_high} tone={st?.tone ?? 'green'} />
+        <T v="small" color="text2" style={{ marginTop: space.xs }}>
+          {summary}
+        </T>
       </View>
-      <View
-        style={{
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        onPress={() => setExpanded(!expanded)}
+        style={({ pressed }) => ({
           paddingHorizontal: space.lg,
+          paddingVertical: space.md,
           borderTopWidth: 1,
           borderTopColor: c.border,
-        }}>
-        <FactorBlock icon={History} label="Their own loans" value={direct[0]} note={direct[1]} />
-        <View style={{ height: 1, backgroundColor: c.border }} />
-        <FactorBlock icon={Waypoints} label="Through people you know" value={indirect[0]} note={indirect[1]}>
-          {paths.length ? <Paths paths={paths} other={name} /> : null}
-        </FactorBlock>
-        <View style={{ height: 1, backgroundColor: c.border }} />
-        <FactorBlock
-          icon={Radar}
-          label="Unusual activity check"
-          value={RISK[level] + (moderator ? ` (level ${level} of 4, score ${a.manipulation_risk ?? 0})` : '')}
-          note={
-            level === 1
-              ? 'Checked separately: partners reviewing one another, similar review texts, retaliation.'
-              : 'Checked separately from trust. A risk signal is not proof of wrongdoing.'
-          }
-        />
-      </View>
-      {safeguards.length ? (
+          backgroundColor: pressed ? c.surface2 : 'transparent',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        })}>
+        <T v="smallStrong" color="text">
+          {expanded ? 'Hide details' : 'View details'}
+        </T>
+        <Icon as={expanded ? ChevronUp : ChevronDown} size={18} color={c.text2} />
+      </Pressable>
+
+      {expanded ? (
         <View
           style={{
-            padding: space.lg,
-            gap: space.sm,
-            backgroundColor: c.surface2,
+            paddingHorizontal: space.lg,
+            paddingBottom: space.lg,
+            gap: space.md,
+            borderBottomLeftRadius: radius.lg,
+            borderBottomRightRadius: radius.lg,
           }}>
-          <T v="h3">Suggested safeguards</T>
-          {safeguards.map((s) => (
-            <Row key={s} gap={space.sm} align="flex-start">
-              <Icon as={CircleCheck} size={18} tone="green" />
-              <T v="small" style={{ flex: 1 }}>
-                {s}
-              </T>
-            </Row>
-          ))}
+          <View
+            style={{
+              paddingTop: space.md,
+              borderTopWidth: 1,
+              borderTopColor: c.border,
+            }}>
+            <FactorBlock icon={History} label="Their own loans" value={direct[0]} note={direct[1]} />
+            <View style={{ height: 1, backgroundColor: c.border }} />
+            <FactorBlock icon={Waypoints} label="Through people you know" value={indirect[0]} note={indirect[1]}>
+              {paths.length ? <Paths paths={paths} other={name} /> : null}
+            </FactorBlock>
+            <View style={{ height: 1, backgroundColor: c.border }} />
+            <FactorBlock
+              icon={Radar}
+              label="Unusual activity check"
+              value={RISK[level] + (moderator ? ` (level ${level} of 4, score ${a.manipulation_risk ?? 0})` : '')}
+              note={
+                level === 1
+                  ? 'Checked separately: partners reviewing one another, similar review texts, retaliation.'
+                  : 'Checked separately from trust. A risk signal is not proof of wrongdoing.'
+              }
+            />
+          </View>
+          {safeguards.length ? (
+            <View
+              style={{
+                paddingTop: space.md,
+                borderTopWidth: 1,
+                borderTopColor: c.border,
+                gap: space.sm,
+              }}>
+              <T v="h3">Suggested safeguards</T>
+              {safeguards.map((s) => (
+                <Row key={s} gap={space.sm} align="flex-start">
+                  <Icon as={CircleCheck} size={18} tone="green" />
+                  <T v="small" style={{ flex: 1 }}>
+                    {s}
+                  </T>
+                </Row>
+              ))}
+            </View>
+          ) : null}
         </View>
       ) : null}
+
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: tech }}

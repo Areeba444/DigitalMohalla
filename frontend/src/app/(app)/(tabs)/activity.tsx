@@ -13,11 +13,10 @@ import { Empty, ErrorView, SkeletonList } from '@/ui/layout';
 import { PAGE, useLayout } from '@/ui/responsive';
 import { TAB_SPACE } from '@/ui/TabBar';
 
-const COLS = [
+const ACTIVE_COLS = [
   ['action', 'Needs you', BellRing, 'saffron'],
   ['waiting', 'Waiting on others', Hourglass, 'sky'],
   ['active', 'Out on loan', Package, 'green'],
-  ['done', 'History', History, 'neutral'],
 ] as const;
 
 /** Every loan you're part of, grouped by what needs doing (GET /requests): the prototype's board. */
@@ -26,23 +25,25 @@ export default function Activity() {
   const { wide, gutter } = useLayout();
   const q = useMyRequests();
   const [who, setWho] = useState<'all' | 'BORROWER' | 'LENDER'>('all');
-  const rows = useMemo(() => (q.data ?? []).filter((r) => who === 'all' || r.your_role === who), [q.data, who]);
-  const count = (r: string) => (q.data ?? []).filter((x) => x.your_role === r).length;
+  const allLoans = useMemo(() => (q.data ?? []).filter((r) => r.your_role === 'BORROWER' || r.your_role === 'LENDER'), [q.data]);
+  const rows = useMemo(() => allLoans.filter((r) => who === 'all' || r.your_role === who), [allLoans, who]);
+  const borrowCount = useMemo(() => allLoans.filter((x) => x.your_role === 'BORROWER').length, [allLoans]);
+  const lendCount = useMemo(() => allLoans.filter((x) => x.your_role === 'LENDER').length, [allLoans]);
 
-  const column = ([k, title, icon, tone]: (typeof COLS)[number]) => {
+  const column = ([k, title, icon, tone]: (typeof ACTIVE_COLS)[number] | readonly ['done', 'History', typeof History, 'neutral']) => {
     const list = rows.filter((r) => loanColumn(r) === k);
-    if (!wide && !list.length) return null;
+    if (!list.length && k !== 'done') return null;
+    if (k === 'done' && !list.length) return null;
     return (
       <View
         key={k}
         style={{
-          flex: wide ? 1 : undefined,
-          flexBasis: wide ? 0 : undefined,
+          flex: wide && k !== 'done' ? 1 : undefined,
+          flexBasis: wide && k !== 'done' ? 0 : undefined,
           minWidth: 0,
           backgroundColor: c.surface2,
           borderRadius: 20,
           padding: 12,
-          minHeight: wide ? 200 : undefined,
         }}>
         <Row gap={8} style={{ paddingHorizontal: 6, paddingTop: 4, paddingBottom: 12 }}>
           <ToneIcon icon={icon} tone={tone} size={26} />
@@ -60,13 +61,9 @@ export default function Activity() {
           </T>
         </Row>
         <View style={{ gap: 10 }}>
-          {list.length ? (
-            list.map((r) => <LoanCard key={r.id} r={r} />)
-          ) : (
-            <T v="xs" color="text3" center style={{ paddingVertical: 24 }}>
-              Nothing here
-            </T>
-          )}
+          {list.map((r) => (
+            <LoanCard key={r.id} r={r} />
+          ))}
         </View>
       </View>
     );
@@ -116,9 +113,9 @@ export default function Activity() {
               value={who}
               onChange={setWho}
               options={[
-                ['all', `All ${q.data?.length ?? ''}`.trim()],
-                ['BORROWER', `Borrowing ${count('BORROWER')}`],
-                ['LENDER', `Lending ${count('LENDER')}`],
+                ['all', q.data ? `All (${allLoans.length})` : 'All'],
+                ['BORROWER', q.data ? `Borrowing (${borrowCount})` : 'Borrowing'],
+                ['LENDER', q.data ? `Lending (${lendCount})` : 'Lending'],
               ]}
             />
           </View>
@@ -133,17 +130,20 @@ export default function Activity() {
               text="When you borrow or lend, every step shows up here."
               action={<Button label="Find something to borrow" onPress={() => router.push('/borrow')} />}
             />
-          ) : wide ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                gap: 14,
-                alignItems: 'flex-start',
-              }}>
-              {COLS.map(column)}
-            </View>
           ) : (
-            <View style={{ gap: 14 }}>{COLS.map(column)}</View>
+            <View style={{ gap: 16 }}>
+              {ACTIVE_COLS.some(([k]) => rows.some((r) => loanColumn(r) === k)) ? (
+                <View
+                  style={{
+                    flexDirection: wide ? 'row' : 'column',
+                    gap: 14,
+                    alignItems: wide ? 'flex-start' : 'stretch',
+                  }}>
+                  {ACTIVE_COLS.map(column)}
+                </View>
+              ) : null}
+              {column(['done', 'History', History, 'neutral'])}
+            </View>
           )}
         </View>
       </ScrollView>

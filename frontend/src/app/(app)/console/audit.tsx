@@ -32,6 +32,12 @@ export default function Audit() {
     offset,
   };
   const q = useAudit(f);
+  const resetFilters = () => {
+    setResult(null);
+    setAction('');
+    setActor('');
+    setOffset(0);
+  };
   const unmask = useUnmask();
   const toast = useToast();
   const forbidden = q.error instanceof ApiError && q.error.status === 403;
@@ -116,9 +122,14 @@ export default function Audit() {
               <SkeletonList n={5} h={72} />
             ) : q.error ? (
               <ErrorView error={q.error} onRetry={q.refetch} />
-            ) : (
-              <Empty icon={ScrollText} title="No entries" text="Nothing matches these filters." />
-            )
+          ) : (
+            <Empty
+              icon={ScrollText}
+              title="No entries"
+              text="Nothing matches these filters."
+              action={<Button label="Clear filters" kind="secondary" onPress={resetFilters} />}
+            />
+          )
           }
           renderItem={({ item: e }) => (
             <Card onPress={() => setOpen(e)} pad={space.md} accessibilityLabel={`${e.action}, ${e.outcome}, ${stamp(e.occurred_at)}`}>

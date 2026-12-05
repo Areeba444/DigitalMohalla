@@ -53,9 +53,10 @@ describe('evidence report (W1, W2)', () => {
   it('ES-01: no history reads as "not enough history", flat, and not negative', async () => {
     await wrap(<EvidencePanel a={cases['ES-01'].assessment!} name="Asad" />);
     expect(screen.getByText('Not enough history yet')).toBeTruthy();
+    expect(screen.getByText(/Flat: every outcome is equally possible/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('View details'));
     expect(screen.getByText('No verified loans yet')).toBeTruthy();
     expect(screen.getByText(/isn't a negative finding/)).toBeTruthy();
-    expect(screen.getByText(/Flat: every outcome is equally possible/)).toBeTruthy();
     expect(screen.getByText('Record the deposit before handover')).toBeTruthy();
   });
 
