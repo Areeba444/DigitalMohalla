@@ -31,6 +31,7 @@ import { EvidencePanel } from '@/ui/evidence';
 import { Chips, Field, FormError } from '@/ui/form';
 import { Empty, ErrorView, Screen, Section, Sheet, SkeletonList } from '@/ui/layout';
 import { EventTimeline, ReportCard } from '@/ui/loan';
+import { StateExplainer } from '@/ui/StateExplainer';
 
 const DECLINE_REASONS: [string, string][] = [
   ['Not free then', 'Not free then'],
@@ -239,24 +240,17 @@ export default function Loan() {
       refreshing={L.q.isRefetching}
       footer={actions.length ? <Stack gap={space.sm}>{actions}</Stack> : undefined}>
       <Stack gap={space.lg}>
-        <Card tone={state === 'DISPUTED' ? 'coral' : state === 'HELD_FOR_REVIEW' ? 'violet' : undefined}>
-          <Row justify="space-between" wrap gap={space.sm}>
-            <Status label={label} tone={tone} />
-            <Badge label={lend ? 'You lend' : 'You borrow'} outline />
-          </Row>
-          <T v="h2" style={{ marginTop: space.md }}>
-            {next[0]}
-          </T>
-          <T v="body" color="text2" style={{ marginTop: 4 }}>
-            {next[1]}
-          </T>
-          {!ENDED.has(state) && state !== 'HELD_FOR_REVIEW' ? (
-            <View style={{ marginTop: space.lg }}>
-              <Journey step={journeyStep(state)} alert={state === 'DISPUTED'} />
-            </View>
-          ) : null}
-          <FormError>{!sheet ? err : null}</FormError>
-        </Card>
+        <StateExplainer state={state} role={r.your_role} />
+        <Row justify="space-between" wrap gap={space.sm}>
+          <Status label={label} tone={tone} />
+          <Badge label={lend ? 'You lend' : 'You borrow'} outline />
+        </Row>
+        {!ENDED.has(state) && state !== 'HELD_FOR_REVIEW' ? (
+          <View style={{ marginTop: space.lg }}>
+            <Journey step={journeyStep(state)} alert={state === 'DISPUTED'} />
+          </View>
+        ) : null}
+        <FormError>{!sheet ? err : null}</FormError>
 
         {L.counterPending ? (
           lend ? (
@@ -387,6 +381,7 @@ export default function Loan() {
             tone="violet"
             title="With a moderator"
             text="You'll see the request and its evidence report once a moderator clears it."
+            action={<Button label="Back to Activity" onPress={() => router.replace('/activity')} />}
           />
         ) : null}
 
@@ -440,7 +435,13 @@ export default function Loan() {
           </Card>
         ) : null}
         {state === 'NO_SHOW' ? (
-          <Empty icon={UserX} tone="neutral" title="Dates released" text="Think it's wrong? Report it within 7 days of the loan ending." />
+          <Empty
+            icon={UserX}
+            tone="neutral"
+            title="Dates released"
+            text="Think it's wrong? Report it within 7 days of the loan ending."
+            action={<Button label="Report it" icon={Flag} kind="danger" onPress={() => router.push(`/request/${id}/report`)} />}
+          />
         ) : null}
 
         <Section title="Timeline" gap={space.md}>

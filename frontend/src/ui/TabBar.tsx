@@ -9,6 +9,7 @@ import { font, space, type } from '@/theme/tokens';
 
 import { T } from './core';
 import { useLayout } from './responsive';
+import { useBorrowFilterCount } from '@/lib/borrowContext';
 
 const ICONS: Record<string, [LucideIcon, string]> = {
   index: [House, 'Home'],
@@ -24,6 +25,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   const { c, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const { wide } = useLayout();
+  const { filterCount } = useBorrowFilterCount();
   if (wide) return null; // the desktop top bar carries the navigation from 900 px
   const routes = state.routes.filter((r) => ICONS[r.name]);
   const left = routes.slice(0, 2);
@@ -33,13 +35,14 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
     const i = state.routes.indexOf(r);
     const focused = state.index === i;
     const [I, label] = ICONS[r.name];
+    const showFilterBadge = r.name === 'borrow' && filterCount > 0;
     return (
       <Pressable
         key={r.key}
         accessibilityRole="tab"
         accessibilityState={{ selected: focused }}
         aria-selected={focused}
-        accessibilityLabel={label}
+        accessibilityLabel={showFilterBadge ? `${label}, ${filterCount} filter${filterCount > 1 ? 's' : ''} active` : label}
         onPress={() => {
           const e = navigation.emit({
             type: 'tabPress',
@@ -68,18 +71,43 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
             }}
           />
         ) : null}
-        <I size={22} strokeWidth={focused ? 2.2 : 1.9} color={focused ? c.tone.green.ink : c.text3} />
-        <T
-          style={[
-            type.xs,
-            {
-              fontSize: 11,
-              fontFamily: font.semibold,
-              color: focused ? c.tone.green.ink : c.text3,
-            },
-          ]}>
-          {label}
-        </T>
+        <View style={{ alignItems: 'center', justifyContent: 'center', flex: 1 }}>
+          <View style={{ position: 'relative', alignItems: 'center', justifyContent: 'center' }}>
+            <I size={22} strokeWidth={focused ? 2.2 : 1.9} color={focused ? c.tone.green.ink : c.text3} />
+            {showFilterBadge && (
+              <View
+                style={{
+                  position: 'absolute',
+                  top: -4,
+                  right: -4,
+                  minWidth: 16,
+                  height: 16,
+                  borderRadius: 8,
+                  backgroundColor: c.tone.saffron.solid,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  paddingHorizontal: 4,
+                  borderWidth: 2,
+                  borderColor: c.bg,
+                }}>
+                <T v="xs" style={{ color: c.tone.saffron.ink, fontSize: 10 }}>
+                  {filterCount > 9 ? '9+' : filterCount}
+                </T>
+              </View>
+            )}
+          </View>
+          <T
+            style={[
+              type.xs,
+              {
+                fontSize: 11,
+                fontFamily: font.semibold,
+                color: focused ? c.tone.green.ink : c.text3,
+              },
+            ]}>
+            {label}
+          </T>
+        </View>
       </Pressable>
     );
   };

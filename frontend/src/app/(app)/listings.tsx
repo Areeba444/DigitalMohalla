@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Package, Plus } from 'lucide-react-native';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, Platform, Pressable, View, type ViewStyle } from 'react-native';
 
 import { useMyListings } from '@/api/hooks';
 import { BAND_SHORT, CONDITION } from '@/lib/copy';
@@ -29,11 +29,15 @@ export default function Listings() {
       size="lg"
       title="My listings"
       sub="Everything you lend. Tap one to edit, publish or pause it."
-      scroll={false}
-      footer={<Button label="Lend an item" icon={Plus} block onPress={() => router.push('/listing/new')} />}>
+      right={<Button label="Lend an item" icon={Plus} onPress={() => router.push('/listing/new')} />}
+      scroll={false}>
       <FlatList
         data={q.data ?? []}
         keyExtractor={(x) => x.id}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={5}
+        removeClippedSubviews={Platform.OS !== 'web'}
         contentContainerStyle={{ gap: space.md, paddingBottom: space.xl }}
         onRefresh={q.refetch}
         refreshing={q.isRefetching}
@@ -43,7 +47,13 @@ export default function Listings() {
           ) : q.error ? (
             <ErrorView error={q.error} onRetry={q.refetch} />
           ) : (
-            <Empty icon={Package} tone="green" title="Nothing listed yet" text="Lend a drill, a ladder or a deg. You decide on every request." />
+            <Empty
+              icon={Package}
+              tone="green"
+              title="Nothing listed yet"
+              text="Lend a drill, a ladder or a deg. You decide on every request."
+              action={<Button label="Lend an item" icon={Plus} onPress={() => router.push('/listing/new')} />}
+            />
           )
         }
         renderItem={({ item: x }) => {
@@ -53,13 +63,23 @@ export default function Listings() {
               accessibilityRole="button"
               accessibilityLabel={`${x.title}, ${l}`}
               onPress={() => router.push(`/listing/${x.id}`)}
-              style={({ pressed }) => ({
-                backgroundColor: pressed ? c.surface2 : c.surface,
-                borderRadius: radius.lg,
-                borderWidth: 1,
-                borderColor: c.border,
-                padding: space.md,
-              })}>
+              style={(st) => {
+                const hovered = (st as { hovered?: boolean }).hovered;
+                return {
+                  backgroundColor: st.pressed || hovered ? c.surface2 : c.surface,
+                  borderRadius: radius.lg,
+                  borderWidth: 1,
+                  borderColor: hovered ? c.border2 : c.border,
+                  padding: space.md,
+                  ...(Platform.OS === 'web'
+                    ? ({
+                        transform: hovered ? [{ translateY: -1.5 }] : undefined,
+                        transitionProperty: 'transform, background-color, border-color',
+                        transitionDuration: '160ms',
+                      } as ViewStyle)
+                    : null),
+                };
+              }}>
               <Row gap={space.md}>
                 <ItemArt title={x.title} size={56} />
                 <View style={{ flex: 1, gap: 2 }}>

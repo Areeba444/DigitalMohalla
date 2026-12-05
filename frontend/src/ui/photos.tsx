@@ -6,7 +6,7 @@
  */
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, ImagePlus } from 'lucide-react-native';
+import { Camera, ImagePlus, RotateCcw, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 
@@ -19,6 +19,7 @@ type Shot = {
   uri: string;
   status: 'uploading' | 'done' | 'failed';
   error?: string;
+  progress?: number;
 };
 
 export function PhotoPicker({
@@ -27,7 +28,7 @@ export function PhotoPicker({
   label = 'Add photo',
   onChange,
 }: {
-  upload: (uri: string) => Promise<unknown>;
+  upload: (uri: string, onProgress?: (progress: number) => void) => Promise<unknown>;
   max?: number;
   label?: string;
   onChange?: (uploaded: number) => void;
@@ -52,11 +53,13 @@ export function PhotoPicker({
     }
     if (res.canceled || !res.assets?.[0]) return;
     const uri = res.assets[0].uri;
-    setShots((s) => [...s, { uri, status: 'uploading' }]);
+    setShots((s) => [...s, { uri, status: 'uploading', progress: 0 }]);
     try {
-      await upload(uri);
+      await upload(uri, (progress) => {
+        setShots((s) => s.map((x) => (x.uri === uri ? { ...x, progress } : x)));
+      });
       setShots((s) => {
-        const n = s.map((x) => (x.uri === uri ? { ...x, status: 'done' as const } : x));
+        const n = s.map((x) => (x.uri === uri ? { ...x, status: 'done' as const, progress: 100 } : x));
         onChange?.(n.filter((x) => x.status === 'done').length);
         return n;
       });
@@ -75,6 +78,36 @@ export function PhotoPicker({
     }
   };
 
+  const retry = async (uri: string) => {
+    setShots((s) => s.map((x) => (x.uri === uri ? { ...x, status: 'uploading' as const, progress: 0 } : x)));
+    try {
+      await upload(uri, (progress) => {
+        setShots((s) => s.map((x) => (x.uri === uri ? { ...x, progress } : x)));
+      });
+      setShots((s) => {
+        const n = s.map((x) => (x.uri === uri ? { ...x, status: 'done' as const, progress: 100 } : x));
+        onChange?.(n.filter((x) => x.status === 'done').length);
+        return n;
+      });
+    } catch (e) {
+      setShots((s) =>
+        s.map((x) =>
+          x.uri === uri
+            ? {
+                ...x,
+                status: 'failed' as const,
+                error: e instanceof Error ? e.message : 'Upload failed',
+              }
+            : x,
+        ),
+      );
+    }
+  };
+
+  const remove = (uri: string) => {
+    setShots((s) => s.filter((x) => x.uri !== uri));
+  };
+
   const tile = {
     width: 96,
     height: 96,
@@ -86,7 +119,7 @@ export function PhotoPicker({
     <View style={{ gap: space.sm }}>
       <Row gap={space.sm} wrap>
         {shots.map((s) => (
-          <View key={s.uri} style={[tile, { backgroundColor: c.surface2 }]} accessibilityLabel={`Photo, ${s.status}`}>
+          <View key={s.uri} style={[tile, { backgroundColor: c.surface2 }]} accessibilityLabel={`Photo, ${s.status}${s.progress !== undefined ? `, ${Math.round(s.progress)}%` : ''}`}>
             <Image
               source={{ uri: s.uri }}
               style={{
@@ -96,7 +129,16 @@ export function PhotoPicker({
               }}
               contentFit="cover"
             />
-            {s.status === 'uploading' ? <ActivityIndicator style={{ position: 'absolute', top: 38, left: 38 }} color={c.primary} /> : null}
+            {s.status === 'uploading' && (
+              <View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', gap: 6 }}>
+                <ActivityIndicator size="large" color={c.primary} />
+                {s.progress !== undefined && (
+                  <T v="xs" style={{ color: '#fff' }}>
+                    {Math.round(s.progress)}%
+                  </T>
+                )}
+              </View>
+            )}
             {s.status !== 'uploading' ? (
               <View
                 style={{
@@ -113,6 +155,22 @@ export function PhotoPicker({
                 </T>
               </View>
             ) : null}
+            {s.status === 'failed' && (
+              <Pressable
+                onPress={() => retry(s.uri)}
+                accessibilityLabel="Retry upload"
+                style={{ position: 'absolute', top: 6, right: 6, padding: 4, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 8 }}>
+                <Icon as={RotateCcw} size={16} color="#fff" />
+              </Pressable>
+            )}
+            {s.status === 'done' && (
+              <Pressable
+                onPress={() => remove(s.uri)}
+                accessibilityLabel="Remove photo"
+                style={{ position: 'absolute', top: 6, left: 6, padding: 4, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 8 }}>
+                <Icon as={X} size={16} color="#fff" />
+              </Pressable>
+            )}
           </View>
         ))}
         {shots.length < max ? (

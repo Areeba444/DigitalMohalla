@@ -7,7 +7,7 @@ import { space } from '@/theme/tokens';
 import { Badge, Button, Card, Stack, T } from '@/ui/core';
 import { useToast } from '@/ui/data';
 import { FormError } from '@/ui/form';
-import { ErrorView, Screen, Section, SkeletonList } from '@/ui/layout';
+import { ConfirmDialog, ErrorView, Screen, Section, SkeletonList } from '@/ui/layout';
 import { emptyListing, ListingForm, listingErrors, type ListingValues } from '@/ui/ListingForm';
 import { PhotoPicker } from '@/ui/photos';
 
@@ -31,6 +31,7 @@ export default function EditListing() {
   // null until the person edits: the form shows the saved listing until then.
   const [form, setForm] = useState<ListingValues | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [confirmAction, setConfirmAction] = useState<'PUBLISHED' | 'PAUSED' | null>(null);
   const it = q.data;
 
   if (q.isLoading)
@@ -97,7 +98,7 @@ export default function EditListing() {
                 icon={Play}
                 block
                 loading={upd.isPending}
-                onPress={() => save('PUBLISHED')}
+                onPress={() => setConfirmAction('PUBLISHED')}
               />
             ) : null}
             <Button
@@ -107,10 +108,31 @@ export default function EditListing() {
               loading={upd.isPending}
               onPress={() => save()}
             />
-            {it.status === 'PUBLISHED' ? <Button label="Pause listing" icon={Pause} kind="ghost" block onPress={() => save('PAUSED')} /> : null}
+            {it.status === 'PUBLISHED' ? (
+              <Button label="Pause listing" icon={Pause} kind="ghost" block onPress={() => setConfirmAction('PAUSED')} />
+            ) : null}
           </Stack>
         </>
       }>
+      <ConfirmDialog
+        open={confirmAction !== null}
+        title={confirmAction === 'PAUSED' ? 'Pause this listing?' : 'Publish this listing?'}
+        message={
+          confirmAction === 'PAUSED'
+            ? 'Neighbours will no longer see it in search until you publish it again.'
+            : 'This listing will go live so neighbours in your mohalla can see and request it.'
+        }
+        confirmLabel={confirmAction === 'PAUSED' ? 'Yes, pause' : 'Yes, publish'}
+        cancelLabel="No, cancel"
+        danger={confirmAction === 'PAUSED'}
+        loading={upd.isPending}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => {
+          const action = confirmAction;
+          setConfirmAction(null);
+          if (action) save(action);
+        }}
+      />
       <ListingForm v={v} set={(p) => setV((s) => ({ ...s, ...p }))} errors={errors} categories={cats.data ?? []} />
       <Section title="Photos">
         <Card>
