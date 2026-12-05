@@ -2,13 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "config_metadata": {
     "config_name": "digital_mohalla_assurance_engine_config",
-    "config_version": "1.3.7-iteration2-draft",
+    "config_version": "1.3.8-iteration2-draft",
     "status": "initial_hypothesis_unvalidated",
     "created_at": "2026-10-11T15:20:00Z",
     "module": "Module 5: Trust, Safety and Assurance Engine",
     "author": "Student 2 (Trust & Assurance Lead)",
     "description": "Baseline operational and algorithmic parameters for Digital Mohalla's assurance pipeline. Every threshold and weight represents an initial experimental hypothesis to be evaluated via time-ordered holdout testing (Overview Â§5, NFR-D-01, FR-B-09).",
-    "updated_at": "2026-11-15T17:00:00Z",
+    "updated_at": "2026-12-05T12:00:00Z",
     "changelog": [
       "1.0.0-iteration1-draft (2026-10-11, Student 2): initial parameter set.",
       "1.2.0-iteration1-draft (2026-10-13, Student 2): similarity weighting defined (team decision D17): value band 0.4, category 0.4, duration 0.2; band closeness 1.0 same, 0.5 adjacent, 0.0 two apart; duration closeness shorter / longer; the 0.5 floor applies to each outcome's weight. No other value changed.",
@@ -20,7 +20,8 @@
       "1.3.4-iteration2-draft (2026-11-15, Student 3, build M3): new section moderation_i4 with the appeal window (7 days) of the FR/NFR v1.4 timer table and one appeal per case (DA-07 C08). No trust, detection or policy value changed.",
       "1.3.5-iteration2-draft (2026-11-21, Student 3, build M5): new section audit_i6 with the concentration highlight of UC-I6 ext 3b (a moderator with at least 3 decisions about one member that make up at least 60% of their decisions in the last 90 days) and the page size of the audit view. No trust, detection or policy value changed.",
       "1.3.6-iteration2-draft (2026-11-21, Student 1, build F7, team decision): new section registration_a1 with otp_built false. UC-A9 (OTP) is iteration 3, so until it is built a registered account (PENDING_VERIFICATION) may sign in and request to join a community, and being approved in a community activates it. This is a documented interim, to be replaced when OTP exists. No trust, detection or policy value changed.",
-      "1.3.7-iteration2-draft (2026-11-22, Student 2, build A5, A7, A10): trust_estimation_alg1.roles_and_metrics and indirect_trust_alg2.baseline.population_baseline copied unchanged from design config 1.4.0 (DA-15): evidence is kept per role and metric, the lender role uses CONDITION_AGREED and DISPUTE_FREE, and the population baseline replaces the fixed 0.5 once 30 weighted outcomes exist. ranking_alg5 weights are now used to rank search results. No existing value changed; assessments of borrowers are the same as under 1.3.6."
+      "1.3.7-iteration2-draft (2026-11-22, Student 2, build A5, A7, A10): trust_estimation_alg1.roles_and_metrics and indirect_trust_alg2.baseline.population_baseline copied unchanged from design config 1.4.0 (DA-15): evidence is kept per role and metric, the lender role uses CONDITION_AGREED and DISPUTE_FREE, and the population baseline replaces the fixed 0.5 once 30 weighted outcomes exist. ranking_alg5 weights are now used to rank search results. No existing value changed; assessments of borrowers are the same as under 1.3.6.",
+      "1.3.8-iteration2-draft (2026-12-05, Student 1, hardening): new locality_a11.fix_check (one-time challenge and multi-fix plausibility check before the A11 geofence rule; a fix that fails it is UNAVAILABLE, so the outcome is INCONCLUSIVE and a moderator decides) and ranking_alg5.retrieval.prefix_min_chars and alt_name_similarity (partial words and close spellings of an item's other names). Initial, unvalidated values. No trust, detection or policy value changed, so every assessment is the same as under 1.3.7."
     ]
   },
   "trust_estimation_alg1": {
@@ -303,6 +304,18 @@
     "invite_ttl_days": 7,
     "max_open_invites": 3,
     "validity_days": 365,
+    "fix_check": {
+      "require_challenge": true,
+      "challenge_ttl_s": 120,
+      "min_fixes": 3,
+      "max_fixes": 8,
+      "min_span_s": 2,
+      "max_clock_skew_s": 30,
+      "still_epsilon_m": 0.05,
+      "max_speed_mps": 50,
+      "status": "initial_hypothesis_unvalidated",
+      "source": "location spoofing hardening, 5 December 2026: plausibility checks and replay protection; a failed check gives INCONCLUSIVE, never a rejection (FR-A-08)"
+    },
     "source": "12_locality/Locality_Design_A11.md Â§3.3"
   },
   "scheduler_b13": {
@@ -335,6 +348,8 @@
       },
       "keyword_only_relevance": "normalised keyword score alone (FR-S-02 fallback)",
       "min_relevance": 0.25,
+      "prefix_min_chars": 3,
+      "alt_name_similarity": 0.5,
       "source": "Overview Â§4 Tier 1; FR-S-01, FR-S-02; ADR-0016"
     },
     "weights": {

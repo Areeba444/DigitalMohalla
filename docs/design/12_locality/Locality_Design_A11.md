@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Owner | Student 1 (locality) |
-| Version | 1.0, 11 October 2026 |
+| Version | 1.1, 5 December 2026 (§3.4 added: one-time challenge and multi-fix check against replayed and simulated fixes; config 1.3.8) |
 | Status | Method chosen by Student 1 (geofence + invitation). Whether it is built in iteration 1 (Slice C) or iteration 2 is decided at the D-11 gate. Awaiting second-member review (A14). |
 | Sources | Overview §1 (locality verification and privacy, six test cases), Post-Defence Direction (Problem Validation), §5.13 (location spoofing); UC-A3, UC-A4, UC-B5 step 4 and ext 4a/4b; FR-A-06 to FR-A-08, FR-A-13; NFR-PR-01, NFR-PR-02, NFR-Q-04; ES-09, ES-10 |
 | Files | this document; `locality_rule.py` (reference implementation of the rule); `test_locality_cases.py` and `locality_test_results.md` (**18/18 pass**) |
@@ -58,7 +58,7 @@ A moderator of the community (or an admin) can then record a `MODERATOR_APPROVAL
 
 ### 3.2 How the signals are produced
 
-- **Geofence signal.** The app takes one fix with permission. The server compares it with the community's coarse `boundary_polygon` in memory, then discards it. If the reported accuracy is worse than `MAX_ACCURACY_M` the signal is UNAVAILABLE. If the fix is within max(`MIN_MARGIN_M`, accuracy) of the boundary it is NEAR_BOUNDARY. Otherwise it is INSIDE or OUTSIDE. A mock-location provider reported by the device sets `mock_provider_detected`.
+- **Geofence signal.** The app takes a few fixes with permission after a one-time challenge (§3.4); the server checks them and combines them into one fix (median position, worst accuracy). The server compares it with the community's coarse `boundary_polygon` in memory, then discards it. If the reported accuracy is worse than `MAX_ACCURACY_M` the signal is UNAVAILABLE. If the fix is within max(`MIN_MARGIN_M`, accuracy) of the boundary it is NEAR_BOUNDARY. Otherwise it is INSIDE or OUTSIDE. A mock-location provider reported by the device sets `mock_provider_detected`.
 - **Invitation.** A verified (approved) member issues a single-use code for their own community, valid for `INVITE_TTL_DAYS`, with at most `MAX_OPEN_INVITES` open codes each. Only the code's SHA-256 hash is stored. An invalid, expired, used, self-issued or other-community code is an error the member can retry (UC-A3 3d).
 - **Duplicate-account signal.** This comes from the registration device / IP signal that FR-A-03 already records, where legitimately available (Overview §5.13).
 - **Re-verification.** A result is valid for `VALIDITY_DAYS`, which implements "verified once or periodically". After that, the request-time check returns INCONCLUSIVE, not negative.
@@ -75,13 +75,34 @@ A moderator of the community (or an admin) can then record a `MODERATOR_APPROVAL
 
 These are starting values to be measured, like every engine parameter (Overview §5.6). NFR-Q-04 reports false accepts and false rejects on the test cases.
 
+### 3.4 Hardening against replayed and simulated fixes (added 5 December 2026)
+
+A single fix can be replayed (a recorded "good" request sent again) or produced by an app that simulates GPS without reporting a mock provider. Before the decision table runs, the server now checks the fixes themselves:
+
+1. **One-time challenge.** The app first calls `POST /communities/{id}/location-challenge`. The server returns a token signed with HMAC-SHA256, tied to this member, this community and the time it was issued, valid for `challenge_ttl_s`. A token is accepted once; a forged, expired, reused or someone else's token is `challenge_invalid`.
+2. **Several timed fixes.** The app sends `min_fixes` to `max_fixes` fixes about a second apart, each with the time the device took it. The server rejects the set when there are too few, when any fix is outside the challenge window (± `max_clock_skew_s`), when timestamps repeat or cover less than `min_span_s`, when every fix is identical in position (within `still_epsilon_m`) and accuracy (real GPS always jitters), or when two fixes imply a speed above `max_speed_mps`.
+
+A set that fails is **not usable**, so the geofence signal is UNAVAILABLE and the outcome INCONCLUSIVE: a moderator decides (FR-A-08). Nothing is rejected automatically, because a careful spoofer can still pass these checks and a genuine phone can occasionally fail one. A mock-location flag on any fix still gives CONFLICTING. A lone fix sent without a challenge (an old client or a script) is treated the same way, reason `no_challenge`. The reason word goes to the membership audit row (`audit_log.new_value.fix_check`); no coordinate is stored, so the schema and the decision table are unchanged.
+
+| Parameter (`locality_a11.fix_check`) | Initial value | Basis |
+|---|---|---|
+| `require_challenge` | true | A lone fix cannot be tied to this attempt |
+| `challenge_ttl_s` | 120 s | Long enough for a slow fix indoors |
+| `min_fixes` / `max_fixes` | 3 / 8 | Three fixes about 1 s apart take about 3 s |
+| `min_span_s` | 2 s | Fixes must be spread over time |
+| `max_clock_skew_s` | 30 s | Phone clocks drift a little from the server |
+| `still_epsilon_m` | 0.05 m | Below real GPS jitter |
+| `max_speed_mps` | 50 m/s | Faster than any person moving between fixes |
+
+Options considered and not chosen: Play Integrity or SafetyNet attestation (needs a Google Cloud project and fails on web, which is a supported client), Wi-Fi or cell-tower checks (more personal data, against NFR-PR-01), and rejecting automatically on a failed check (against FR-A-08). Code: `backend/app/domain/membership/fix_check.py`; tests TC-315 to TC-318 and TC-320 to TC-322.
+
 ## 4. The six test cases (Overview §1)
 
 Full input / expected / actual table: `locality_test_results.md` (generated by `test_locality_cases.py`; synthetic coordinates).
 
 | Case | What is tested | Expected behaviour | IDs |
 |---|---|---|---|
-| GPS spoofing | Mock-location provider; undetected spoof without an invitation; spoof that lands far away | CONFLICTING when detected or contradicted; never VERIFIED without a real invitation | L1a–c |
+| GPS spoofing | Mock-location provider; undetected spoof without an invitation; spoof that lands far away; replayed or frozen fixes (§3.4) | CONFLICTING when detected or contradicted; INCONCLUSIVE when the fixes are not plausible; never VERIFIED without a real invitation | L1a–c, TC-315 to TC-318 |
 | Boundary users | Just inside / just outside the edge; well inside | NEAR_BOUNDARY → INCONCLUSIVE (not CONFLICTING); well inside + invitation → VERIFIED | L2a–c |
 | Visitors | Inside, no invitation | INCONCLUSIVE → moderator | L3 |
 | Location-permission refusal | No fix, valid invitation | INCONCLUSIVE with `permission_refused`; never negative | L4 |
@@ -96,14 +117,15 @@ Also covered: four invitation errors (E1–E4), the privacy check that no coordi
 
 | Data | Stored? | Where |
 |---|---|---|
-| Device coordinates, accuracy | **No**: used in memory during the check | — |
+| Device coordinates, accuracy, fix times | **No**: used in memory during the check | — |
+| Why fixes were not usable (one reason word, §3.4) | Yes | `audit_log.new_value.fix_check` |
 | Coarse geofence signal (INSIDE / NEAR_BOUNDARY / OUTSIDE / UNAVAILABLE), outcome, flags, time | Yes | `locality_verification` |
 | Invitation code | Only its SHA-256 hash | `invitation` |
 | Community boundary polygon | Yes (community data, not personal) | `community.boundary_polygon` |
 | Exact address | **No**; profiles reject or coarsen it (FR-A-13) | — |
 | Exact meeting point | Shared only after acceptance, between the two parties | chat (iteration 3) |
 
-Request logs must not record the body of the locality request, which contains the fix (privacy test suite 14). Retention of coarse results is still open (NFR-PR-02).
+Request logs must not record the body of the locality request, which contains the fixes (privacy test suite 14). Retention of coarse results is still open (NFR-PR-02).
 
 ## 6. Effect on other artefacts
 

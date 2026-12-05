@@ -346,7 +346,7 @@ export default function Borrow() {
           )}
           <Row gap={space.sm} style={{ marginTop: 8 }}>
             <T v="xs" color="text3" style={{ flex: 1 }}>
-              Roman Urdu works too, for example “deg”, “seedhi” or “barma”.
+              Search matches the start of a word (“boo” finds books) and close spellings.
             </T>
             <Pressable onPress={() => setShowRecent(!showRecent)} accessibilityLabel="Recent searches">
               <Row gap={4} align="center">
