@@ -11,6 +11,7 @@ counter-offer -> handover -> return -> completed, with extensions, no-shows, dis
 resolution, holds, and the outcomes each close sends to the engine (FR-B-15).
 """
 
+import time
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
@@ -34,6 +35,7 @@ from app.domain.lifecycle.ports import (
     IAssess,
     LifecycleStore,
     TransactionView,
+    run_with_deadline,
 )
 from app.domain.lifecycle.transition_table import TransitionTable
 from app.domain.moderation.decisions import Decision, InvalidDecision, plan
@@ -168,7 +170,8 @@ class BorrowingService:
             config_version=self.config_version,
             duration_days=view.duration_days,
         )
-        future = _engine_pool.submit(self.engine.assess, request)
+        deadline = time.monotonic() + self.engine_timeout_s  # the engine stops itself here (A13)
+        future = _engine_pool.submit(run_with_deadline, deadline, self.engine.assess, request)
         try:
             return future.result(timeout=self.engine_timeout_s)
         except FutureTimeout as exc:

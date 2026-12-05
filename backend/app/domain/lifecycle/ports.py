@@ -4,7 +4,10 @@ Slice A runs with stubs behind these interfaces; later slices replace them witho
 lifecycle service (class model, design reasoning).
 """
 
+import time
+from collections.abc import Callable
 from contextlib import AbstractContextManager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 from uuid import UUID
@@ -12,6 +15,34 @@ from uuid import UUID
 
 class EngineTimeout(Exception):
     """The assurance engine did not answer within `engine_timeout_ms` (FR-T-07)."""
+
+
+# A Python thread cannot be stopped from outside, so the engine stops itself: the lifecycle service
+# runs each assessment with a deadline, the engine calls check_deadline() between its steps and in
+# the k-hop search, and every evidence query gets a statement timeout of the time that is left.
+_deadline: ContextVar[float | None] = ContextVar("engine_deadline", default=None)
+
+
+def run_with_deadline[R](deadline: float, fn: Callable[..., R], *args: Any) -> R:
+    """Runs fn(*args) with a time.monotonic() deadline visible to check_deadline()."""
+    token = _deadline.set(deadline)
+    try:
+        return fn(*args)
+    finally:
+        _deadline.reset(token)
+
+
+def remaining_ms() -> int | None:
+    """Milliseconds left before the deadline (at least 1), or None when no deadline is set."""
+    d = _deadline.get()
+    return None if d is None else max(1, int((d - time.monotonic()) * 1000))
+
+
+def check_deadline() -> None:
+    """Raises EngineTimeout once the current assessment's deadline has passed."""
+    d = _deadline.get()
+    if d is not None and time.monotonic() > d:
+        raise EngineTimeout("assessment stopped at its deadline")
 
 
 @dataclass(frozen=True)
