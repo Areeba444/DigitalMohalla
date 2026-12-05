@@ -1,6 +1,6 @@
 # Prototype ↔ backend API map
 
-Checked against `iteration2/slice3` (commit de20418), which has 55 endpoints. Every endpoint below has a screen. The mock data in `js/data.js` uses the field names and enum values of the response models in `backend/app/api/schemas.py`. Open **Screens** in the app to jump to any route listed here.
+Checked against `iteration2/slice3` (commit de20418), which has 55 endpoints. Two endpoints added on 5 December 2026 (`GET /auth/me`, `POST /communities/{id}/location-challenge`) are listed below too, giving 57. Every endpoint below has a screen. The mock data in `js/data.js` uses the field names and enum values of the response models in `backend/app/api/schemas.py`. Open **Screens** in the app to jump to any route listed here.
 
 ## Accounts and communities (Module 1)
 
@@ -8,8 +8,10 @@ Checked against `iteration2/slice3` (commit de20418), which has 55 endpoints. Ev
 | --- | --- | --- | --- |
 | `POST /auth/register` | Register (W8) | `#/register` | Answers `202` with one generic message, whether or not the e-mail is already registered |
 | `POST /auth/login` | Log in | `#/login` | Interim sign-in. E-mail/phone OTP is iteration 3 |
+| `GET /auth/me` | Top bar, profile, console guard | every signed-in page | Display name, platform role, memberships, `can_moderate`, `is_admin`; no e-mail or location. A `401` anywhere signs the app out with a "session ended" notice |
 | `GET /communities` | Find your mohalla (W9) | `#/join` | Shows `member_count`, `join_code`, `methods`, `has_boundary` and your membership status (`APPROVED`, `PENDING`, `REJECTED`) |
-| `POST /communities/{id}/join` | Location + invitation (W10) | `#/join/c1/verify` | Sends a one-time `fix` or `permission_refused`, plus an optional `invitation_code` |
+| `POST /communities/{id}/location-challenge` | Location + invitation (W10) | `#/join/c1/verify` | A single-use challenge (120 s) with `min_fixes` and `interval_ms`; asked for just before the location check (added 5 December 2026) |
+| `POST /communities/{id}/join` | Location + invitation (W10) | `#/join/c1/verify` | Sends the `challenge` with 3 timed `fixes` (or `permission_refused`), plus an optional `invitation_code`. A lone `fix` without a challenge, or fixes that are replayed or not plausible, give INCONCLUSIVE (moderator decides) |
 | ↳ `JoinOut.locality` | Results | `#/join/c1/result/{VERIFIED,INCONCLUSIVE,CONFLICTING}` | Uses the backend's own `LOCALITY_WORDS` sentences. `VERIFIED` = inside the boundary + a valid invitation |
 | `POST /communities/{id}/invitations` | Invite a neighbour | `#/invite` | The code is shown once. It lasts 7 days, and a member can hold at most 3 open codes |
 | `GET /moderation/memberships` | Join requests (W11) | `#/mod/members` | Shows only the coarse `locality_outcome`, `boundary_signal`, `invitation_used`, `permission_refused`, `mock_provider_detected`, `duplicate_suspected` |

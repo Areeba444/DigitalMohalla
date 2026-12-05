@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Owner | All three students, each for their own packages (plan A7): Fatima Khursheed (Modules 1, 3, the indirect-trust part of 5, search retrieval), Areeba Javed (Module 5, search ranking, Module 7; drawn by Fatima for Areeba's sign-off), Minahil Kashif (Modules 9, 10, uploads, search logging). Domain model: all three |
-| Version | 3.0 draft, 13 November 2026. 2.0 (3 November) showed only the iteration 2 additions; 2.1 (13 November) drew them per student on two pages; 3.0 draws **one class diagram for the whole system** |
+| Version | 3.1, 5 December 2026: MembershipService gains `location_challenge` and runs the timed-fix check before the verifier (Locality design §3.4). 3.0 draft, 13 November 2026. 2.0 (3 November) showed only the iteration 2 additions; 2.1 (13 November) drew them per student on two pages; 3.0 draws **one class diagram for the whole system** |
 | Status | Draft for review by all three students |
 | Files | `class_diagram.drawio` (+ `class_diagram.png`, `class_diagram.pdf`), built by `generate_class_diagram.py`; `domain_model.drawio` (`generate_class_model.py`) |
 | Iteration 1 versions | `archive_v1/class_diagram_s1_iteration1.drawio`, `class_diagram_s2_iteration1.drawio`, `class_diagram_s3_iteration1.drawio`, `domain_model_iteration1.drawio` |

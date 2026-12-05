@@ -2,7 +2,7 @@
 
 | Field | Value |
 | :---- | :---- |
-| Version | 1.4 draft (iteration 2, DA-03 and DA-20, Student 3, drafted with Claude Code, review by Student 1 pending). v1.3: v1.2 plus the integration decisions of 2026-10-11 |
+| Version | 1.4 draft, FR-A-07 note added 5 December 2026 (location challenge and timed fixes; no requirement changed) (iteration 2, DA-03 and DA-20, Student 3, drafted with Claude Code, review by Student 1 pending). v1.3: v1.2 plus the integration decisions of 2026-10-11 |
 | Date | 2026-11-07 (v1.1: 2026-10-10; v1.2 and v1.3: 2026-10-11) |
 | Authors | Team Digital Mohalla (v1.1 edits drafted with Claude; reviewed by: Fatima Khursheed, Areeba Javed, Minahil Kashif) |
 | Status | Requirements baseline: ADR-0001 to ADR-0005 accepted on 2026-10-11; ADR-0007 and ADR-0008 accepted for integration (Students 2 and 3 to initial) |
@@ -27,7 +27,7 @@
 | FR-A-04 | Authenticate users, create and invalidate sessions, show a generic error on invalid credentials, lock temporarily after repeated failures (default 5), and support password reset and "log out of all devices". | Member | A2 | ENAB |
 | FR-A-05 | Deny login to suspended or banned accounts with a reason category and appeal route, redirect unverified accounts to verification, and require re-verification on a new device. | System | A2 | ENAB |
 | FR-A-06 | List communities (nearby if coarse location is permitted, otherwise by name or code) and show each community's rules and available verification methods. | Member | A3 | CORE |
-| FR-A-07 | Verify locality with the method selected in design step A11 (a one-time coarse geofence check plus an invitation from a verified member, a moderator deciding anything inconclusive or conflicting), chosen by comparing the candidate methods (Overview §1) on false accepts and rejects, privacy, spoofing resistance and cost. Store only the coarse community and verification outcome, and never store raw location traces or exact addresses. | Member | A3, Overview §1 | CORE |
+| FR-A-07 | Verify locality with the method selected in design step A11 (a one-time coarse geofence check plus an invitation from a verified member, a moderator deciding anything inconclusive or conflicting; since 5 December 2026 the fix is a few timed fixes sent with a one-time server challenge, and fixes that are replayed or not plausible count as unavailable, so a moderator decides: Locality design §3.4), chosen by comparing the candidate methods (Overview §1) on false accepts and rejects, privacy, spoofing resistance and cost. Store only the coarse community and verification outcome, and never store raw location traces or exact addresses. | Member | A3, Overview §1 | CORE |
 | FR-A-08 | Treat locality outcomes as three-valued: verified, insufficient/inconclusive (e.g. permission refused, boundary case), or conflicting (possible spoofing). Inconclusive and conflicting outcomes go to moderator review and are never auto-rejected. | System | A3 (3a to 3c) | CORE |
 | FR-A-09 | Create membership requests as Pending, block duplicate requests, and handle closed or full communities. *v1.4 [proposed]: auto-approval for open-join communities is deferred to iteration 3; until then a moderator decides every request after the locality check, so no community bypasses locality (I-10 closed).* | Member | A3 | CORE |
 | FR-A-10 | Give moderators a membership queue showing locality evidence and flags, and let them approve, reject or request more information, with a mandatory reason, limited to their own community. | Moderator | A4 | CORE |
