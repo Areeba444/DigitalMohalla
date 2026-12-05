@@ -74,8 +74,7 @@ jobs:
       - name: Security scan (bandit)
         run: uv run bandit -q -r app
 
-      - name: Known vulnerabilities in dependencies (pip-audit, warning only)
-        continue-on-error: true
+      - name: Known vulnerabilities in dependencies (pip-audit, blocking)
         run: uv run pip-audit
 
       - name: Tests (unit, integration with PostgreSQL, data generator, dataset load)
@@ -123,9 +122,8 @@ jobs:
       - name: Tests (Jest)
         run: npx jest --ci
 
-      - name: Known vulnerabilities in dependencies (npm audit, warning only)
-        continue-on-error: true
-        run: npm audit --audit-level=high
+      - name: Known vulnerabilities in production dependencies (npm audit, blocking; reviewed exceptions in audit-allowlist.json)
+        run: npm audit --omit=dev --json | node scripts/audit-gate.mjs
 
   api-client:
     name: API client in sync
@@ -162,3 +160,17 @@ jobs:
         run: |
           git diff --exit-code -- frontend/src/api/openapi.json frontend/src/api/schema.d.ts \
             || (echo "::error::The API changed. Run scripts/export_openapi.py and npm run api:generate, then commit both files." && exit 1)
+
+  image:
+    name: API image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the Docker image Render deploys (with the embedding model baked in)
+        run: docker build -t dm-api backend
+
+      - name: The model loads offline as the app user (it is in the image, not downloaded at start)
+        run: >-
+          docker run --rm --network none --entrypoint python dm-api -c
+          "from app.infra.embedding import FastEmbedProvider; FastEmbedProvider('BAAI/bge-small-en-v1.5').embed(['ladder'])"
