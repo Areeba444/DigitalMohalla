@@ -412,6 +412,59 @@ def test_tc169_reversal_keeps_both_decisions(client: TestClient, m: M, engine: E
     assert kinds == ["REJECTED", "REVERSED"]
 
 
+def test_tc337_revoking_the_last_membership_lowers_the_verification_level(
+    client: TestClient, m: M, engine: Engine
+) -> None:
+    """Input: two members approved by moderator 1 in the moderated community; the first is also
+    approved in the OPEN community. Moderator 2 revokes both moderated approvals (M07).
+    Expected: the first stays COMMUNITY_VERIFIED (one approved membership left); the second drops
+    to CONTACT_VERIFIED, with a verification_lowered audit row."""
+
+    def approved_then_revoked(email: str) -> str:
+        mid = join(client, email, m.moderated, fix=fix()).json()["membership_id"]
+        url = f"/api/v1/moderation/memberships/{mid}/decision"
+        body = {"kind": "APPROVED", "reason": "Known"}
+        assert client.post(url, json=body, headers=login(client, m.mod1)).status_code == 200
+        with engine.connect() as c:
+            approval = c.execute(
+                text("SELECT id FROM membership_decision WHERE membership_id = :m"), {"m": mid}
+            ).scalar_one()
+        body = {"kind": "REVERSED", "reason": "Moved away", "reverses_decision_id": str(approval)}
+        r = client.post(url, json=body, headers=login(client, m.mod2))
+        assert r.status_code == 200 and r.json()["status"] == "REVOKED", r.text
+        return str(mid)
+
+    def level(uid: UUID) -> str:
+        with engine.connect() as c:
+            return str(
+                c.execute(
+                    text("SELECT verification_level::text FROM app_user WHERE id = :u"), {"u": uid}
+                ).scalar_one()
+            )
+
+    kept_email, kept = applicant(engine)
+    code = invitation(client, m, m.open_)
+    opn = join(client, kept_email, m.open_, fix=fix(), invitation_code=code)
+    assert opn.json()["status"] == "APPROVED", opn.text
+    approved_then_revoked(kept_email)
+    assert level(kept) == "COMMUNITY_VERIFIED"
+
+    lost_email, lost = applicant(engine)
+    mid = approved_then_revoked(lost_email)
+    assert level(lost) == "CONTACT_VERIFIED"
+    with engine.connect() as c:
+        assert (
+            c.execute(
+                text(
+                    "SELECT count(*) FROM audit_log WHERE action = 'verification_lowered' "
+                    "AND target_id = :m"
+                ),
+                {"m": mid},
+            ).scalar_one()
+            == 1
+        )
+
+
 def test_tc170_open_community_approves_only_a_verified_check(
     client: TestClient, m: M, engine: Engine
 ) -> None:

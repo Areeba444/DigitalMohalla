@@ -119,6 +119,8 @@ class MembershipStore(Protocol):
 
     def raise_verification(self, user_id: UUID, level: str) -> None: ...
 
+    def lower_verification_if_no_membership(self, user_id: UUID) -> bool: ...
+
     def activate_account(self, user_id: UUID) -> None: ...  # interim, registration_a1
 
     def insert_decision(
@@ -383,6 +385,16 @@ class MembershipService:
             self._approve_effects(m["id"], m["user_id"], actor_id)
         else:
             self.store.set_status(m["id"], "REVOKED")
+            # M07: COMMUNITY_VERIFIED comes from an approved membership, so it goes when the last
+            # one is revoked. CONTACT_VERIFIED is the level below it that no membership gives.
+            if self.store.lower_verification_if_no_membership(m["user_id"]):
+                self.store.audit(
+                    actor_id=actor_id,
+                    authorisation=authorisation,
+                    action="verification_lowered",
+                    membership_id=m["id"],
+                    new_value={"verification_level": "CONTACT_VERIFIED"},
+                )
         self.store.audit(
             actor_id=actor_id,
             authorisation=authorisation,
@@ -412,7 +424,7 @@ class MembershipService:
             self.store.insert_moderator_approval(
                 membership_id, approver, self.now + timedelta(days=self.cfg.validity_days)
             )
-        # basic_community = COMMUNITY_VERIFIED (Assurance_Data_Dictionary.md); never lowered here
+        # basic_community = COMMUNITY_VERIFIED (Assurance_Data_Dictionary.md); lowered on revoke (M07)
         self.store.raise_verification(user_id, "COMMUNITY_VERIFIED")
         if not self.otp_built:  # interim: approval in a community activates a registered account
             self.store.activate_account(user_id)
