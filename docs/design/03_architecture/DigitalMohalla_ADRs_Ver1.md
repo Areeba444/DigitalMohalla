@@ -262,6 +262,8 @@ A request that is held again after clearance (for example, the re-run assessment
 - One new secret (the storage credentials) lives in the hosting provider's environment settings, never in the repository.
 - Changed: component diagram (StoragePort), deployment diagram (object store node), class diagram S3, test plan suite 27, FR/NFR v1.4 (upload size limit as a configured value).
 
+**Amendment, 2026-12-06 (review of iteration 2; proposed, needs the same sign-off as the ADR).** No object-store provider was chosen, so the deployed API refused every photo (no `STORAGE_DIR` on Render) and handovers ran checklist-only. Until a provider is chosen, the deployed adapter is `DatabaseStorage`: the re-encoded bytes (metadata already removed) go in a `photo_blob` table on Neon (migration 0006), behind the same `StoragePort`, random keys and signed links. The total is capped by `PHOTO_DB_MAX_MB` (300 MB of Neon's free 512 MB); over the cap an upload answers 503 and the checklist goes on alone, as FR-B-11 allows. This departs from "outside the database" in the title on purpose: it keeps the evidence across redeploys at no cost and with no new secret. An S3-compatible adapter remains the path if photo volume outgrows the cap. Test TC-336.
+
 ---
 
 ## ADR-0015: Counter-offer as internal transitions of ASSESSED
@@ -301,26 +303,45 @@ A request that is held again after clearance (for example, the re-run assessment
 - New dependencies, the model and its runtime, go on Form 13 with their licences.
 - An English-trained model will miss pure Roman Urdu queries; `search_terms` and keyword search cover the common names, and the labelled query set measures the gap.
 
+**Implementation note, 2026-12-06.** The memory test of point 3: `BAAI/bge-small-en-v1.5` (384 dimensions) with the API loaded uses about 320 MB resident, inside the 512 MB free instance with one worker. The model is downloaded when the Docker image is built (`FASTEMBED_CACHE_PATH`), so a cold start needs no network, and `EMBEDDING_MODEL` is set in `render.yaml`. If the model fails to load, search stays keyword-only (FR-S-02). New listings are embedded after they are saved.
+
+---
+
+## ADR-0017: A loan is on time when the borrower starts the return by the due date
+
+**Status:** Proposed, 2026-12-06 (review of iteration 2, finding A1). Built in migration 0005; needs all three signatures because it changes when an outcome counts as a success.
+
+**Context.** "On time" was measured three ways. A normal close compared `return_confirmed` with `due_at`; the dispute path compared `return_initiated` with the requested end date; the outcome extractor's documentation said `return_initiated`. `return_confirmed` is written only after the lender's return checklist and the borrower's confirmation, so a lender who checked the item late made the borrower late. The dispute path also ignored approved extensions.
+
+**Decision.** A loan is returned on time when the borrower's `return_initiated` event is at or before `due_at`, which already includes approved extensions. The same rule applies to a normal close (the database check on `transaction_closed`, migration 0005, and `BorrowingService`), to a dispute resolved after the return started (`infra/db/outcomes.py`), to the dataset generator and to its validator. No event type, field or state changes; events already stored are not re-checked.
+
+**Alternatives considered.** (a) Keep `return_confirmed`: penalises the borrower for the lender's delay. (b) The lender's return checklist time: same problem. (c) A grace period after `due_at`: a tunable that nothing in the requirements asks for; can be added to `engine.json` later if pilots show it is needed.
+
+**Consequences.**
+- In the extended dataset tier 12 loans (all with a dispute that was withdrawn before the return was confirmed) change from late to on time; mini and standard are unchanged. Evaluation figures computed on the extended tier before 6 December should be re-run.
+- Test TC-334; the dataset validator checks the same rule.
+
 ---
 
 ## Sign-off
 
-Agreed in team discussion on 2026-10-11 (recorded by Student 1). Each member should add their initials.
+Agreed in team discussion on 2026-10-11 (recorded by Student 1). Each member should add their initials. "Built on `main`" shows what is already implemented, so a pending signature is agreement with work that exists, not with a plan. ADR-0010 (R3/R4 order) waits for the supervisor.
 
-| ADR | Student 1 | Student 2 | Student 3 | Date accepted |
-| :--- | :--- | :--- | :--- | :--- |
-| ADR-0001 | agreed | agreed | agreed | 2026-10-11 |
-| ADR-0002 (amended wording) | agreed | agreed | agreed | 2026-10-11 |
-| ADR-0003 | agreed | agreed | agreed | 2026-10-11 |
-| ADR-0004 | agreed | agreed | agreed | 2026-10-11 |
-| ADR-0005 | agreed | agreed | agreed | 2026-10-11 |
-| ADR-0006 (experimental) | agreed | agreed | agreed | 2026-10-13 |
-| ADR-0007 | accepted (integration lead) | pending | pending | 2026-10-11 (for integration) |
-| ADR-0008 | accepted (integration lead) | pending | pending | 2026-10-11 (for integration) |
-| ADR-0009 (proposed) | pending | pending | proposed | — |
-| ADR-0011 (proposed) | proposed | pending | pending | — |
-| ADR-0012 (proposed) | proposed | pending | pending | — |
-| ADR-0013 (proposed) | proposed | pending | pending | — |
-| ADR-0014 (proposed) | pending | pending | proposed | — |
-| ADR-0015 (proposed) | proposed | pending | pending | — |
-| ADR-0016 (proposed) | proposed | pending | pending | — |
+| ADR | Student 1 | Student 2 | Student 3 | Date accepted | Built on `main` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| ADR-0001 | agreed | agreed | agreed | 2026-10-11 | yes (iteration 1) |
+| ADR-0002 (amended wording) | agreed | agreed | agreed | 2026-10-11 | yes (iteration 1) |
+| ADR-0003 | agreed | agreed | agreed | 2026-10-11 | yes (iteration 1) |
+| ADR-0004 | agreed | agreed | agreed | 2026-10-11 | yes (iteration 1) |
+| ADR-0005 | agreed | agreed | agreed | 2026-10-11 | yes (iteration 1) |
+| ADR-0006 (experimental) | agreed | agreed | agreed | 2026-10-13 | yes (iteration 1) |
+| ADR-0007 | accepted (integration lead) | pending | pending | 2026-10-11 (for integration) | yes (iteration 1) |
+| ADR-0008 | accepted (integration lead) | pending | pending | 2026-10-11 (for integration) | yes (iteration 1) |
+| ADR-0009 (proposed) | pending | pending | proposed | — | yes (PR #79) |
+| ADR-0011 (proposed) | proposed | pending | pending | — | yes (Render and Neon live) |
+| ADR-0012 (proposed) | proposed | pending | pending | — | yes (PR #79; scheduled-jobs workflow) |
+| ADR-0013 (proposed) | proposed | pending | pending | — | yes (PR #79) |
+| ADR-0014 (proposed) | pending | pending | proposed | — | yes (PR #79; amendment in PR #87) |
+| ADR-0015 (proposed) | proposed | pending | pending | — | yes (PR #79) |
+| ADR-0016 (proposed) | proposed | pending | pending | — | yes (PR #79, #84, #87) |
+| ADR-0017 (proposed) | pending | pending | pending | — | yes (PR #87) |

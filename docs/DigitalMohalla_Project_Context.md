@@ -4,8 +4,24 @@
 | :--- | :--- |
 | Purpose | Single handoff document for coding with Claude Code. Put it at the repo root as `CLAUDE.md`, or keep it in `docs/` and point to it from `CLAUDE.md`. |
 | Compiled | 2026-10-11, from the project files and planning work to date (compiled with Claude; reviewed by: Fatima Khursheed, Areeba Javed, Minahil Kashif) |
-| Current stage | Iteration 1 (FYP-1 Mid). Part A (design) done by the team's account. Part B (implementation) starts now. |
+| Current stage | Iteration 2 (FYP-1 Final), built and on `main` (6 December 2026). §0 below gives the iteration 2 state; §9 and §10 describe iteration 1 and are kept as its record. |
 | Source of truth | The project files listed in §17. Where this summary and a source file disagree, the source file wins; flag the conflict. |
+
+---
+
+## 0. Iteration 2 state (6 December 2026)
+
+What is built on `main`, deployed on Render (API and web app) with Neon PostgreSQL 16:
+
+- **Lifecycle:** schema v2.5 (Alembic 0001 to 0006); lifecycle v3 with 14 states and 39 leaf transition rows (29 transitions plus 8 internal ones; iteration 1 had 34 rows), counter-offer (ADR-0015), extensions, no-shows, dispute exits by item possession (ADR-0009), information requests, appeals and reversals. A loan is on time when the borrower starts the return by the due date, extensions included (ADR-0017).
+- **Assurance engine:** engine config 1.3.8 (`backend/config/engine.json`); Algorithms 1 to 4 with per-role evidence, the five manipulation signals and the retaliation check; the engine stops itself at `engine_timeout_ms` (FR-T-07).
+- **Search (Module 4):** keyword search with Roman Urdu terms and close spellings, meaning-based search with `BAAI/bge-small-en-v1.5` on pgvector, and Algorithm 5 re-ranking (ADR-0016).
+- **Membership and locality:** communities with coarse boundaries, invitations, moderator decisions, and the A11 location challenge with timed fixes.
+- **Uploads:** photos re-encoded without metadata, kept in PostgreSQL when deployed (ADR-0014 amendment).
+- **App:** the native Expo app (Android and web) following the v3 prototype, with the moderator console.
+- **Process:** CI runs ruff, mypy over `app`, bandit, blocking dependency audits, the test suites with a 90% coverage floor, and a Docker image build. Tests and their results are in `design/14_testing/Test_Plan.md`; dependencies in `design/00_management/Form13_Dependency_Register.md`; AI use in `ai-usage-log.md`.
+
+Open with the supervisor (not decided here): the R3/R4 order for a high-value newcomer (ADR-0010), OPEN joining against FR-A-09, and the ES-09/ES-10 definition.
 
 ---
 
