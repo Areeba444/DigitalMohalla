@@ -1,0 +1,12 @@
+{
+  "about": "Production advisories accepted after review (Form 13). Each entry needs a reason and an expiry date; an expired entry fails CI again.",
+  "advisories": [
+    {
+      "id": "GHSA-qr28-fpjm-wq7f",
+      "package": "decode-uri-component",
+      "via": "expo-router > query-string@7",
+      "reason": "Denial of service from malformed percent-encoding, inside the app's own URL parsing on the user's device; no server decodes untrusted input with it. The fixed release (0.5.1) is ESM-only and breaks query-string@7, which expo-router requires.",
+      "expires": "2027-03-31"
+    }
+  ]
+}

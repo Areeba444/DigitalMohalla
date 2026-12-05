@@ -1,17 +1,20 @@
 """PostgreSQL evidence for the assurance engine (EvidenceSource in domain/assurance/engine).
 
 Each read uses its own short connection: the engine runs in a worker thread with a timeout, apart
-from the command's own transaction, and reads only committed history.
+from the command's own transaction, and reads only committed history. Each query is limited to the
+time the assessment has left, so a slow query cannot keep the worker busy after a timeout (A13).
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Engine, text
+from sqlalchemy import Connection, Engine, text
 
 from app.domain.assurance.detection.manipulation import Complaint, ReviewSnapshot
 from app.domain.assurance.engine import OutcomeSnapshot
+from app.domain.lifecycle.ports import remaining_ms
 from app.infra.db.trust_graph import load_graph
 
 
@@ -19,8 +22,19 @@ class PostgresEvidenceSource:
     def __init__(self, db: Callable[[], Engine]) -> None:
         self.db = db
 
-    def borrower_outcomes(self, borrower_id: UUID) -> list[OutcomeSnapshot]:
+    @contextmanager
+    def _connect(self) -> Iterator[Connection]:
+        """A short connection whose queries stop when the assessment's time is up (A13)."""
         with self.db().connect() as c:
+            ms = remaining_ms()
+            if ms is not None:  # local to this connection's transaction, so the pool stays clean
+                c.execute(
+                    text("SELECT set_config('statement_timeout', :ms, true)"), {"ms": str(ms)}
+                )
+            yield c
+
+    def borrower_outcomes(self, borrower_id: UUID) -> list[OutcomeSnapshot]:
+        with self._connect() as c:
             rows = c.execute(
                 text(
                     "SELECT occurred_at, success, status::text, category_id, value_band::text, "
@@ -33,12 +47,12 @@ class PostgresEvidenceSource:
         return [OutcomeSnapshot(r[0], r[1], r[2], r[3], r[4], float(r[5]), r[6]) for r in rows]
 
     def trust_graph(self) -> dict[str, dict[str, float]]:
-        with self.db().connect() as c:
+        with self._connect() as c:
             return load_graph(c, "BORROWER", "ON_TIME_RETURN")
 
     def open_dispute(self, borrower_id: UUID) -> bool:
         """A live dispute on any loan where the borrower is a party, in either role."""
-        with self.db().connect() as c:
+        with self._connect() as c:
             return bool(
                 c.execute(
                     text(
@@ -54,7 +68,7 @@ class PostgresEvidenceSource:
     def resolved_disputes_since(self, borrower_id: UUID, since: datetime) -> int:
         """Disputes raised against the borrower on their loans and closed by a moderator since
         `since`. A dispute the borrower raised (a complaint, as in ES-05) is not held against them."""
-        with self.db().connect() as c:
+        with self._connect() as c:
             return int(
                 c.execute(
                     text(
@@ -68,7 +82,7 @@ class PostgresEvidenceSource:
             )
 
     def verification_ok(self, borrower_id: UUID, item_id: UUID) -> bool:
-        with self.db().connect() as c:
+        with self._connect() as c:
             return bool(
                 c.execute(
                     text(
@@ -82,7 +96,7 @@ class PostgresEvidenceSource:
     def display_names(self, user_ids: list[str]) -> dict[str, str]:
         if not user_ids:
             return {}
-        with self.db().connect() as c:
+        with self._connect() as c:
             rows = c.execute(
                 text("SELECT id::text, display_name FROM app_user WHERE id::text = ANY(:ids)"),
                 {"ids": user_ids},
@@ -92,7 +106,7 @@ class PostgresEvidenceSource:
     def reviews_since(self, since: datetime) -> list[ReviewSnapshot]:
         """Every review since `since`, with its lowest rating and whether the reviewed loan's return
         was confirmed (COMPLETED, and neither return report disagrees)."""
-        with self.db().connect() as c:
+        with self._connect() as c:
             rows = c.execute(
                 text(
                     "SELECT r.id::text, r.reviewer_id::text, r.reviewee_id::text, "
@@ -113,7 +127,7 @@ class PostgresEvidenceSource:
         accounts invited by the same inviter as the user, or invited by the user, whose invitation
         was used since `since`. None for the links when the user never joined through an invitation.
         """
-        with self.db().connect() as c:
+        with self._connect() as c:
             created = c.execute(
                 text("SELECT created_at FROM app_user WHERE id = :u"), {"u": user_id}
             ).scalar_one_or_none()
@@ -149,7 +163,7 @@ class PostgresEvidenceSource:
 
     def complaints_by(self, user_id: UUID, since: datetime) -> list[Complaint]:
         """Disputes the user opened since `since`, against the other party of each loan."""
-        with self.db().connect() as c:
+        with self._connect() as c:
             rows = c.execute(
                 text(
                     "SELECT CASE WHEN t.borrower_id = :u THEN t.lender_id ELSE t.borrower_id END::text, "

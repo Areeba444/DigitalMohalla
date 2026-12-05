@@ -8,7 +8,10 @@ from sqlalchemy import Connection, text
 
 def table_exists(conn: Connection) -> bool:
     """False where the server has no pgvector, so the table was not created: keyword-only."""
-    return conn.execute(text("SELECT to_regclass('dm.item_embedding') IS NOT NULL")).scalar_one()
+    exists: bool = conn.execute(
+        text("SELECT to_regclass('dm.item_embedding') IS NOT NULL")
+    ).scalar_one()
+    return exists
 
 
 class PostgresEmbeddingStore:
@@ -30,7 +33,10 @@ class PostgresEmbeddingStore:
     def item(self, item_id: UUID) -> dict[str, Any] | None:
         row = (
             self.conn.execute(
-                text("SELECT id, title, description, search_terms FROM item WHERE id = :i"),
+                text(
+                    "SELECT id, title, description, search_terms, status::text AS status "
+                    "FROM item WHERE id = :i"
+                ),
                 {"i": item_id},
             )
             .mappings()

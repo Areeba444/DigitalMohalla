@@ -4,7 +4,7 @@
 |---|---|
 | Document | Design step A13: test plan for iteration 1 (FYP-1 Mid), with test cases in input / expected / actual form |
 | Owner | Student 3 (A13, plan work division); suites are owned as in §4. Drafted during integration by Student 1; **Student 3 to review** (A14). Report chapter 7 lead: Student 1 |
-| Version | 2.1, 5 December 2026: test cases TC-313 to TC-322 (§6.11: search word starts and close spellings, location challenge and timed fixes, GET /auth/me). 2.0 draft, 7 November 2026 (DA-16, Student 3, drafted with Claude Code; review by Student 1 pending): iteration 2 suites 20 to 31 (§4.1) and test cases TC-110 to TC-169 (§6.10), in input / expected / actual form; the plan's suites 19 to 30 are numbered 20 to 31 here because suite 19 is already Mobile UI; entry and exit criteria for the iteration 2 gates (§5.1). v1.3, 13 October 2026. v1.3: Android only, no iOS device (team decision 13 October, D15); gap UI-1 resolved (the borrower's new-request and request-status screens were built in Slice A); the tools in §3 are a guide, each added only when a test first needs it. v1.2: aligned with the team's wireframes W1–W7 (`13_wireframes/`): one mobile app for every role, so no web console; new suite 19 (mobile UI, TC-100 to TC-107); wireframe gaps and deviations listed in §6.9. v1.1, 12 October 2026: test types named and scoped (§2.1); regression policy (§11); alpha in scope and beta out of scope (§12); new suites 16 (handover, return, outcome feed), 17 (API security) and 18 (smoke, split out of suite 15); traceability gaps for FR-B-06, B-10, B-11, B-13, B-15, T-01, N-03 and NFR-D-01 closed; mobile tooling (Jest, React Native Testing Library, Maestro) replaces Playwright; device check for NFR-D-05. v1.0, 11 October 2026: first baseline |
+| Version | 2.2, 6 December 2026: test cases TC-323 to TC-336 (§6.12: fixes from the iteration 2 code review). 2.1, 5 December 2026: test cases TC-313 to TC-322 (§6.11: search word starts and close spellings, location challenge and timed fixes, GET /auth/me). 2.0 draft, 7 November 2026 (DA-16, Student 3, drafted with Claude Code; review by Student 1 pending): iteration 2 suites 20 to 31 (§4.1) and test cases TC-110 to TC-169 (§6.10), in input / expected / actual form; the plan's suites 19 to 30 are numbered 20 to 31 here because suite 19 is already Mobile UI; entry and exit criteria for the iteration 2 gates (§5.1). v1.3, 13 October 2026. v1.3: Android only, no iOS device (team decision 13 October, D15); gap UI-1 resolved (the borrower's new-request and request-status screens were built in Slice A); the tools in §3 are a guide, each added only when a test first needs it. v1.2: aligned with the team's wireframes W1–W7 (`13_wireframes/`): one mobile app for every role, so no web console; new suite 19 (mobile UI, TC-100 to TC-107); wireframe gaps and deviations listed in §6.9. v1.1, 12 October 2026: test types named and scoped (§2.1); regression policy (§11); alpha in scope and beta out of scope (§12); new suites 16 (handover, return, outcome feed), 17 (API security) and 18 (smoke, split out of suite 15); traceability gaps for FR-B-06, B-10, B-11, B-13, B-15, T-01, N-03 and NFR-D-01 closed; mobile tooling (Jest, React Native Testing Library, Maestro) replaces Playwright; device check for NFR-D-05. v1.0, 11 October 2026: first baseline |
 | Status | Baseline for Part B. Design-time checks have run (§8); implementation tests run from Slice A onwards |
 | Baseline | Iteration 1 plan ("Test plan for iteration 1", CI/CD), FR/NFR v1.3 (Part B verification column, Part E acceptance criteria), Use Cases v1.3, A3 transition table, ADR-0001 to ADR-0008, fixtures v1.1, `04_deployment/Deployment_Design.md`, the D-15 stack (Expo / React Native app, FastAPI, PostgreSQL 16) |
 | Files | this plan; `transition_test_matrix.csv` (suite 1 oracle, generated); `scenario_fixtures_iteration1.json` (suites 6, 7, 9, 11, 12); `verify_fixtures.py` and `fixture_verification_results.md` (oracle and its results); `verify_design.py` (design consistency and notation checks) |
@@ -230,7 +230,7 @@ Each scenario passes only if the assurance state, the rule, the lifecycle state 
 | TC-58 | 14 | Every API response of the seeded loop | No address, coordinate or CNIC field | Design-verified (catalogue scan: no such columns); API not run | NFR-PR-01, NFR-S-07 |
 | TC-59 | 14 | An uploaded photo with EXIF GPS data | Refused unless metadata is stripped (`metadata_stripped`) | Deferred to iteration 2 (D20: no upload storage yet) | NFR-PR-01 |
 | TC-60 | 14 | A borrowing request payload | Contains no location fields; locality read from the stored A11 result | Design-verified (A11, D13) | FR-B-07 |
-| TC-61 | 15 | 200 transition commits under load | P95 ≤ 500 ms recorded with the config version | Not run | NFR-P-04 |
+| TC-61 | 15 | 200 transition commits under load | P95 ≤ 500 ms recorded with the config version | Measured locally in iteration 2 (F8, `tests/performance/test_latency.py`, n = 100 each): **P95** 72 ms for a request with its assessment, **P95** 21 ms for an accept. Both figures are P95, not medians; not yet measured on the deployed instance | NFR-P-04 |
 | TC-62 | — | (v1.0: CD smoke and rollback) | Moved to suite 18 as TC-91 | — | — |
 | TC-63 | 15 | The demo story on the deployed instance (plan demo 2.1 to 2.6), full length | Every step behaves as scripted | Not run | Demo script |
 | TC-73 | 15 | The app on one Android phone (Expo Go or EAS build); Maestro flows over W1–W7 for each role | The flows complete; screens readable at the wireframes' 390-pt width; no crash | Not run | NFR-D-05 |
@@ -398,6 +398,27 @@ Automated in `backend/tests/integration/test_search.py`, `test_membership.py` an
 | TC-320 | 20 | A challenge redeemed for another user or community, after its TTL, tampered, twice | Redeems once only, for its own user and community | Pass | FR-A-07 |
 | TC-321 | 20 | Three plausible fixes; a set with a mock flag | One combined fix (median position, worst accuracy); the mock flag passes through | Pass | FR-A-07 |
 | TC-322 | 20 | Too few, before the challenge, same timestamps, frozen, a 500 m jump in 1 s | No fix and the matching reason word | Pass | FR-A-07, FR-A-08 |
+
+### 6.12 Review fix test cases (v2.2, 6 December 2026)
+
+Fixes from the team's iteration 2 code review. Automated in `backend/tests/integration/{test_appeals,test_information_requests,test_access_checks,test_search,test_membership,test_on_time_rule,test_uploads}.py` and `backend/tests/unit/{test_health,test_search_ranking,test_engine_deadline,test_api_evidence}.py`; the evidence-panel change is in `frontend/__tests__/screens-test.tsx`.
+
+| ID | Suite | Input | Expected | Actual | Covers |
+|---|---|---|---|---|---|
+| TC-323 | 27 | An appeal upheld by a second moderator, then the admin reverses the APPEAL_UPHELD decision | REVERSED; the outcomes written by the original dispute decision are flagged | Pass (CI) | FR-T-11, ES-11 |
+| TC-324 | 27 | The moderator who decided a case tries to reverse it | 403; a different moderator or an admin reverses it | Pass (CI) | FR-T-11 |
+| TC-325 | 26 | An information request to BOTH; the lender answers, then the borrower | AWAITING_INFORMATION after the first answer; OPEN only after both | Pass (CI) | UC-I3 |
+| TC-326 | 17 | A published listing opened by a member, a user of no community, and a member the owner blocked | 200, 404, 404 | Pass (CI) | FR-B-01, NFR-PR-01 |
+| TC-327 | 30 | Search with from = to on a day the item is booked | 200 and the item left out | Pass (CI) | FR-S-02 |
+| TC-328 | 17 | A logged-in user is suspended while the token is still valid | 401 on the next request | Pass (CI) | NFR-S-01 |
+| TC-329 | 18 | GET /version | API version, engine config version and commit | Pass | NFR-M-01 |
+| TC-330 | 20 | A redeemed challenge sent again after the server's memory is cleared | One audit row for the challenge; "challenge_invalid" | Pass (CI) | FR-A-07 |
+| TC-331 | 30 | sort=evidence: a lender with more loans but a lower evidence value | The higher evidence value first | Pass | FR-S-04 |
+| TC-332 | 7 | Every path of up to 8 hops in a complete 40-node graph with a 50 ms deadline | EngineTimeout within a second (the search stops itself) | Pass | FR-T-07 |
+| TC-333 | 10 | An engine that never finishes, with a 50 ms timeout | The caller gets EngineTimeout and the worker thread ends soon after | Pass | FR-T-07 |
+| TC-334 | 16 | Due date just after the borrower started the return, confirmed after it; due date before the return started | on_time; late (ADR-0017) | Pass (CI) | FR-B-15 |
+| TC-335 | 14 | A stored assessment with manipulation score 72 | A party sees level 3 and no score; the moderator view keeps 72 | Pass | NFR-U-01, FR-T-05 |
+| TC-336 | 28 | No storage directory, PHOTO_STORAGE=database; then a 0 MB cap | Photo kept in photo_blob and served by its signed link; over the cap 503 | Pass (CI) | FR-B-11, ADR-0014 |
 
 ## 7. Traceability summary
 

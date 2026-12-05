@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 class FastEmbedProvider:
     def __init__(self, model_name: str) -> None:
         try:
-            from fastembed import TextEmbedding  # optional dependency, imported only when enabled
+            from fastembed import TextEmbedding  # type: ignore[import-not-found,unused-ignore]  # optional dependency, imported only when enabled
         except ImportError as exc:
             raise ModelUnavailable("fastembed is not installed (uv sync --extra semantic)") from exc
         try:

@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     # ADR-0014: photo storage. A directory means LocalDiskStorage (development and tests); unset
     # means no storage, so uploads answer 503 and handover goes on checklist-only (FR-B-11).
     storage_dir: str | None = None
+    # When no storage_dir is set: "database" keeps photo bytes in PostgreSQL (the deployed API has no
+    # lasting disk; ADR-0014 amendment), capped at photo_db_max_mb in total. Unset: no storage.
+    photo_storage: str | None = None
+    photo_db_max_mb: int = 300
     upload_max_bytes: int = 5 * 1024 * 1024  # TC-85: larger files are refused with 422
     photo_url_ttl_seconds: int = 600  # signed links expire after ten minutes
     # ADR-0016: the sentence-embedding model for meaning-based search, e.g.

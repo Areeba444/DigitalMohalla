@@ -6,10 +6,12 @@ Every command appends at most the events its use case lists; the rules themselve
 table, who may act, the booking calendar, hash chain) are enforced by the database, and this class
 adds a fast pre-check and an audit entry for every rejected command (suite 1).
 
-Slice A scope: request -> locality -> assessment -> accept/decline/cancel -> handover -> return ->
-completed. Disputes, holds' resolution and outcomes to the engine belong to Slices B and C.
+Scope (iterations 1 and 2): request -> locality -> assessment -> accept/decline/cancel or
+counter-offer -> handover -> return -> completed, with extensions, no-shows, disputes and their
+resolution, holds, and the outcomes each close sends to the engine (FR-B-15).
 """
 
+import time
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
@@ -33,6 +35,7 @@ from app.domain.lifecycle.ports import (
     IAssess,
     LifecycleStore,
     TransactionView,
+    run_with_deadline,
 )
 from app.domain.lifecycle.transition_table import TransitionTable
 from app.domain.moderation.decisions import Decision, InvalidDecision, plan
@@ -167,7 +170,8 @@ class BorrowingService:
             config_version=self.config_version,
             duration_days=view.duration_days,
         )
-        future = _engine_pool.submit(self.engine.assess, request)
+        deadline = time.monotonic() + self.engine_timeout_s  # the engine stops itself here (A13)
+        future = _engine_pool.submit(run_with_deadline, deadline, self.engine.assess, request)
         try:
             return future.result(timeout=self.engine_timeout_s)
         except FutureTimeout as exc:
@@ -352,9 +356,10 @@ class BorrowingService:
                 self._party_event(actor, view, "return_confirmed", "BORROWER")
         except InvalidTransition as exc:  # lender report missing, or made after the borrower's
             return CommandResult(txn_id, "RETURN_INITIATED", str(exc))
-        returned = self.store.last_event(txn_id, "return_confirmed")
+        # on time = the borrower started the return by the due date, extensions included (ADR-0017)
+        started = self.store.last_event(txn_id, "return_initiated")
         due_at = self.store.view(txn_id).due_at
-        outcome = "on_time" if returned and due_at and returned["occurred_at"] <= due_at else "late"
+        outcome = "on_time" if started and due_at and started["occurred_at"] <= due_at else "late"
         closed = self._system_event(txn_id, "transaction_closed", "COMPLETED", {"outcome": outcome})
         # FR-B-15: the confirmed outcome becomes evidence in the same DB transaction as the close
         self.store.record_outcomes(closed)

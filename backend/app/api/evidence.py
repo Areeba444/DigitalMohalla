@@ -25,8 +25,9 @@ def intermediaries(assessment: Mapping[str, Any]) -> list[str]:
 
 
 def assessment_out(
-    assessment: Mapping[str, Any], names: Mapping[str, str]
+    assessment: Mapping[str, Any], names: Mapping[str, str], moderator: bool = False
 ) -> schemas.AssessmentOut:
+    """`moderator` keeps the numeric manipulation score; a party sees only its level (1 to 4)."""
     direct = assessment.get("direct_evidence") or {}
     indirect = assessment.get("indirect_evidence") or {}
     community = (
@@ -44,7 +45,8 @@ def assessment_out(
         else None
     )
     return schemas.AssessmentOut(
-        **{k: assessment[k] for k in _PLAIN},
+        **{k: assessment[k] for k in _PLAIN if k != "manipulation_risk"},
+        manipulation_risk=assessment["manipulation_risk"] if moderator else None,
         verified_loans=direct.get("direct_event_count"),
         community=community,
     )

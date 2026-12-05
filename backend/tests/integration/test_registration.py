@@ -14,7 +14,7 @@ from sqlalchemy import Engine, text
 from app.api import routes as api_routes
 from app.config.settings import get_settings
 from app.domain.accounts.auth import hash_password
-from app.domain.accounts.registration import GENERIC_REPLY
+from app.domain.accounts.registration import INTERIM_REPLY
 from app.domain.lifecycle.service import RESTRICTED_ITEM_MESSAGE
 from app.main import create_app
 from tests.integration.conftest import World
@@ -78,7 +78,7 @@ def test_tc174_registering_creates_a_pending_account_with_the_terms_time(
 ) -> None:
     email = "reg-tc174@example.test"
     r = reg_client.post("/api/v1/auth/register", json={**FORM, "email": email})
-    assert r.status_code == 202 and r.json() == {"message": GENERIC_REPLY}
+    assert r.status_code == 202 and r.json() == {"message": INTERIM_REPLY}
     [row] = rows(engine, email)
     assert (row["status"], row["level"]) == ("PENDING_VERIFICATION", "UNVERIFIED")
     assert row["terms_accepted_at"] is not None

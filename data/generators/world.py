@@ -949,7 +949,7 @@ class _Timeline:
         t_rc = t_br + timedelta(minutes=rng.uniform(1, 10))
         self.report(t_lr, "RETURN", "lender", True)
         self.report(t_br, "RETURN", "borrower", True)
-        if (t_rc > due) == (not late):
+        if (t_ri > due) == (not late):  # on time = return started by the due date (ADR-0017)
             raise ValueError(f"{self.alias}: return time does not match the planned lateness")
         self.add("return_confirmed", "RETURNED", t_rc, "borrower")
         t_c = t_rc + timedelta(seconds=rng.randint(1, 4))
@@ -1165,7 +1165,7 @@ class _Timeline:
             t_rc = t_br2 + timedelta(minutes=rng.uniform(1, 10))
             self.report(t_lr2, "RETURN", "lender", True)
             self.report(t_br2, "RETURN", "borrower", True)
-            late_now = t_rc > due
+            late_now = t_ri > due  # the return was started before the dispute (ADR-0017)
             self.add("return_confirmed", "RETURNED", t_rc, "borrower")
             t_c = t_rc + timedelta(seconds=3)
             self.txn.facts.update(

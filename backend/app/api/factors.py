@@ -109,7 +109,7 @@ def my_evidence(
     return schemas.MyEvidenceOut(
         roles=[
             schemas.RoleEvidenceOut(
-                role=role,  # type: ignore[arg-type]
+                role=role,
                 factors=[factor_out(f) for f in role_factors(rows, role, params, n_min, now)],
             )
             for role in ("BORROWER", "LENDER")
