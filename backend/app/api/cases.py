@@ -10,7 +10,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import Connection, Engine
+from sqlalchemy import Connection, Engine, text
 
 from app.api import schemas
 from app.api.deps import current_actor, get_engine
@@ -76,4 +76,8 @@ def add_statement(
         statement_id = case_service(conn, engine).add_statement(
             actor.user_id, case_id, body.statement
         )
-    return schemas.StatementCreatedOut(id=statement_id, case_status="OPEN")
+        # still AWAITING_INFORMATION while a question to BOTH waits for the other party
+        status = conn.execute(
+            text("SELECT status::text FROM escalation_case WHERE id = :c"), {"c": case_id}
+        ).scalar_one()
+    return schemas.StatementCreatedOut(id=statement_id, case_status=status)
