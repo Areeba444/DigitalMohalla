@@ -67,8 +67,8 @@ export async function saveToken(token: string | null): Promise<void> {
   }
 }
 
-/** Platform role from the login token ("MEMBER" or "ADMIN"). Moderators are per community, so the
- *  app learns that from whether the moderation queue answers, not from the token. */
+/** Platform role from the login token ("MEMBER" or "ADMIN"). Moderator rights are per community and
+ *  come from GET /auth/me. */
 export function tokenRole(): string | null {
   if (!memoryToken) return null;
   try {
@@ -100,17 +100,34 @@ export async function uploadPhoto(path: string, uri: string, fields: Record<stri
     body: form,
   });
   const body = await res.json().catch(() => null);
+  if (res.status === 401) sessionLost();
   if (!res.ok) throw new ApiError(res.status, errorMessage(body));
   return body as { id: string; url: string; expires_at: number; mime_type: string };
 }
 
 export const api = createClient<paths>({ baseUrl: API_URL });
 
+/** Called once when the server stops accepting the stored token (it expired or was revoked), so the
+ *  app can sign out and say why instead of failing screen by screen. Set by AuthProvider. */
+let onSessionLost: (() => void) | null = null;
+export function setSessionLostHandler(fn: (() => void) | null) {
+  onSessionLost = fn;
+}
+function sessionLost() {
+  if (memoryToken) onSessionLost?.();
+}
+
 api.use({
   onRequest({ request }) {
     // A call that brings its own Authorization (the scheduled-jobs token) keeps it.
     if (memoryToken && !request.headers.has('Authorization')) request.headers.set('Authorization', `Bearer ${memoryToken}`);
     return request;
+  },
+  onResponse({ request, response }) {
+    // A 401 on our own token means the session is over. Login, and calls with their own token, are not.
+    if (response.status === 401 && !request.url.includes('/auth/login') && request.headers.get('Authorization') === `Bearer ${memoryToken}`)
+      sessionLost();
+    return response;
   },
 });
 

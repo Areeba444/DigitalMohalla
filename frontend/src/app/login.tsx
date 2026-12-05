@@ -22,7 +22,7 @@ const DEMO = [
 const DEMO_PASSWORD = process.env.EXPO_PUBLIC_DEMO_PASSWORD ?? '';
 
 export default function Login() {
-  const { signIn } = useAuth();
+  const { signIn, expired } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -58,6 +58,11 @@ export default function Login() {
   return (
     <AuthShell backFallback="/welcome" title="Welcome back" sub="Log in to borrow, lend and see what needs you.">
       <Stack gap={space.lg}>
+        {expired ? (
+          <Card tone="saffron" pad={space.md} accessibilityLabel="Session ended">
+            <T v="small">Your session has ended. Please log in again.</T>
+          </Card>
+        ) : null}
         <Field
           label="E-mail"
           value={email}
