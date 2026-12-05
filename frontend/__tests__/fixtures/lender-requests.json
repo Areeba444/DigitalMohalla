@@ -42,7 +42,7 @@
           "reliability": 0.0,
           "paths": []
         },
-        "manipulation_risk": 0,
+        "manipulation_risk": null,
         "manipulation_level": 1
       },
       "reports": [],
@@ -90,7 +90,7 @@
             }
           ]
         },
-        "manipulation_risk": 0,
+        "manipulation_risk": null,
         "manipulation_level": 1
       },
       "reports": [],
@@ -150,7 +150,7 @@
             }
           ]
         },
-        "manipulation_risk": 0,
+        "manipulation_risk": null,
         "manipulation_level": 1
       },
       "reports": [],

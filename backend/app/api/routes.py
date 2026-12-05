@@ -431,7 +431,7 @@ def moderator_case(
         requested_period=details["requested_period"],
         reports=[schemas.ReportOut(**r) for r in found["reports"].values()],
         events=[schemas.EventOut(**e) for e in found["events"]],
-        assessment=assessment_out(assessment, names) if assessment else None,
+        assessment=assessment_out(assessment, names, moderator=True) if assessment else None,
         decisions=[schemas.DecisionOut(**d) for d in found["decisions"]],
         **case_extras(engine, case_id),
     )
