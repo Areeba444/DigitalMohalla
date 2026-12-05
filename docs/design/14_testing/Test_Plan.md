@@ -419,7 +419,7 @@ Fixes from the team's iteration 2 code review. Automated in `backend/tests/integ
 | TC-334 | 16 | Due date just after the borrower started the return, confirmed after it; due date before the return started | on_time; late (ADR-0017) | Pass (CI) | FR-B-15 |
 | TC-335 | 14 | A stored assessment with manipulation score 72 | A party sees level 3 and no score; the moderator view keeps 72 | Pass | NFR-U-01, FR-T-05 |
 | TC-336 | 28 | No storage directory, PHOTO_STORAGE=database; then a 0 MB cap | Photo kept in photo_blob and served by its signed link; over the cap 503 | Pass (CI) | FR-B-11, ADR-0014 |
-| TC-337 | 20 | Two members whose moderated approval is revoked (M07); the first is also approved in an OPEN community | The first stays COMMUNITY_VERIFIED; the second drops to CONTACT_VERIFIED, with a verification_lowered audit row | Pending (CI) | FR-A-11 |
+| TC-337 | 20 | Two members whose moderated approval is revoked (M07); the first is also approved in an OPEN community | The first stays COMMUNITY_VERIFIED; the second drops to CONTACT_VERIFIED, with a verification_lowered audit row | Pass (CI) | FR-A-11 |
 
 ## 7. Traceability summary
 
