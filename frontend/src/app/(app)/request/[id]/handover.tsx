@@ -13,7 +13,7 @@ import { CheckRow, Field, FormError } from '@/ui/form';
 import { Done, Empty, ErrorView, Screen, Section, Sheet, SkeletonList } from '@/ui/layout';
 import { ItemHeader, ReportCard } from '@/ui/loan';
 import { PhotoPicker } from '@/ui/photos';
-import { Stepper } from '@/ui/Stepper';
+import { Stepper, type Step } from '@/ui/Stepper';
 
 /** W3a (lender checklist, deposit, photos: W17) and W3b (borrower confirms). Disagreeing records it
  *  and the loan stays ACCEPTED (UC-B7 3a). */
@@ -112,7 +112,7 @@ export default function Handover() {
     const allTicked = CHECKS.every(([k]) => checks[k]);
     const ready = allTicked && (!r.deposit_required || deposit);
 
-    const handoverSteps = [
+    const handoverSteps: Step[] = [
       {
         key: 'checklist',
         title: 'Condition checklist',
@@ -242,7 +242,7 @@ export default function Handover() {
       </Screen>
     );
 
-    const confirmSteps = [
+    const confirmSteps: Step[] = [
       {
         key: 'review',
         title: 'Review lender\'s checklist',

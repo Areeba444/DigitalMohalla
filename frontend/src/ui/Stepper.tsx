@@ -5,7 +5,7 @@ import { radius, space, type Tone } from '@/theme/tokens';
 
 import { Icon, Row, T } from './core';
 
-type Step = {
+export type Step = {
   key: string;
   title: string;
   description?: string;
@@ -80,7 +80,7 @@ export function Stepper({ steps, compact = false, showDescription = true, onStep
               ) : step.status === 'blocked' ? (
                 <Icon as={X} size={14} color={c.onPrimary} />
               ) : (
-                <T v="xs" color={step.status === 'current' ? c.onPrimary : c.text3} style={{ fontFamily: 'monospace' }}>
+                <T v="xs" color={step.status === 'current' ? 'onPrimary' : 'text3'} style={{ fontFamily: 'monospace' }}>
                   {index + 1}
                 </T>
               )}
@@ -140,7 +140,7 @@ export function Stepper({ steps, compact = false, showDescription = true, onStep
             ) : step.status === 'blocked' ? (
               <Icon as={X} size={18} color={c.onPrimary} />
             ) : (
-              <T v="bodyStrong" color={step.status === 'current' ? c.onPrimary : c.text3} style={{ fontFamily: 'monospace' }}>
+              <T v="bodyStrong" color={step.status === 'current' ? 'onPrimary' : 'text3'} style={{ fontFamily: 'monospace' }}>
                 {index + 1}
               </T>
             )}

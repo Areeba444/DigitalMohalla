@@ -14,7 +14,7 @@ import { Field, FormError, Segmented } from '@/ui/form';
 import { Done, Empty, ErrorView, Screen, Section, Sheet, SkeletonList } from '@/ui/layout';
 import { checklistLines, ItemHeader, ReportCard } from '@/ui/loan';
 import { PhotoPicker } from '@/ui/photos';
-import { Stepper } from '@/ui/Stepper';
+import { Stepper, type Step } from '@/ui/Stepper';
 
 /** B8 return: the borrower starts it, the lender records the return checklist (W4), and the borrower
  *  confirms that report (POST /return/confirm), which completes the loan. */
@@ -171,7 +171,7 @@ export default function Return() {
     const handover = L.report('HANDOVER', 'LENDER');
     const changed = CHECKS.filter(([k]) => rows[k] === 'changed').length;
 
-    const lenderReturnSteps = [
+    const lenderReturnSteps: Step[] = [
       {
         key: 'handover',
         title: 'Review handover record',
@@ -296,7 +296,7 @@ export default function Return() {
   /* ---------------- Borrower confirms the lender's return report ---------------- */
   const ret = L.report('RETURN', 'LENDER');
   if (L.can('return_confirm') && ret) {
-    const confirmReturnSteps = [
+    const confirmReturnSteps: Step[] = [
       {
         key: 'review',
         title: 'Review lender\'s return report',
