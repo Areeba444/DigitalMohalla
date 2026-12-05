@@ -88,8 +88,8 @@ def outcomes_for_event(conn: Connection, event_id: int) -> list[OutcomeRecord]:
         raise MissingFinding(f"event {event_id}: the decision does not record who was at fault")
     on_time: bool | None = None
     if opened["previous_state"] == "RETURN_INITIATED":
-        # due_at includes an approved extension; the requested period does not
-
+        # same rule as a normal close (ADR-0017): return_initiated against due_at, which includes an
+        # approved extension (the requested period does not)
         ri = _last_before(conn, e["stream_id"], opened["stream_seq"], "return_initiated")
         due = conn.execute(
             text(
