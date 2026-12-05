@@ -3154,9 +3154,15 @@
             ]
           },
           "manipulation_risk": {
-            "type": "integer",
-            "title": "Manipulation Risk",
-            "default": 0
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manipulation Risk"
           },
           "manipulation_level": {
             "type": "integer",

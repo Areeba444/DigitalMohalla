@@ -1020,11 +1020,8 @@ export interface components {
             /** Verified Loans */
             verified_loans?: number | null;
             community?: components["schemas"]["CommunityOut"] | null;
-            /**
-             * Manipulation Risk
-             * @default 0
-             */
-            manipulation_risk: number;
+            /** Manipulation Risk */
+            manipulation_risk?: number | null;
             /**
              * Manipulation Level
              * @default 1
