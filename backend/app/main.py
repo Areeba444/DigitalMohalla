@@ -15,6 +15,7 @@ from app.api import (
     factors,
     jobs,
     listings,
+    me,
     membership,
     notifications,
     reviews,
@@ -102,6 +103,7 @@ def create_app(engine: Engine | None = None, assess: IAssess | None = None) -> F
     app.include_router(search.router)
     app.include_router(audit.router)
     app.include_router(factors.router)
+    app.include_router(me.router)
     return app
 
 

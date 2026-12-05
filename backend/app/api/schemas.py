@@ -500,16 +500,37 @@ class FixIn(StrictIn):
     mock_provider: bool = False
 
 
+class TimedFixIn(FixIn):
+    """One of several fixes taken a second or so apart, with the time the device took it."""
+
+    at: datetime
+
+
 class JoinIn(StrictIn):
-    fix: FixIn | None = None
+    fix: FixIn | None = None  # older clients: one fix, no challenge (treated as not usable)
+    fixes: list[TimedFixIn] | None = Field(default=None, max_length=20)
+    challenge: str | None = Field(default=None, max_length=200)
     permission_refused: bool = False
     invitation_code: str | None = Field(default=None, max_length=32)
 
     @model_validator(mode="after")
     def _fix_or_refusal(self) -> "JoinIn":
-        if self.permission_refused and self.fix is not None:
-            raise ValueError("send either a fix or permission_refused, not both")
+        if self.permission_refused and (self.fix is not None or self.fixes):
+            raise ValueError("send either location fixes or permission_refused, not both")
+        if self.fix is not None and self.fixes:
+            raise ValueError("send either fix or fixes, not both")
         return self
+
+
+class LocationChallengeOut(BaseModel):
+    """A one-time challenge for the join location check. Take `min_fixes` fixes about
+    `interval_ms` apart after receiving it, then send them with the challenge."""
+
+    challenge: str
+    expires_at: datetime
+    min_fixes: int
+    max_fixes: int
+    interval_ms: int
 
 
 class LocalityOut(BaseModel):
@@ -732,3 +753,23 @@ class AuditPageOut(BaseModel):
 
 class AuditUnmaskIn(StrictIn):
     purpose: str = Field(min_length=10, max_length=500)
+
+
+class MeMembershipOut(BaseModel):
+    community_id: UUID
+    community_name: str
+    role: str  # MEMBER | MODERATOR
+    status: str  # PENDING | APPROVED | REJECTED | ...
+
+
+class MeOut(BaseModel):
+    """GET /auth/me: the signed-in account, its role and memberships. No location, no phone."""
+
+    id: UUID
+    name: str
+    platform_role: str
+    verification_level: str
+    status: str
+    memberships: list[MeMembershipOut]
+    can_moderate: bool  # admin, or an approved moderator of at least one community
+    is_admin: bool
