@@ -2,7 +2,7 @@
 
 Neighbourhood resource-sharing platform (FAST-NUCES FYP). The technical core (the complex computing problem) is a **trust and risk decision engine**: it estimates whether a physical handover is safe from sparse, indirect, manipulable evidence, reports its own uncertainty, and recommends safeguards or human escalation. Listings, workflow, search and UI exist to feed or act on that decision.
 
-**Current stage:** Iteration 2 (FYP-1 Final). `main` carries the iteration 2 release (PR #79: backend Slices 1 to 3, the native React Native frontend wired to all 55 API operations, the iteration 2 datasets and the HTML prototype) and deploys to Render. `feature/ui-fidelity` brings the app's layouts in line with the v3 prototype (desktop top nav, two-column pages with a side panel, landing and sign-in pages) and returns listing photos with items. `feature/hardening` (5 December 2026, on top of PR #83) adds `GET /auth/me` (console access and display name; no hard-coded names), a 401 sign-out, search on word starts and close spellings, community boundaries in the datasets, and the A11 location challenge with timed fixes (config 1.3.8; Locality design §3.4); 57 API operations. Present one build at a time; never add test counts across branches.
+**Current stage:** Iteration 2 (FYP-1 Final). `main` carries the iteration 2 release (PR #79: backend Slices 1 to 3, the native React Native frontend wired to all 55 API operations, the iteration 2 datasets and the HTML prototype) and deploys to Render. `feature/ui-fidelity` brings the app's layouts in line with the v3 prototype (desktop top nav, two-column pages with a side panel, landing and sign-in pages) and returns listing photos with items. The hardening work (PR #84, merged 5 December 2026) added `GET /auth/me` (console access and display name; no hard-coded names), a 401 sign-out, search on word starts and close spellings, community boundaries in the datasets, and the A11 location challenge with timed fixes (config 1.3.8; Locality design §3.4); 57 API operations. Present one build at a time; never add test counts across branches.
 
 ## Read first
 - `docs/DigitalMohalla_Project_Context.md` — full handoff: modules, lifecycle, engine maths, scope, plan, tests, decisions log. Where it and a source file disagree, the source file wins; flag the conflict.
@@ -14,7 +14,7 @@ Open this context file for any task touching the lifecycle, assurance engine, ev
 ## Stack (see tech stack doc for detail)
 - Backend: Python 3.12, FastAPI, PostgreSQL 16 (`btree_gist`), SQLAlchemy 2.0 (sync) + Alembic, psycopg 3, NumPy/SciPy. Managed with **uv**.
 - Frontend: React Native via Expo (TypeScript, Expo Router, React Native Paper, TanStack Query). Android + web build. iOS not targeted.
-- CI/CD: GitHub Actions, Docker/Compose, GHCR, Caddy. Hosting undecided (ADR-0006).
+- CI/CD: GitHub Actions; Docker image deployed to Render (API and static web app), database on Neon PostgreSQL 16 (ADR-0011).
 
 ## Layout
 ```text
@@ -23,7 +23,7 @@ backend/   app/{api, domain/{lifecycle, assurance/{estimation,indirect,detection
 frontend/  src/app/(app) (signed-in screens: (tabs), request/, case/, console/ …), src/ui (primitives), src/api (generated client + hooks)
 infra/     docker-compose.yml, Caddyfile, deploy/ (to create)
 scripts/   seed, reset, load tests
-docs/      adr/, design/, ai-usage-log.md, dependency-disclosure.md (to create)
+docs/      adr/ (pointer), design/ (ADRs in 03_architecture, Form 13 in 00_management), ai-usage-log.md
 ```
 
 ## Commands
@@ -32,7 +32,7 @@ Backend (run from `backend/`):
 uv sync                     # install from lock file
 uv run pytest               # tests
 uv run ruff check . && uv run ruff format --check .
-uv run mypy app/domain      # engine + lifecycle packages
+uv run mypy app             # whole app (CI runs the same)
 uv run alembic upgrade head # migrations
 ```
 Frontend (run from `frontend/`; use `npx expo install <pkg>` to add packages, not `npm install`):
@@ -68,7 +68,7 @@ The UI follows the v3 prototype (`prototype/`): design tokens in `frontend/src/t
 
 ## Academic integrity
 - After any substantial AI-assisted change, append to `docs/ai-usage-log.md`: date, what, files, who reviewed.
-- Keep the dependency register (Form 13) current when adding dependencies; record pinned version and licence.
+- Keep the dependency register (Form 13, `docs/design/00_management/Form13_Dependency_Register.md`) current: rerun `scripts/dependency_register.py` after adding or upgrading a dependency.
 - Write nothing the team couldn't explain at a viva; add a plain-language note on complex code or maths.
 
 ## Open items
