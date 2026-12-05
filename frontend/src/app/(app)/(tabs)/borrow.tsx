@@ -284,7 +284,7 @@ export default function Borrow() {
             <Icon as={Search} size={20} />
             <TextInput
               accessibilityLabel="Search items"
-              placeholder="Try “deg for a dawat” or “ladder”"
+              placeholder="Try “ladder” or “seerhi”"
               placeholderTextColor={c.text3}
               value={text}
               onChangeText={setText}

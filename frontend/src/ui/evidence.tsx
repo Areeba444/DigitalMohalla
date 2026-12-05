@@ -334,50 +334,56 @@ export function EvidencePanel({
         </View>
       ) : null}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: tech }}
-        onPress={() => setTech(!tech)}
-        style={({ pressed }) => ({
-          minHeight: 48,
-          paddingHorizontal: space.lg,
-          justifyContent: 'center',
-          borderTopWidth: 1,
-          borderTopColor: c.border,
-          backgroundColor: pressed ? c.surface2 : 'transparent',
-          borderBottomLeftRadius: radius.lg,
-          borderBottomRightRadius: radius.lg,
-        })}>
-        <T v="smallStrong" color="text2">
-          {tech ? '▾' : '▸'} Technical details for reviewers
-        </T>
-      </Pressable>
-      {tech ? (
-        <View
-          style={{
-            paddingHorizontal: space.lg,
-            paddingBottom: space.lg,
-            gap: space.sm,
-          }}>
-          <KV
-            rows={[
-              ['Assurance state', a.assurance_state],
-              ['Policy decision', a.policy_decision],
-              ['Rule fired', a.rule_fired],
-              ['90% interval', flat ? '0.05 – 0.95 (prior)' : `${a.ci90_low?.toFixed(2)} – ${a.ci90_high?.toFixed(2)}`],
-              ['Effective evidence', String(a.effective_evidence ?? 0)],
-              ['Verified loans', String(a.verified_loans ?? 0)],
-              ['Indirect reliability', `${a.community?.reliability ?? 0} (capped)`],
-              ...paths.map((p, i) => [`Path ${i + 1}`, `via ${p.via.join(' → ')} · strength ${p.strength}`] as [string, string]),
-              ['Manipulation', `level ${level} of 4 · ${a.manipulation_risk ?? 0}/100`],
-              ['Config', a.config_version],
-            ]}
-          />
-          <T v="small" color="text2">
-            <T v="smallStrong">Engine explanation: </T>
-            {a.explanation}
-          </T>
-        </View>
+      {/* Engine internals (manipulation level, interval, rule) are for moderators only: the parties
+          see factors with their confidence, never a score (FR-T-08, NFR-U-01). */}
+      {moderator ? (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: tech }}
+            onPress={() => setTech(!tech)}
+            style={({ pressed }) => ({
+              minHeight: 48,
+              paddingHorizontal: space.lg,
+              justifyContent: 'center',
+              borderTopWidth: 1,
+              borderTopColor: c.border,
+              backgroundColor: pressed ? c.surface2 : 'transparent',
+              borderBottomLeftRadius: radius.lg,
+              borderBottomRightRadius: radius.lg,
+            })}>
+            <T v="smallStrong" color="text2">
+              {tech ? '▾' : '▸'} Technical details for reviewers
+            </T>
+          </Pressable>
+          {tech ? (
+            <View
+              style={{
+                paddingHorizontal: space.lg,
+                paddingBottom: space.lg,
+                gap: space.sm,
+              }}>
+              <KV
+                rows={[
+                  ['Assurance state', a.assurance_state],
+                  ['Policy decision', a.policy_decision],
+                  ['Rule fired', a.rule_fired],
+                  ['90% interval', flat ? '0.05 – 0.95 (prior)' : `${a.ci90_low?.toFixed(2)} – ${a.ci90_high?.toFixed(2)}`],
+                  ['Effective evidence', String(a.effective_evidence ?? 0)],
+                  ['Verified loans', String(a.verified_loans ?? 0)],
+                  ['Indirect reliability', `${a.community?.reliability ?? 0} (capped)`],
+                  ...paths.map((p, i) => [`Path ${i + 1}`, `via ${p.via.join(' → ')} · strength ${p.strength}`] as [string, string]),
+                  ['Manipulation', `level ${level} of 4 · ${a.manipulation_risk ?? 0}/100`],
+                  ['Config', a.config_version],
+                ]}
+              />
+              <T v="small" color="text2">
+                <T v="smallStrong">Engine explanation: </T>
+                {a.explanation}
+              </T>
+            </View>
+          ) : null}
+        </>
       ) : null}
     </Card>
   );
