@@ -69,6 +69,29 @@ def bootstrap_ci(
     return vals[int(0.025 * resamples)], vals[int(0.975 * resamples) - 1]
 
 
+def grouped_bootstrap_ci(
+    stat: Callable[[list[int]], float],
+    groups: Sequence[Sequence[int]],
+    resamples: int = 1000,
+    seed: int = 20261001,
+) -> tuple[float, float]:
+    """95% interval of `stat` when the test loans come in groups (one group per borrower).
+
+    Loans of one borrower are not independent, so whole borrowers are resampled with replacement
+    and all of a drawn borrower's loans go in together (review R03, DM06/07). With one loan per
+    borrower this is the ordinary loan-level bootstrap."""
+    rng = random.Random(seed)  # nosec B311 - seeded resampling for statistics, not security
+    g = [list(x) for x in groups]
+    vals = []
+    for _ in range(resamples):
+        picked: list[int] = []
+        for _ in range(len(g)):
+            picked.extend(g[rng.randrange(len(g))])
+        vals.append(stat(picked))
+    vals.sort()
+    return vals[int(0.025 * resamples)], vals[int(0.975 * resamples) - 1]
+
+
 def coverage(intervals: Sequence[tuple[float, float]], truth: Sequence[float]) -> float:
     """Share of intervals that contain the hidden true probability."""
     return sum(lo <= t <= hi for (lo, hi), t in zip(intervals, truth, strict=True)) / len(truth)

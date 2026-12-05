@@ -176,7 +176,10 @@ def load_stream(conn: Connection, stream_id: UUID) -> list[dict[str, Any]]:
 
 def replay_state(conn: Connection, stream_id: UUID) -> str | None:
     """State rebuilt by replaying the events from scratch (NFR-R-03); compare with stored_state."""
-    return conn.execute(text("SELECT replay_state(:id)::text"), {"id": stream_id}).scalar_one()
+    state: str | None = conn.execute(
+        text("SELECT replay_state(:id)::text"), {"id": stream_id}
+    ).scalar_one()
+    return state
 
 
 def stored_state(conn: Connection, stream_id: UUID) -> str | None:

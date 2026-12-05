@@ -218,3 +218,29 @@ def test_tc196_case_without_a_moderator_goes_to_an_admin(
     )
     told = svc.route_new_case(case_id)  # type: ignore[arg-type]
     assert world.admin in told and world.moderator not in told
+
+
+def test_tc325_a_question_to_both_waits_for_both_answers(
+    client: TestClient, world: World, engine: Engine
+) -> None:
+    """Input: the moderator asks BOTH; the lender answers, then the borrower. Expected: the case
+    stays AWAITING_INFORMATION after the first answer and reopens only after the second."""
+    _, case_id = disputed_case(client, world, item=11, start=402)
+    mod = login(client, "moderator@example.test")
+    asked = client.post(
+        f"/api/v1/moderation/cases/{case_id}/information-requests",
+        json={"to": "BOTH", "question": "Synthetic: who has the item now?"},
+        headers=mod,
+    )
+    assert asked.status_code == 200, asked.text
+    url = f"/api/v1/cases/{case_id}/statements"
+    first = client.post(
+        url, json={"statement": "Synthetic: I do."}, headers=login(client, "lender@example.test")
+    )
+    assert first.status_code == 201 and first.json()["case_status"] == "AWAITING_INFORMATION"
+    second = client.post(
+        url,
+        json={"statement": "Synthetic: the lender does."},
+        headers=login(client, "borrower@example.test"),
+    )
+    assert second.status_code == 201 and second.json()["case_status"] == "OPEN", second.text

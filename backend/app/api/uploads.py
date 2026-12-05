@@ -3,7 +3,7 @@
 POST /items/{id}/photos (owner) and POST /transactions/{id}/photos (party; purpose HANDOVER,
 RETURN or DISPUTE) take one multipart file each. GET /attachments/{id} returns a short-lived signed
 link for someone allowed to see the photo; GET /files/{key} serves it when storage is the local
-disk. Wrong type or size: 422 (TC-85). No storage configured: 503, and the checklist goes on alone.
+disk or the database. Wrong type or size: 422 (TC-85). No storage configured: 503, and the checklist goes on alone.
 """
 
 from pathlib import Path
@@ -20,8 +20,14 @@ from app.api.deps import current_actor, get_engine
 from app.config.settings import get_settings
 from app.domain.lifecycle.service import Actor
 from app.domain.uploads.service import AttachmentService
-from app.domain.uploads.storage import LocalDiskStorage, StoragePort, UnavailableStorage
+from app.domain.uploads.storage import (
+    LocalDiskStorage,
+    SignedLinks,
+    StoragePort,
+    UnavailableStorage,
+)
 from app.infra.db.attachments import PostgresAttachmentStore
+from app.infra.db.photos import DatabaseStorage
 
 router = APIRouter(prefix="/api/v1")
 MIME = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
@@ -38,10 +44,12 @@ class LoanPhotoForm(ItemPhotoForm):
     purpose: Literal["HANDOVER", "RETURN", "DISPUTE"]
 
 
-def storage() -> StoragePort:
+def storage(engine: Engine | None = None) -> StoragePort:
     settings = get_settings()
     if settings.storage_dir and settings.jwt_secret:
         return LocalDiskStorage(Path(settings.storage_dir), settings.jwt_secret)
+    if settings.photo_storage == "database" and settings.jwt_secret and engine is not None:
+        return DatabaseStorage(engine, settings.jwt_secret, settings.photo_db_max_mb * 1024 * 1024)
     return UnavailableStorage()
 
 
@@ -49,7 +57,7 @@ def _service(conn: Connection) -> AttachmentService:
     settings = get_settings()
     return AttachmentService(
         PostgresAttachmentStore(conn),
-        storage(),
+        storage(conn.engine),
         max_bytes=settings.upload_max_bytes,
         url_ttl_seconds=settings.photo_url_ttl_seconds,
     )
@@ -103,10 +111,15 @@ def attachment_url(
 
 
 @router.get("/files/{key}", include_in_schema=False)
-def serve_file(key: str, exp: int = Query(...), sig: str = Query(...)) -> Response:
-    """Local-disk storage only: the signature and expiry are the authorisation."""
-    store = storage()
-    if not isinstance(store, LocalDiskStorage) or not store.verify(key, exp, sig):
+def serve_file(
+    key: str,
+    exp: int = Query(...),
+    sig: str = Query(...),
+    engine: Engine = Depends(get_engine),
+) -> Response:
+    """Local-disk or database storage: the signature and expiry are the authorisation."""
+    store = storage(engine)
+    if not isinstance(store, SignedLinks) or not store.verify(key, exp, sig):
         raise HTTPException(status_code=404, detail="not found")
     try:
         data = store.get(key)

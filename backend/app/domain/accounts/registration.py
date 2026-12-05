@@ -13,7 +13,14 @@ from dataclasses import dataclass
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s]{2,}$")
 MIN_PASSWORD, MAX_PASSWORD = 10, 128
-GENERIC_REPLY = "Check your e-mail to finish creating your account."
+GENERIC_REPLY = "Check your e-mail to finish creating your account."  # once OTP is built (FR-A-02)
+# While no e-mail is sent (registration_a1.otp_built = false), the reply must not promise one. It is
+# still the same for a new and an existing address, so it reveals nothing (FR-A-01).
+INTERIM_REPLY = "Thanks. If this e-mail address is new, your account is ready: log in to continue."
+
+
+def reply(otp_built: bool) -> str:
+    return GENERIC_REPLY if otp_built else INTERIM_REPLY
 
 
 class InvalidRegistration(ValueError):

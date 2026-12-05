@@ -277,6 +277,7 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
             "deposit_amount",
             "required_verification",
             "status",
+            "search_terms",
             "created_at",
         ],
         (
@@ -298,6 +299,7 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
                 "deposit_amount": it.deposit,
                 "required_verification": it.required_verification,
                 "status": "PAUSED" if it.alias in paused else it.status,
+                "search_terms": ROMAN_URDU.get(it.title),
                 "created_at": it.created_at,
             }
             for it in w.items.values()
@@ -872,6 +874,18 @@ def write_tables(w: World, out: Path) -> dict[str, int]:
 # Coarse synthetic boundaries (about 1.8 km by 1.9 km boxes, 3 decimal places, roughly 100 m), so the
 # demo can show the A11 geofence signal. Centred near the sectors the synthetic names borrow; they are
 # not surveyed boundaries and hold no address. Communities missing here keep no boundary (UNAVAILABLE).
+# Other names people search with (FR-S-02): the Roman Urdu names of the search catalogue
+# (data/generators/search_catalogue.py, DA-25) for the demo items that have a catalogue match.
+ROMAN_URDU = {
+    "Ladder": "seerhi",
+    "Folding Chairs (set)": "kursiyan",
+    "Camping Stove": "chulha",
+    "Power Drill": "drill machine",
+    "Steam Iron": "istri",
+    "Pedestal Fan": "pankha",
+    "Bicycle": "cycle",
+}
+
 BOUNDARY_CENTRES = {
     "g7": (33.694, 73.073),
     "f10": (33.695, 73.015),

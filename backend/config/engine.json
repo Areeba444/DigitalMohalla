@@ -7,7 +7,7 @@
     "created_at": "2026-10-11T15:20:00Z",
     "module": "Module 5: Trust, Safety and Assurance Engine",
     "author": "Student 2 (Trust & Assurance Lead)",
-    "description": "Baseline operational and algorithmic parameters for Digital Mohalla's assurance pipeline. Every threshold and weight represents an initial experimental hypothesis to be evaluated via time-ordered holdout testing (Overview Â§5, NFR-D-01, FR-B-09).",
+    "description": "Baseline operational and algorithmic parameters for Digital Mohalla's assurance pipeline. Every threshold and weight represents an initial experimental hypothesis to be evaluated via time-ordered holdout testing (Overview §5, NFR-D-01, FR-B-09).",
     "updated_at": "2026-12-05T12:00:00Z",
     "changelog": [
       "1.0.0-iteration1-draft (2026-10-11, Student 2): initial parameter set.",
@@ -49,7 +49,7 @@
       "alpha_0": 1.0,
       "beta_0": 1.0,
       "distribution": "Beta(1,1)",
-      "source": "Overview Â§5.2",
+      "source": "Overview §5.2",
       "sensitivity_range": [
         0.5,
         2.0
@@ -59,7 +59,7 @@
     "recency_decay": {
       "half_life_days": 180.0,
       "formula": "w_i = 2^(-d_i / half_life_days) * similarity_i",
-      "source": "Overview Â§5.2",
+      "source": "Overview §5.2",
       "sensitivity_range": [
         90.0,
         365.0
@@ -71,7 +71,7 @@
       "lower_quantile": 0.05,
       "upper_quantile": 0.95,
       "type": "equal_tailed_beta_interval",
-      "source": "Overview Â§5.2, FR-T-02",
+      "source": "Overview §5.2, FR-T-02",
       "sensitivity_range": [
         0.8,
         0.95
@@ -92,7 +92,7 @@
       },
       "formula": "sigma_raw = 0.4 * band_closeness + 0.4 * (same category) + 0.2 * (shorter / longer duration); outcome weight uses max(similarity_floor, sigma_raw); request_similarity (rule R4) is the recency-weighted mean of sigma_raw",
       "decision": "Team decision D17, 2026-10-13",
-      "source": "Overview Â§5.12",
+      "source": "Overview §5.12",
       "sensitivity_range": [
         0.3,
         0.7
@@ -104,7 +104,7 @@
       "window_days": 30,
       "factor": 0.5,
       "formula": "w_i := w_i * factor^m_i, where m_i = earlier VALID outcomes of the same subject with the same observer in the window before outcome i",
-      "source": "Overview Â§5.13 threat 'trivial exchanges used to manufacture reputation'; DA-15",
+      "source": "Overview §5.13 threat 'trivial exchanges used to manufacture reputation'; DA-15",
       "sensitivity_range": [
         0.3,
         1.0
@@ -116,7 +116,7 @@
     "status": "initial_hypothesis_unvalidated",
     "graph_traversal": {
       "max_hops_k": 3,
-      "source": "Overview Â§5.5, FR-T-04",
+      "source": "Overview §5.5, FR-T-04",
       "sensitivity_range": [
         1,
         4
@@ -126,7 +126,7 @@
     "attenuation_decay": {
       "hop_decay_gamma": 0.7,
       "formula": "q(P) = prod(edge_weights) * gamma^(hops - 1)",
-      "source": "Overview Â§5.5",
+      "source": "Overview §5.5",
       "sensitivity_range": [
         0.5,
         0.9
@@ -138,7 +138,7 @@
       "path_count_divisor": 3.0,
       "diversity_divisor": 2.0,
       "aggregation_method": "noisy_or",
-      "source": "Overview Â§5.5",
+      "source": "Overview §5.5",
       "sensitivity_range": [
         0.4,
         0.8
@@ -156,7 +156,7 @@
         "source": "Overview §5.5 baseline b; DA-15",
         "rationale": "Replaces the fixed 0.5 once enough evidence exists; below 30 weighted outcomes the fixed fallback is kept so a small community is not pulled to a noisy mean."
       },
-      "source": "Overview Â§5.5",
+      "source": "Overview §5.5",
       "rationale": "Fallback prior mean when target user has zero verified direct events."
     }
   },
@@ -168,7 +168,7 @@
       "new_account_age_threshold_days": 30,
       "velocity_recent_window_days": 7,
       "velocity_baseline_window_days": 83,
-      "source": "Overview Â§5.6, FR-T-05, FR-T-09",
+      "source": "Overview §5.6, FR-T-05, FR-T-09",
       "sensitivity_range": [
         30,
         90
@@ -189,7 +189,7 @@
         "s4_review_similarity": 0.2,
         "s5_account_linkage": 0.1
       },
-      "source": "Overview Â§5.6, Â§5.13; ADR-0007; DA-15 (all five signals active in iteration 2)",
+      "source": "Overview §5.6, §5.13; ADR-0007; DA-15 (all five signals active in iteration 2)",
       "iteration_2_active": [
         "s1_reciprocal_clustering",
         "s2_rating_velocity",
@@ -220,17 +220,17 @@
       "level_2_monitor_max": 39.99,
       "level_3_verify_max": 59.99,
       "level_4_flag_review_max": 100.0,
-      "source": "Overview Â§5.6"
+      "source": "Overview §5.6"
     },
     "corroboration_guard": {
       "min_signal_threshold": 0.5,
       "required_corroborating_signals": 2,
-      "source": "Algorithm doc Â§5; ADR-0007",
+      "source": "Algorithm doc §5; ADR-0007",
       "rationale": "Prevents single-signal false alarms (e.g. friend groups) from reaching Level 4."
     },
     "retaliation_check": {
       "negative_rating_max": 2,
-      "source": "Algorithm doc Â§5 (Suspected Retaliation Check), FR-T-09, decision D19",
+      "source": "Algorithm doc §5 (Suspected Retaliation Check), FR-T-09, decision D19",
       "rationale": "A review whose lowest rating is at most this value, posted within retaliation_window_days after the subject's complaint against the reviewer, about a loan whose return was confirmed, is set aside as suspected retaliation pending moderator review."
     },
     "s5_linkage": {
@@ -238,7 +238,7 @@
       "linkage_source": "invitation_tree",
       "definition": "m = other accounts invited by the same inviter as the subject within window_days, plus accounts the subject invited, that also rated the subject; device and IP are not collected (FR-A-03 is iteration 3)",
       "window_days": 90,
-      "source": "Algorithm doc Â§5 S5 'linkage where legitimately available'; A11 invitation table; DA-15"
+      "source": "Algorithm doc §5 S5 'linkage where legitimately available'; A11 invitation table; DA-15"
     }
   },
   "decision_policy_alg4": {
@@ -248,7 +248,7 @@
       "tau_L_lower_bound_threshold": 0.6,
       "n_min_effective_observations": 3.0,
       "rho_sup_indirect_support_threshold": 0.3,
-      "source": "Overview Â§5.8, Â§5.11; rho_sup used by R3 and R6_SPARSE (ADR-0008)",
+      "source": "Overview §5.8, §5.11; rho_sup used by R3 and R6_SPARSE (ADR-0008)",
       "sensitivity_range": {
         "tau_mu": [
           0.65,
@@ -271,7 +271,7 @@
     "context_windows": {
       "resolved_disputes_lookback_months": 12,
       "engine_timeout_ms": 2000,
-      "source": "Overview Â§5.11, FR-T-07, ES-03"
+      "source": "Overview §5.11, FR-T-07, ES-03"
     },
     "value_bands_pkr": {
       "low_value_max": 5000,
@@ -316,7 +316,7 @@
       "status": "initial_hypothesis_unvalidated",
       "source": "location spoofing hardening, 5 December 2026: plausibility checks and replay protection; a failed check gives INCONCLUSIVE, never a rejection (FR-A-08)"
     },
-    "source": "12_locality/Locality_Design_A11.md Â§3.3"
+    "source": "12_locality/Locality_Design_A11.md §3.3"
   },
   "scheduler_b13": {
     "status": "initial_hypothesis_unvalidated",
@@ -332,7 +332,7 @@
     "party_response_deadline_hours": 72,
     "listing_default_expiry_days": 60,
     "max_attempts": 3,
-    "source": "FR-B-10, B-12, B-14, B-16, B-17, B-18; Test Plan gap UI-5; State_Machine_Design_v3.md Â§4",
+    "source": "FR-B-10, B-12, B-14, B-16, B-17, B-18; Test Plan gap UI-5; State_Machine_Design_v3.md §4",
     "rationale": "Starting values for a neighbourhood loan of a few days; they are timers, not trust parameters, but live in the same versioned file so every value is traceable (NFR-D-01)."
   },
   "ranking_alg5": {
@@ -350,7 +350,7 @@
       "min_relevance": 0.25,
       "prefix_min_chars": 3,
       "alt_name_similarity": 0.5,
-      "source": "Overview Â§4 Tier 1; FR-S-01, FR-S-02; ADR-0016"
+      "source": "Overview §4 Tier 1; FR-S-01, FR-S-02; ADR-0016"
     },
     "weights": {
       "relevance": 0.4,
@@ -358,7 +358,7 @@
       "availability": 0.15,
       "same_community": 0.1,
       "freshness": 0.05,
-      "source": "Overview Â§4 Tier 1 formula (0.40 similarity, 0.30 trust, 0.15 availability, 0.10 distance, 0.05 recency); distance replaced by same community because no coordinates are stored (NFR-PR-01)"
+      "source": "Overview §4 Tier 1 formula (0.40 similarity, 0.30 trust, 0.15 availability, 0.10 distance, 0.05 recency); distance replaced by same community because no coordinates are stored (NFR-PR-01)"
     },
     "lender_evidence": {
       "metric": "LENDER / CONDITION_AGREED",
@@ -384,7 +384,7 @@
         0.6
       ]
     },
-    "rationale": "A transparent hand-weighted formula with no training data (Overview Â§4 Tier 1); learning-to-rank needs pilot click logs and stays in FYP-2."
+    "rationale": "A transparent hand-weighted formula with no training data (Overview §4 Tier 1); learning-to-rank needs pilot click logs and stays in FYP-2."
   },
   "reviews_d1": {
     "status": "initial_hypothesis_unvalidated",

@@ -13,8 +13,14 @@ unseen-pair subset. The hidden truth (`labels/user_truth.csv`) is read only in t
 
 Not measured here (and not claimed): decision quality (false trust rate etc., protocol section 6.2),
 because the engine's context (disputes, reviews, trust graph) is not replayed at T. Indirect evidence
-changes the assurance state, not the posterior mean (Algorithm doc D-1), so F and B3 differ only
-through similarity weighting. Without `--protocol-frozen` the output is labelled a DEVELOPMENT RUN:
+changes the assurance state, not the posterior mean (Algorithm doc D-1). F differs from B3 in two
+ways, not one: similarity weighting and the pair-repeat discount (Algorithm 1, config
+`trust_estimation_alg1.pair_repeat_discount`), so a gap between them is the two together, not
+similarity alone. B1 equals B0 while only the borrower role is measured; it is kept so the lender
+role can be added. Uncertainty is a bootstrap over borrowers, not loans: a borrower's test loans are
+resampled together because they are not independent (review R03). The `standard` tier's split has
+no late loans in its test period (62 on time, 0 late), so it is a development diagnostic only; use
+a tier with late returns after the cutoff, such as `extended` on `main`, for a reported run. Without `--protocol-frozen` the output is labelled a DEVELOPMENT RUN:
 the protocol says to freeze it before any result is read, so the reported run is made once, with the
 frozen version, on the `scale` tier. All data is SYNTHETIC.
 """
@@ -49,10 +55,10 @@ from app.evaluation.metrics import (  # noqa: E402
     b0_global,
     b2_recency,
     b3_beta_mean,
-    bootstrap_ci,
     brier,
     calibration,
     coverage,
+    grouped_bootstrap_ci,
     log_loss,
 )
 
@@ -215,12 +221,16 @@ def main() -> int:
 
     def table(idx: list[int]) -> dict[str, dict[str, Any]]:
         yy = [y[i] for i in idx]
+        by_borrower: dict[str, list[int]] = defaultdict(list)
+        for pos, i in enumerate(idx):
+            by_borrower[tests[i]["subject_id"]].append(pos)
+        groups = list(by_borrower.values())
         res: dict[str, dict[str, Any]] = {}
         for m, p_all in preds.items():
             p = [p_all[i] for i in idx]
-            lo, hi = bootstrap_ci(
+            lo, hi = grouped_bootstrap_ci(
                 lambda s, p=p, yy=yy: brier([p[k] for k in s], [yy[k] for k in s]),
-                len(idx),
+                groups,
                 a.resamples,
             )
             bins, ece = calibration(p, yy)
@@ -233,12 +243,12 @@ def main() -> int:
             }
             if m != "B0":
                 p0 = [preds["B0"][i] for i in idx]
-                dlo, dhi = bootstrap_ci(
+                dlo, dhi = grouped_bootstrap_ci(
                     lambda s, p=p, p0=p0, yy=yy: (
                         brier([p[k] for k in s], [yy[k] for k in s])
                         - brier([p0[k] for k in s], [yy[k] for k in s])
                     ),
-                    len(idx),
+                    groups,
                     a.resamples,
                 )
                 res[m]["brier_minus_B0_ci95"] = [round(dlo, 4), round(dhi, 4)]
@@ -286,6 +296,11 @@ def main() -> int:
         "training_outcomes": len(training),
         "test_loans": len(tests),
         "test_loans_unseen_pair": len(only_unseen),
+        "test_borrowers": len({t["subject_id"] for t in tests}),
+        "test_late_loans": len(y) - sum(y),
+        "uncertainty": "95% bootstrap over borrowers; a borrower's test loans are resampled together",
+        "notes": "B1 equals B0 while only the borrower role is measured. F differs from B3 by "
+        "similarity weighting and the pair-repeat discount together.",
         "global_on_time_rate_B0": round(b0, 4),
         "all_test_loans": table(everyone),
         "unseen_pair_subset": table(only_unseen)

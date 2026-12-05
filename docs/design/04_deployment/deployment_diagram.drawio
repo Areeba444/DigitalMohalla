@@ -67,7 +67,7 @@
         <mxCell id="v21" value="" style="shape=note;size=5;html=1;fillColor=#FFFFFF;strokeColor=#6A7A8A;" vertex="1" parent="1">
           <mxGeometry x="375" y="759" width="12" height="15" as="geometry" />
         </mxCell>
-        <mxCell id="v22" value="Secrets in Render settings: &lt;i&gt;DATABASE_URL&lt;/i&gt;, &lt;i&gt;JWT_SECRET&lt;/i&gt; (generated); &lt;i&gt;CORS_ORIGINS&lt;/i&gt; = the web app only; planned: &lt;i&gt;JOBS_TOKEN&lt;/i&gt;, storage keys" style="shape=note;size=14;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontSize=13;spacingLeft=8;spacingTop=4;spacingRight=10;fillColor=#FFF3E0;strokeColor=#C77700;" vertex="1" parent="1">
+        <mxCell id="v22" value="Secrets in Render settings: &lt;i&gt;DATABASE_URL&lt;/i&gt;, &lt;i&gt;JWT_SECRET&lt;/i&gt; (generated); &lt;i&gt;CORS_ORIGINS&lt;/i&gt; = the web app only; planned: &lt;i&gt;JOB_TOKEN&lt;/i&gt;, storage keys" style="shape=note;size=14;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontSize=13;spacingLeft=8;spacingTop=4;spacingRight=10;fillColor=#FFF3E0;strokeColor=#C77700;" vertex="1" parent="1">
           <mxGeometry x="66" y="826" width="328" height="72" as="geometry" />
         </mxCell>
         <mxCell id="v23" value="&amp;#171;executionEnvironment&amp;#187;&lt;br&gt;&lt;b&gt;Static site&lt;/b&gt; &lt;i&gt;digitalmohalla-web&lt;/i&gt; on Render's CDN (does not sleep)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=14;strokeColor=#5B6B7A;fontColor=#1F2D3A;fillColor=#FFFFFF;" vertex="1" parent="1">

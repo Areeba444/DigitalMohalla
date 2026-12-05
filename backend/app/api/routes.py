@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine, text
 
 from app.api import schemas
 from app.api.cases import case_extras
@@ -21,8 +21,8 @@ from app.config.engine_config import load_engine_config
 from app.config.settings import get_settings
 from app.domain.accounts.auth import InvalidCredentials, create_token, hash_password
 from app.domain.accounts.registration import (
-    GENERIC_REPLY,
     InvalidRegistration,
+    reply,
     validate,
 )
 from app.domain.lifecycle.service import Actor, BorrowingService, CommandResult
@@ -78,7 +78,8 @@ def register_account(
     password_hash = hash_password(form.password)
     with engine.begin() as conn:
         register(conn, form.display_name, form.email, password_hash)
-    return schemas.RegisterOut(message=GENERIC_REPLY)
+    otp_built = bool(load_engine_config().section("registration_a1")["otp_built"])
+    return schemas.RegisterOut(message=reply(otp_built))
 
 
 # ----------------------------------------------------------------------------- items, requests (B5)
@@ -88,10 +89,16 @@ def get_item(
     actor: Actor = Depends(current_actor),
     engine: Engine = Depends(get_engine),
 ) -> schemas.ItemOut:
-    """B4: the listing (drafts and paused listings only for their owner) and its booked dates."""
+    """B4: the listing (drafts and paused listings only for their owner) and its booked dates.
+
+    Visible to the same people search shows it to (FR-S-01): approved members of the item's
+    community whom the lender has not blocked. The owner, a platform admin and anyone already on a
+    loan of this item also see it. Anyone else gets 404, so the item's existence is not revealed."""
     with engine.connect() as conn:
         listings = ListingService(PostgresListingStore(conn), now=datetime.now(UTC))
         item = listings.get(actor.user_id, item_id)
+        if not _may_see_item(conn, actor, item):
+            raise HTTPException(status_code=404, detail="item not found")
         booked = PostgresLifecycleStore(conn).booked_periods(item_id)
         photos = item_photos(conn, [item_id]).get(item_id, [])
     evidence = None
@@ -105,6 +112,22 @@ def get_item(
         booked_periods=booked,
         lender_evidence=evidence,
         photos=photos,
+    )
+
+
+def _may_see_item(conn: Connection, actor: Actor, item: dict) -> bool:  # type: ignore[type-arg]
+    if item["owner_id"] == actor.user_id or actor.platform_role == "ADMIN":
+        return True
+    return bool(
+        conn.execute(
+            text(
+                "SELECT (EXISTS (SELECT 1 FROM membership WHERE user_id = :u AND community_id = :c "
+                "  AND status = 'APPROVED') "
+                " AND NOT EXISTS (SELECT 1 FROM user_block WHERE blocker_id = :o AND blocked_id = :u)) "
+                "OR EXISTS (SELECT 1 FROM borrowing_transaction WHERE item_id = :i AND borrower_id = :u)"
+            ),
+            {"u": actor.user_id, "c": item["community_id"], "o": item["owner_id"], "i": item["id"]},
+        ).scalar()
     )
 
 
@@ -173,7 +196,7 @@ def browse_items(
     return [
         schemas.BrowseItemOut(
             **{**r, "deposit_amount": float(r["deposit_amount"])},
-            photo_url=(photos.get(r["id"]) or [None])[0],
+            photo_url=next(iter(photos.get(r["id"]) or []), None),
         )
         for r in rows
     ]
@@ -408,7 +431,7 @@ def moderator_case(
         requested_period=details["requested_period"],
         reports=[schemas.ReportOut(**r) for r in found["reports"].values()],
         events=[schemas.EventOut(**e) for e in found["events"]],
-        assessment=assessment_out(assessment, names) if assessment else None,
+        assessment=assessment_out(assessment, names, moderator=True) if assessment else None,
         decisions=[schemas.DecisionOut(**d) for d in found["decisions"]],
         **case_extras(engine, case_id),
     )

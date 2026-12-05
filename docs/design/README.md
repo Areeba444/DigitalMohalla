@@ -1,11 +1,12 @@
-# Digital Mohalla: Design Baseline (Iteration 1, Part A)
+# Digital Mohalla: Design Baseline (iteration 2, FYP-1 Final)
 
-Digital Mohalla is a neighbourhood borrowing platform whose computing core is an evidence-based assurance engine. This folder is the integrated design baseline of all three students for iteration 1 (FYP-1 Mid). It will become `docs/design/` in the repository. Every path below is relative to this folder.
+Digital Mohalla is a neighbourhood borrowing platform whose computing core is an evidence-based assurance engine. This folder is the integrated design baseline of all three students. It started as the iteration 1 baseline (FYP-1 Mid) and is now cumulative to the end of iteration 2 (FYP-1 Final): see "Iteration 2 diagrams" below. Every path below is relative to this folder.
 
 | Field | Value |
 |---|---|
-| Baseline | Use Cases v1.3, FR/NFR v1.3, ADR-0001 to ADR-0008, schema v2.3, engine config 1.1.0-iteration1-draft, fixtures v1.1 |
-| Status (2026-10-11) | Part A steps A1–A13 complete and mutually consistent; every diagram follows its standard notation (`00_management/Design_Review_A14_2026-10-11.md`; `python 14_testing/verify_design.py`: 12/12). Open for the A14 gate: stack decision (D-15), deployment target, tag `design-v1.0` |
+| Baseline (iteration 2) | ADR-0001 to ADR-0017 (`03_architecture/DigitalMohalla_ADRs_Ver1.md`), schema v2.5 (Alembic 0001 to 0006), lifecycle v3 (39 leaf transition rows), engine config 1.3.8, test plan v2.2 |
+| Baseline (iteration 1) | Use Cases v1.3, FR/NFR v1.3, ADR-0001 to ADR-0008, schema v2.3, engine config 1.1.0-iteration1-draft, fixtures v1.1 |
+| Status (iteration 1, 2026-10-11) | Part A steps A1–A13 complete and mutually consistent; every diagram follows its standard notation (`00_management/Design_Review_A14_2026-10-11.md`; `python 14_testing/verify_design.py`: 12/12). Open for the A14 gate: stack decision (D-15), deployment target, tag `design-v1.0` |
 | What changed in integration | `00_management/Integration_Report_2026-10-11.md`; decisions D10–D17 in `00_management/Integration_Decisions_2026-10-11.md` |
 | Backup of the pre-integration state | `../_backups/design_pre-integration_2026-10-11.zip` (69 files) |
 

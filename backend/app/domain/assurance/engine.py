@@ -41,7 +41,7 @@ from app.domain.assurance.estimation.similarity import (
 from app.domain.assurance.indirect.khop import KHopParams, indirect_trust
 from app.domain.assurance.policy.decision import PolicyInputs, PolicyThresholds, decide
 from app.domain.assurance.policy.explanation import ExplainedPath, build_explanation
-from app.domain.lifecycle.ports import AssessmentRequest, AssessmentResult
+from app.domain.lifecycle.ports import AssessmentRequest, AssessmentResult, check_deadline
 
 
 class ConfigError(Exception):
@@ -137,6 +137,7 @@ class AssuranceEngine:
             history.append((recency_weight(age, self.estimator.half_life_days), raw))
         direct = estimate(weighted, self.estimator, now)
         req_sim = request_similarity(history)
+        check_deadline()  # A13: each step below may be slow, so stop between them once time is up
         lender, borrower = str(request.lender_id), str(request.borrower_id)
         indirect = indirect_trust(
             self.source.trust_graph(),
@@ -145,10 +146,12 @@ class AssuranceEngine:
             self.khop,
             target_mean=direct.mean if direct.n_raw else None,
         )
+        check_deadline()
         open_dispute = self.source.open_dispute(request.borrower_id)
         since = now - timedelta(days=30.4375 * self.lookback_months)  # mean month = 365.25 / 12
         recent = self.source.resolved_disputes_since(request.borrower_id, since)
         verified = self.source.verification_ok(request.borrower_id, request.item_id)
+        check_deadline()
         mp = self.manipulation
         reach = now - timedelta(days=mp.window_days + mp.retaliation_window_days)
         created, linked = self.source.account_context(
@@ -163,6 +166,7 @@ class AssuranceEngine:
             account_created=created,
             linked_accounts=linked,
         )
+        check_deadline()
         d = decide(
             PolicyInputs(
                 mean=direct.mean,

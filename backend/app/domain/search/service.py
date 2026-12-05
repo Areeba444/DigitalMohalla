@@ -15,7 +15,7 @@ thins a result list after the fact (issue I-5):
 
 Relevance in keyword mode is the keyword score divided by the best one in this result set (Algorithm
 5's keyword-only relevance); results below `ranking_alg5.retrieval.min_relevance` are dropped. Sorts:
-relevance (then newest), evidence (the lender's verified loans as a lender, then relevance), newest.
+relevance (then newest), evidence (the lender's evidence value from Algorithm 5, then their verified loans, then relevance), newest.
 Each result carries a short reason line in plain words, never a number (FR-S-01, NFR-U-01).
 
 A9 adds the meaning-based half (HYBRID mode): the same eligibility and filters with the exact cosine
@@ -205,7 +205,13 @@ class SearchService:
                 -x.get("rank_score", x["relevance"]),
                 -x["created_at"].timestamp(),
             ),
-            "evidence": lambda x: (-x["lender_loans"], -x["relevance"]),
+            # the lender's evidence value from Algorithm 5 (posterior mean against the prior 0.5,
+            # so no history is neutral), then the loans behind it, then relevance
+            "evidence": lambda x: (
+                -x.get("score_parts", {}).get("lender_evidence", 0.5),
+                -x["lender_loans"],
+                -x["relevance"],
+            ),
             "newest": lambda x: (-x["created_at"].timestamp(),),
         }[sort]
         results.sort(key=key)

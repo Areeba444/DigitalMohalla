@@ -60,3 +60,12 @@ def test_stub_rows_have_no_evidence_detail() -> None:
     out = assessment_out(row(direct_evidence={}, indirect_evidence={}), {})
     assert out.verified_loans is None and out.community is None
     assert intermediaries(row(indirect_evidence=None)) == []
+
+
+def test_tc335_the_numeric_manipulation_score_is_for_moderators_only() -> None:
+    """Input: a stored assessment with score 72 (level 3). Expected: a party sees level 3 and no
+    score; the moderator view keeps the score."""
+    stored = row(manipulation_risk=72, manipulation_level=3)
+    party = assessment_out(stored, {})
+    assert (party.manipulation_level, party.manipulation_risk) == (3, None)
+    assert assessment_out(stored, {}, moderator=True).manipulation_risk == 72

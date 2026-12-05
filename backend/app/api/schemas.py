@@ -128,7 +128,8 @@ class AssessmentOut(BaseModel):
     verified_loans: int | None = None  # the borrower's verified outcomes behind the interval
     community: CommunityOut | None = None
     # risk is a separate dimension and is never averaged with reliability (FR-T-05, NFR-U-01)
-    manipulation_risk: int = 0
+    # the 0-100 score is for moderators only (review); parties get the level band and the reasons
+    manipulation_risk: int | None = None
     manipulation_level: int = 1
 
 

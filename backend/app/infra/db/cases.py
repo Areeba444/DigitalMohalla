@@ -97,7 +97,8 @@ class PostgresCaseStore:
     def information_request(self, case_id: UUID) -> dict[str, Any] | None:
         value = self.conn.execute(
             text(
-                "SELECT new_value FROM audit_log WHERE target_type = 'escalation_case' "
+                "SELECT new_value || jsonb_build_object('at', occurred_at) FROM audit_log "
+                "WHERE target_type = 'escalation_case' "
                 "AND target_id = :c AND action = 'info_requested' AND outcome = 'SUCCESS' "
                 "ORDER BY id DESC LIMIT 1"
             ),

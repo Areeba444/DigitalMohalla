@@ -596,3 +596,38 @@ def test_tc319_me_says_who_is_signed_in_and_who_may_moderate(
     me = client.get("/api/v1/auth/me", headers=login(client, email)).json()
     assert (me["can_moderate"], me["memberships"], me["name"] != "") == (False, [], True)
     assert client.get("/api/v1/auth/me").status_code == 401
+
+
+def test_tc330_a_used_challenge_stays_used_after_a_restart(
+    client: TestClient, m: M, engine: Engine
+) -> None:
+    """Input: a challenge redeemed once; the server's memory is then cleared (a restart, or a
+    second worker); the same challenge is sent again. Expected: one 'location_challenge_used' row
+    in the audit log, and the second use is "challenge_invalid"."""
+    from app.domain.membership import fix_check
+
+    d, _ = applicant(engine)
+    hd = login(client, d)
+    token = challenge(client, m.open_, hd)
+    first = client.post(
+        f"/api/v1/communities/{m.open_}/join",
+        json={"challenge": token, "fixes": timed(fix(east_m=2600))},
+        headers=hd,
+    )
+    assert first.status_code == 201, first.text
+    fix_check._used.clear()
+    reuse = client.post(
+        f"/api/v1/communities/{m.moderated}/join",
+        json={"challenge": token, "fixes": timed(fix())},
+        headers=hd,
+    )
+    assert audit_fix_check(engine, reuse.json()["membership_id"]) == "challenge_invalid"
+    with engine.connect() as c:
+        used = c.execute(
+            text(
+                "SELECT count(*) FROM audit_log WHERE action = 'location_challenge_used' "
+                "AND target_id = :s"
+            ),
+            {"s": token.rsplit(".", 1)[-1]},
+        ).scalar_one()
+    assert used == 1
