@@ -1,0 +1,23 @@
+{
+ "synthetic": true,
+ "test_case": "TC-61 (NFR-P-04) and full assessment path (NFR-P-03)",
+ "config_version": "1.3.7-iteration2-draft",
+ "commit": "0557c7a",
+ "run_at": "2026-12-02T10:10:52+00:00",
+ "machine": "Windows AMD64, Python 3.12.10, local PostgreSQL",
+ "create_request_including_assessment": {
+  "n": 100,
+  "p50_ms": 72.1,
+  "p95_ms": 138.8,
+  "max_ms": 288.4
+ },
+ "accept_one_transition": {
+  "n": 100,
+  "p50_ms": 16.7,
+  "p95_ms": 25.8,
+  "max_ms": 28.9
+ },
+ "requests_refused_by_rules": 0,
+ "target_transition_commit_p95_ms": 500,
+ "note": "one command at a time on a local database; reported, not gated; not the hosted deployment"
+}

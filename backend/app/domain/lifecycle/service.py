@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol
 from uuid import UUID
 
 from app.domain.lifecycle.actions import available_actions
@@ -36,10 +36,24 @@ from app.domain.lifecycle.ports import (
 )
 from app.domain.lifecycle.transition_table import TransitionTable
 from app.domain.moderation.decisions import Decision, InvalidDecision, plan
+from app.domain.notifications.notify import INotify, NullNotifier
+
+
+class ICaseRouter(Protocol):
+    """Module 9: tells who must act on a newly opened case (FR-T-10, plan item M2)."""
+
+    def route_new_case(self, case_id: UUID) -> list[UUID]: ...
+
 
 SYSTEM_AUTH = "system:borrowing-service"
 _LOCALITY_HOLD = {"INCONCLUSIVE": "locality_inconclusive", "CONFLICTING": "locality_conflict"}
 _engine_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="assess")
+
+
+RESTRICTED_ITEM_MESSAGE = (
+    "This item needs a higher verification level than your account has. "
+    "Being approved as a member of the community raises it."
+)
 
 
 @dataclass(frozen=True)
@@ -67,8 +81,12 @@ class BorrowingService:
         config_version: str,
         engine_timeout_ms: int = 2000,
         table: TransitionTable | None = None,
+        notifier: INotify | None = None,
+        cases: ICaseRouter | None = None,
     ) -> None:
         self.store = store
+        self.cases = cases
+        self.notifier: INotify = notifier or NullNotifier()
         self.engine = engine
         self.audit = audit
         self.config_version = config_version
@@ -85,13 +103,20 @@ class BorrowingService:
         stored coarse result. Lands in ASSESSED, or HELD_FOR_REVIEW with a recorded reason.
         """
         item = self.store.item(item_id)
-        txn_id = self.store.create_request(
-            item_id=item_id,
-            borrower_id=actor.user_id,
-            lender_id=item["owner_id"],
-            period=period,
-            message=message,
-        )
+        try:
+            txn_id = self.store.create_request(
+                item_id=item_id,
+                borrower_id=actor.user_id,
+                lender_id=item["owner_id"],
+                period=period,
+                message=message,
+            )
+        except InvalidTransition as exc:
+            if "not verified to the level this item requires" in str(exc):
+                # FR-B-02: a restricted item needs a higher verification level. The message says
+                # what is needed, never why the rule exists or anything about the member.
+                raise NotAuthorised(RESTRICTED_ITEM_MESSAGE) from exc
+            raise
         return self._locality_and_assessment(txn_id)
 
     def _locality_and_assessment(self, txn_id: UUID) -> CommandResult:
@@ -122,10 +147,13 @@ class BorrowingService:
                 refs,
                 result.config_version,
             )
+            self._route_case(txn_id)
             return CommandResult(txn_id, "HELD_FOR_REVIEW", None, result.hold_reason, assessment_id)
         self._system_event(
             txn_id, "assessment_generated", "ASSESSED", {}, refs, result.config_version
         )
+        # FR-B-06: the lender hears about the request once it is assessed (never while held)
+        self._tell(view.lender_id, "request_received", txn_id, "request_received")
         return CommandResult(txn_id, "ASSESSED", None, None, assessment_id)
 
     def _run_engine(self, view: TransactionView) -> AssessmentResult:
@@ -151,6 +179,7 @@ class BorrowingService:
     ) -> CommandResult:
         payload = {"hold_reason": reason, **(extra or {})}
         self._system_event(txn_id, "held_for_review", "HELD_FOR_REVIEW", payload)
+        self._route_case(txn_id)
         return CommandResult(txn_id, "HELD_FOR_REVIEW", None, reason)
 
     def _system_event(
@@ -183,7 +212,9 @@ class BorrowingService:
                 self._party_event(actor, view, "request_accepted", "LENDER")
         except DatesTaken:
             self._system_event(txn_id, "request_declined", "DECLINED", {"reason": "dates_taken"})
+            self._tell(view.borrower_id, "request_declined", txn_id, "request_declined")
             return CommandResult(txn_id, "DECLINED", "dates taken")
+        self._tell(view.borrower_id, "request_accepted", txn_id, "request_accepted")
         return CommandResult(txn_id, "ACCEPTED")
 
     def decline_overlapping(self, accepted_txn_id: UUID) -> list[UUID]:
@@ -208,6 +239,7 @@ class BorrowingService:
         view = self._precheck(actor, txn_id, "request_declined", "LENDER")
         payload = {"reason": reason} if reason else {}
         self._party_event(actor, view, "request_declined", "LENDER", payload)
+        self._tell(view.borrower_id, "request_declined", txn_id, "request_declined")
         return CommandResult(txn_id, "DECLINED")
 
     def cancel(self, actor: Actor, txn_id: UUID) -> CommandResult:
@@ -347,6 +379,7 @@ class BorrowingService:
         view = self._precheck(actor, txn_id, "dispute_opened", role)
         payload = {"reason": reason, **({"description": description} if description else {})}
         self._party_event(actor, view, "dispute_opened", role, payload)
+        self._route_case(txn_id)
         return CommandResult(txn_id, "DISPUTED", "dispute raised; a moderator will review it")
 
     def withdraw_dispute(self, actor: Actor, txn_id: UUID) -> CommandResult:
@@ -392,7 +425,8 @@ class BorrowingService:
     # ------------------------------------------------------------------ I4: moderator decisions
     def decide(self, actor: Actor, case_id: UUID, decision: Decision) -> CommandResult:
         """UC-I4: record the decision with its reason, then apply it as one lifecycle event that
-        references it. A resolved dispute becomes trust evidence (FR-B-15); a cleared locality or
+        references it. A resolved dispute becomes trust evidence (FR-B-15) and ends where the item's
+        possession says (ADR-0009: NO_SHOW, back to ACTIVE, or COMPLETED); a cleared locality or
         engine-failure hold runs the assessment again (ADR-0003)."""
         case = self.store.case_by_id(case_id)
         if case is None:
@@ -403,8 +437,12 @@ class BorrowingService:
         if case["status"] not in ("OPEN", "AWAITING_INFORMATION"):
             self._reject(actor, txn_id, "decide_case", f"case already {case['status']}")
             raise InvalidTransition(f"this case is already {case['status'].lower()}")
+        stage = None
+        if view.state == "DISPUTED":  # the possession must fit the state the dispute came from
+            opened = self.store.last_event(txn_id, "dispute_opened")
+            stage = opened["previous_state"] if opened else None
         try:
-            p = plan(view.state, view.hold_reason, decision)
+            p = plan(view.state, view.hold_reason, decision, stage)
         except InvalidDecision as exc:
             self._reject(actor, txn_id, "decide_case", str(exc))
             raise
@@ -424,7 +462,11 @@ class BorrowingService:
                 p.new_state,
                 actor_id=actor.user_id,
                 authorisation=authorisation,
-                payload={"decision": decision.kind},
+                payload=(
+                    {"decision": decision.kind, "possession": decision.possession}
+                    if p.event_type == "dispute_resolved"  # replay needs it (FR-B-09, ADR-0009)
+                    else {"decision": decision.kind}
+                ),
                 evidence_refs={"decision_id": str(decision_id)},
             )
         except EventStoreError as exc:
@@ -433,7 +475,7 @@ class BorrowingService:
         if p.event_type == "dispute_resolved":
             self.store.record_outcomes(event_id)
             self.store.refresh_trust_edges(txn_id)
-            return CommandResult(txn_id, "COMPLETED", "dispute resolved")
+            return CommandResult(txn_id, p.new_state, "dispute resolved")
         if p.new_state == "LOCALITY_CHECKED":
             return self._assess(txn_id)
         return CommandResult(txn_id, p.new_state, f"decision recorded: {decision.kind.lower()}")
@@ -497,9 +539,21 @@ class BorrowingService:
             "assessment": self.store.latest_assessment(txn_id),
             "details": self.store.details(txn_id),
             "reports": reports,
-            "actions": available_actions(view.state, role, reports, raised_by),
+            "actions": available_actions(view.state, role, reports, raised_by)
+            + self._review_action(view, role, actor),
             "moderator_safeguards": self.store.imposed_safeguards(txn_id),
         }
+
+    def _review_action(self, view: TransactionView, role: str | None, actor: Actor) -> list[str]:
+        """FR-B-15: completion unlocks the review, once per party (ReviewService checks the
+        windows and answers 409 when one has closed)."""
+        if (
+            view.state == "COMPLETED"
+            and role
+            and not self.store.has_reviewed(view.id, actor.user_id)
+        ):
+            return ["review"]
+        return []
 
     def my_requests(self, actor: Actor) -> list[dict[str, Any]]:
         return self.store.list_for_member(actor.user_id)
@@ -573,6 +627,30 @@ class BorrowingService:
             if not isinstance(exc, DatesTaken):
                 self._reject(actor, view.id, event_type, str(exc))
             raise
+
+    def _route_case(self, txn_id: UUID) -> None:
+        """The database opened a case with the event (D6); tell its moderators, or the admins."""
+        case = self.store.open_case(txn_id)
+        if self.cases is not None and case is not None:
+            self.cases.route_new_case(case["id"])
+
+    def _tell(
+        self,
+        user_id: UUID,
+        type_: str,
+        txn_id: UUID,
+        key: str,
+        extra: Mapping[str, Any] | None = None,
+    ) -> bool:
+        """In-app notification about a loan (ADR-0013). The dedupe key is `<transaction>:<key>`, so
+        the same news reaches a person once however often the command or job runs."""
+        details = self.store.details(txn_id)
+        payload = {
+            "transaction_id": str(txn_id),
+            "item_title": details["item_title"],
+            **(extra or {}),
+        }
+        return self.notifier.notify(user_id, type_, payload, f"{txn_id}:{key}")
 
     def _reject(self, actor: Actor, txn_id: UUID, action: str, reason: str) -> None:
         self.audit.record_rejection(

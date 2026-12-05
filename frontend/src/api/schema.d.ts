@@ -38,6 +38,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Account
+         * @description UC-A1 / FR-A-01: create the account (PENDING_VERIFICATION) and record the terms. The same
+         *     202 reply comes back whether or not the e-mail was already registered. The password is hashed
+         *     before the e-mail is looked at, so the response time does not give it away either. The OTP step
+         *     (UC-A9) is iteration 3; until it exists (config registration_a1.otp_built=false) the account may
+         *     sign in and request to join, and approval in a community activates it. Documented interim.
+         */
+        post: operations["register_account_api_v1_auth_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/items/{item_id}": {
         parameters: {
             query?: never;
@@ -45,14 +69,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Item */
+        /**
+         * Get Item
+         * @description B4: the listing (drafts and paused listings only for their owner) and its booked dates.
+         */
         get: operations["get_item_api_v1_items__item_id__get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Update Listing */
+        patch: operations["update_listing_api_v1_items__item_id__patch"];
         trace?: never;
     };
     "/api/v1/requests": {
@@ -100,7 +128,8 @@ export interface paths {
         /** Browse Items */
         get: operations["browse_items_api_v1_items_get"];
         put?: never;
-        post?: never;
+        /** Create Listing */
+        post: operations["create_listing_api_v1_items_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -346,10 +375,601 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inbox */
+        get: operations["inbox_api_v1_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Read */
+        post: operations["mark_read_api_v1_notifications_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Communities */
+        get: operations["communities_api_v1_communities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities/{community_id}/location-challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Location Challenge
+         * @description A one-time challenge for the join check (replay protection). Nothing is stored.
+         */
+        post: operations["location_challenge_api_v1_communities__community_id__location_challenge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities/{community_id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join */
+        post: operations["join_api_v1_communities__community_id__join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities/{community_id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite */
+        post: operations["invite_api_v1_communities__community_id__invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/memberships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Membership Queue */
+        get: operations["membership_queue_api_v1_moderation_memberships_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/memberships/{membership_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Membership */
+        post: operations["decide_membership_api_v1_moderation_memberships__membership_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Categories */
+        get: operations["categories_api_v1_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Listings */
+        get: operations["my_listings_api_v1_me_items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/cases/{case_id}/information-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Information */
+        post: operations["request_information_api_v1_moderation_cases__case_id__information_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Statement */
+        post: operations["add_statement_api_v1_cases__case_id__statements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/internal/jobs/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Due Jobs */
+        post: operations["run_due_jobs_api_v1_internal_jobs_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/{txn_id}/extension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Extension */
+        post: operations["request_extension_api_v1_transactions__txn_id__extension_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/{txn_id}/extension/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Extension */
+        post: operations["approve_extension_api_v1_transactions__txn_id__extension_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/{txn_id}/extension/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Extension */
+        post: operations["decline_extension_api_v1_transactions__txn_id__extension_decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requests/{txn_id}/counter-offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Counter Offer */
+        post: operations["counter_offer_api_v1_requests__txn_id__counter_offer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requests/{txn_id}/counter-offer/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Counter Offer */
+        post: operations["accept_counter_offer_api_v1_requests__txn_id__counter_offer_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requests/{txn_id}/counter-offer/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Counter Offer */
+        post: operations["decline_counter_offer_api_v1_requests__txn_id__counter_offer_decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/{txn_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Review */
+        post: operations["submit_review_api_v1_transactions__txn_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/appeal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** File Appeal */
+        post: operations["file_appeal_api_v1_cases__case_id__appeal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/cases/{case_id}/appeal-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Appeal */
+        post: operations["decide_appeal_api_v1_moderation_cases__case_id__appeal_decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/decisions/{decision_id}/reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reverse Decision */
+        post: operations["reverse_decision_api_v1_moderation_decisions__decision_id__reversal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/items/{item_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Item Photo */
+        post: operations["add_item_photo_api_v1_items__item_id__photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/{txn_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Loan Photo */
+        post: operations["add_loan_photo_api_v1_transactions__txn_id__photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attachments/{attachment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attachment Url */
+        get: operations["attachment_url_api_v1_attachments__attachment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search/{query_id}/clicks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Click
+         * @description UC-B3 step 6: the member opened a shown result. 404 for someone else's search or an item
+         *     that was not shown.
+         */
+        post: operations["record_click_api_v1_search__query_id__clicks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_api_v1_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Log */
+        get: operations["audit_log_api_v1_admin_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit/{source}/{entry_id}/unmask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unmask Entry */
+        post: operations["unmask_entry_api_v1_admin_audit__source___entry_id__unmask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Evidence */
+        get: operations["my_evidence_api_v1_me_evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Me */
+        get: operations["me_api_v1_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AppealDecidedOut
+         * @description The new decision; `flagged_outcomes` counts the loan outcomes now under re-evaluation.
+         */
+        AppealDecidedOut: {
+            /**
+             * Decision Id
+             * Format: uuid
+             */
+            decision_id: string;
+            /** Status */
+            status: string;
+            /** Flagged Outcomes */
+            flagged_outcomes: number;
+        };
+        /** AppealDecisionIn */
+        AppealDecisionIn: {
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "UPHELD" | "OVERTURNED";
+            /** Reason */
+            reason: string;
+        };
+        /** AppealFiledOut */
+        AppealFiledOut: {
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+            /** Status */
+            status: string;
+        };
+        /** AppealIn */
+        AppealIn: {
+            /** Reason */
+            reason: string;
+        };
         /** AssessmentOut */
         AssessmentOut: {
             /** Assurance State */
@@ -386,6 +1006,94 @@ export interface components {
              */
             manipulation_level: number;
         };
+        /**
+         * AttachmentOut
+         * @description A stored photo. `url` is a short-lived signed link, never a public address.
+         */
+        AttachmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+            /** Expires At */
+            expires_at: number;
+            /** Mime Type */
+            mime_type: string;
+        };
+        /** AttachmentUrlOut */
+        AttachmentUrlOut: {
+            /** Url */
+            url: string;
+            /** Expires At */
+            expires_at: number;
+        };
+        /** AuditConcentrationOut */
+        AuditConcentrationOut: {
+            /** Moderator */
+            moderator: string;
+            /** Member */
+            member: string;
+            /** Decisions */
+            decisions: number;
+            /** Share */
+            share: number;
+        };
+        /** AuditEntryOut */
+        AuditEntryOut: {
+            /** Source */
+            source: string;
+            /** Id */
+            id: number;
+            /** Occurred At */
+            occurred_at: string;
+            /** Action */
+            action: string;
+            /** Category */
+            category: string;
+            /** Actor */
+            actor: string | null;
+            /** Authorisation */
+            authorisation: string;
+            /** Target Type */
+            target_type: string;
+            /** Target Id */
+            target_id: string;
+            /** Outcome */
+            outcome: string;
+            /** Summary */
+            summary: string;
+            /** Previous Value */
+            previous_value?: unknown;
+            /** New Value */
+            new_value?: unknown;
+            /** Reason */
+            reason?: string | null;
+            /** Hash Valid */
+            hash_valid: boolean;
+            /** Masked */
+            masked: boolean;
+        };
+        /** AuditPageOut */
+        AuditPageOut: {
+            /** Entries */
+            entries: components["schemas"]["AuditEntryOut"][];
+            /** Tampered */
+            tampered: number;
+            /** Concentration */
+            concentration: components["schemas"]["AuditConcentrationOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** AuditUnmaskIn */
+        AuditUnmaskIn: {
+            /** Purpose */
+            purpose: string;
+        };
         /** BrowseItemOut */
         BrowseItemOut: {
             /**
@@ -401,6 +1109,8 @@ export interface components {
             deposit_amount: number;
             /** Owner Name */
             owner_name: string;
+            /** Photo Url */
+            photo_url?: string | null;
         };
         /**
          * CaseOut
@@ -433,6 +1143,8 @@ export interface components {
             opened_at: string;
             /** Closed At */
             closed_at?: string | null;
+            /** Info Deadline */
+            info_deadline?: string | null;
         };
         /**
          * CaseQueueOut
@@ -471,6 +1183,17 @@ export interface components {
             /** State */
             state: string | null;
         };
+        /** CategoryOut */
+        CategoryOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Is Restricted */
+            is_restricted: boolean;
+            /** Min Verification */
+            min_verification: string;
+        };
         /** ChecklistIn */
         ChecklistIn: {
             /** Checklist */
@@ -481,6 +1204,22 @@ export interface components {
             deposit_received?: boolean | null;
             /** Notes */
             notes?: string | null;
+        };
+        /** ClickIn */
+        ClickIn: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+        };
+        /** ClickOut */
+        ClickOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /** CommandOut */
         CommandOut: {
@@ -495,6 +1234,28 @@ export interface components {
             message?: string | null;
             /** Hold Reason */
             hold_reason?: string | null;
+        };
+        /** CommunityListOut */
+        CommunityListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Join Code */
+            join_code: string;
+            /** Rules */
+            rules: string | null;
+            /** Join Policy */
+            join_policy: string;
+            /** Member Count */
+            member_count: number;
+            /** Methods */
+            methods: string[];
+            /** Has Boundary */
+            has_boundary: boolean;
         };
         /**
          * CommunityOut
@@ -521,6 +1282,24 @@ export interface components {
             notes?: string | null;
         };
         /**
+         * CounterOfferIn
+         * @description Other dates the lender offers (ADR-0015); same date rules as a request.
+         */
+        CounterOfferIn: {
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Message */
+            message?: string | null;
+        };
+        /**
          * DecisionIn
          * @description UC-I4: the decision, its mandatory reason (FR-T-11), and what it needs.
          */
@@ -536,9 +1315,16 @@ export interface components {
             safeguards?: string[];
             /** At Fault */
             at_fault?: ("borrower" | "lender" | "none") | null;
+            /** Possession */
+            possession?: ("NOT_HANDED_OVER" | "WITH_BORROWER" | "RETURNED" | "LOST") | null;
         };
         /** DecisionOut */
         DecisionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Decider Role */
             decider_role: string;
             /** Kind */
@@ -603,6 +1389,12 @@ export interface components {
             assessment: components["schemas"]["AssessmentOut"] | null;
             /** Available Actions */
             available_actions: string[];
+            information_request?: components["schemas"]["InformationRequestOut"] | null;
+            /**
+             * Statements
+             * @default []
+             */
+            statements: components["schemas"]["StatementOut"][];
         };
         /** EventOut */
         EventOut: {
@@ -624,12 +1416,130 @@ export interface components {
             /** Config Version */
             config_version?: string | null;
         };
+        /**
+         * ExtensionIn
+         * @description The borrower asks to return later: the new last day, exclusive like `end_date` of a request.
+         */
+        ExtensionIn: {
+            /**
+             * New Due Date
+             * Format: date
+             */
+            new_due_date: string;
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * FactorOut
+         * @description One factor: never a score. Detail is absent when there are too few loans (FR-T-08).
+         */
+        FactorOut: {
+            /** Metric */
+            metric: string;
+            /** Label */
+            label: string;
+            /** Verified Loans */
+            verified_loans: number;
+            /** Enough */
+            enough: boolean;
+            /** Estimate */
+            estimate?: number | null;
+            /** Interval Low */
+            interval_low?: number | null;
+            /** Interval High */
+            interval_high?: number | null;
+            /** Confidence */
+            confidence: string;
+            /** Note */
+            note: string;
+        };
+        /**
+         * FixIn
+         * @description One-time device fix. Evaluated in memory by the LocalityVerifier and then dropped: it is
+         *     never stored, logged or returned (NFR-PR-01, sequence (d)).
+         */
+        FixIn: {
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Accuracy M */
+            accuracy_m: number;
+            /**
+             * Mock Provider
+             * @default false
+             */
+            mock_provider: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** ItemOut */
+        /** InboxOut */
+        InboxOut: {
+            /** Unread Count */
+            unread_count: number;
+            /** Notifications */
+            notifications: components["schemas"]["NotificationOut"][];
+        };
+        /** InformationRequestIn */
+        InformationRequestIn: {
+            /**
+             * To
+             * @enum {string}
+             */
+            to: "BORROWER" | "LENDER" | "BOTH";
+            /** Question */
+            question: string;
+        };
+        /**
+         * InformationRequestOut
+         * @description The moderator's latest question (sequence (g)); `to` is BORROWER, LENDER or BOTH.
+         */
+        InformationRequestOut: {
+            /** To */
+            to: string;
+            /** Question */
+            question: string;
+            /**
+             * Deadline
+             * Format: date-time
+             */
+            deadline: string;
+        };
+        /** InformationRequestedOut */
+        InformationRequestedOut: {
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+            /** Status */
+            status: string;
+            /**
+             * Deadline
+             * Format: date-time
+             */
+            deadline: string;
+        };
+        /**
+         * InvitationOut
+         * @description The code is shown once; only its hash is stored.
+         */
+        InvitationOut: {
+            /** Code */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /**
+         * ItemOut
+         * @description GET /items/{id}: the listing plus the dates already booked (B4, B5 step 1).
+         */
         ItemOut: {
             /**
              * Id
@@ -638,12 +1548,123 @@ export interface components {
             id: string;
             /** Title */
             title: string;
+            /** Description */
+            description: string | null;
+            /** Category Id */
+            category_id: number;
+            /** Category Name */
+            category_name: string;
+            /** Community Name */
+            community_name: string;
+            /** Condition */
+            condition: string | null;
             /** Value Band */
             value_band: string;
             /** Deposit Amount */
             deposit_amount: number;
+            /** Usage Terms */
+            usage_terms: string | null;
+            /** Handover Method */
+            handover_method: string | null;
+            /** Search Terms */
+            search_terms: string | null;
+            /** Required Verification */
+            required_verification: string;
+            /** Status */
+            status: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Owner Name */
+            owner_name: string;
+            /** Is Yours */
+            is_yours: boolean;
             /** Booked Periods */
             booked_periods: string[];
+            lender_evidence?: components["schemas"]["LenderEvidenceOut"] | null;
+            /**
+             * Photos
+             * @default []
+             */
+            photos: string[];
+        };
+        /**
+         * ItemPhotoForm
+         * @description Multipart body: the file and nothing else. Unknown fields are refused (TC-60).
+         */
+        ItemPhotoForm: {
+            /** File */
+            file: string;
+        };
+        /** JobCountsOut */
+        JobCountsOut: {
+            /** Job */
+            job: string;
+            /** Ran */
+            ran: number;
+            /** Skipped */
+            skipped: number;
+            /** Failed */
+            failed: number;
+            /** Errors */
+            errors: string[];
+        };
+        /** JobReportOut */
+        JobReportOut: {
+            /**
+             * Now
+             * Format: date-time
+             */
+            now: string;
+            /** Lock Acquired */
+            lock_acquired: boolean;
+            /** Jobs */
+            jobs: components["schemas"]["JobCountsOut"][];
+        };
+        /**
+         * JobRunIn
+         * @description `as_of` is honoured only when the API runs with DEMO_CLOCK on (ADR-0012 point 5).
+         */
+        JobRunIn: {
+            /** As Of */
+            as_of?: string | null;
+        };
+        /** JoinIn */
+        JoinIn: {
+            fix?: components["schemas"]["FixIn"] | null;
+            /** Fixes */
+            fixes?: components["schemas"]["TimedFixIn"][] | null;
+            /** Challenge */
+            challenge?: string | null;
+            /**
+             * Permission Refused
+             * @default false
+             */
+            permission_refused: boolean;
+            /** Invitation Code */
+            invitation_code?: string | null;
+        };
+        /** JoinOut */
+        JoinOut: {
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Status */
+            status: string;
+            locality: components["schemas"]["LocalityOut"];
+        };
+        /**
+         * LenderEvidenceOut
+         * @description B4: the lender's evidence on the item screen and in search (FR-S-04).
+         */
+        LenderEvidenceOut: {
+            /** Has History */
+            has_history: boolean;
+            /** Summary */
+            summary: string;
+            /** Factors */
+            factors: components["schemas"]["FactorOut"][];
         };
         /** LenderRequestOut */
         LenderRequestOut: {
@@ -666,12 +1687,268 @@ export interface components {
             /** Requested Period */
             requested_period: string;
         };
+        /** ListingCreateIn */
+        ListingCreateIn: {
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Category Id */
+            category_id?: number | null;
+            /** Condition */
+            condition?: ("NEW" | "GOOD" | "FAIR" | "WORN") | null;
+            /** Value Band */
+            value_band?: ("LOW" | "MEDIUM" | "HIGH") | null;
+            /** Deposit Amount */
+            deposit_amount?: number | null;
+            /** Usage Terms */
+            usage_terms?: string | null;
+            /** Handover Method */
+            handover_method?: string | null;
+            /** Search Terms */
+            search_terms?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * Community Id
+             * Format: uuid
+             */
+            community_id: string;
+            /**
+             * Publish
+             * @default false
+             */
+            publish: boolean;
+        };
+        /**
+         * ListingOut
+         * @description A listing as its owner or a member sees it. The owner is named, never identified by id.
+         */
+        ListingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string | null;
+            /** Category Id */
+            category_id: number;
+            /** Category Name */
+            category_name: string;
+            /** Community Name */
+            community_name: string;
+            /** Condition */
+            condition: string | null;
+            /** Value Band */
+            value_band: string;
+            /** Deposit Amount */
+            deposit_amount: number;
+            /** Usage Terms */
+            usage_terms: string | null;
+            /** Handover Method */
+            handover_method: string | null;
+            /** Search Terms */
+            search_terms: string | null;
+            /** Required Verification */
+            required_verification: string;
+            /** Status */
+            status: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Owner Name */
+            owner_name: string;
+            /** Is Yours */
+            is_yours: boolean;
+        };
+        /** ListingUpdateIn */
+        ListingUpdateIn: {
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Category Id */
+            category_id?: number | null;
+            /** Condition */
+            condition?: ("NEW" | "GOOD" | "FAIR" | "WORN") | null;
+            /** Value Band */
+            value_band?: ("LOW" | "MEDIUM" | "HIGH") | null;
+            /** Deposit Amount */
+            deposit_amount?: number | null;
+            /** Usage Terms */
+            usage_terms?: string | null;
+            /** Handover Method */
+            handover_method?: string | null;
+            /** Search Terms */
+            search_terms?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Status */
+            status?: ("DRAFT" | "PUBLISHED" | "PAUSED") | null;
+        };
+        /** LoanPhotoForm */
+        LoanPhotoForm: {
+            /** File */
+            file: string;
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "HANDOVER" | "RETURN" | "DISPUTE";
+        };
+        /**
+         * LocalityOut
+         * @description The outcome in neutral words; never a rejection (FR-A-08).
+         */
+        LocalityOut: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "VERIFIED" | "INCONCLUSIVE" | "CONFLICTING";
+            /** Message */
+            message: string;
+            /** Invitation Used */
+            invitation_used: boolean;
+        };
+        /**
+         * LocationChallengeOut
+         * @description A one-time challenge for the join location check. Take `min_fixes` fixes about
+         *     `interval_ms` apart after receiving it, then send them with the challenge.
+         */
+        LocationChallengeOut: {
+            /** Challenge */
+            challenge: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Min Fixes */
+            min_fixes: number;
+            /** Max Fixes */
+            max_fixes: number;
+            /** Interval Ms */
+            interval_ms: number;
+        };
         /** LoginIn */
         LoginIn: {
             /** Email */
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * MarkReadIn
+         * @description `ids` omitted means "mark everything read".
+         */
+        MarkReadIn: {
+            /** Ids */
+            ids?: string[] | null;
+        };
+        /** MarkReadOut */
+        MarkReadOut: {
+            /** Marked */
+            marked: number;
+        };
+        /** MeMembershipOut */
+        MeMembershipOut: {
+            /**
+             * Community Id
+             * Format: uuid
+             */
+            community_id: string;
+            /** Community Name */
+            community_name: string;
+            /** Role */
+            role: string;
+            /** Status */
+            status: string;
+        };
+        /**
+         * MeOut
+         * @description GET /auth/me: the signed-in account, its role and memberships. No location, no phone.
+         */
+        MeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Platform Role */
+            platform_role: string;
+            /** Verification Level */
+            verification_level: string;
+            /** Status */
+            status: string;
+            /** Memberships */
+            memberships: components["schemas"]["MeMembershipOut"][];
+            /** Can Moderate */
+            can_moderate: boolean;
+            /** Is Admin */
+            is_admin: boolean;
+        };
+        /** MembershipDecisionIn */
+        MembershipDecisionIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "APPROVED" | "REJECTED" | "INFO_REQUESTED" | "REVERSED";
+            /** Reason */
+            reason: string;
+            /** Reverses Decision Id */
+            reverses_decision_id?: string | null;
+        };
+        /** MembershipDecisionOut */
+        MembershipDecisionOut: {
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Status */
+            status: string;
+        };
+        /** MembershipQueueOut */
+        MembershipQueueOut: {
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Status */
+            status: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /**
+             * Community Id
+             * Format: uuid
+             */
+            community_id: string;
+            /** Community Name */
+            community_name: string;
+            /** Applicant Name */
+            applicant_name: string;
+            /** Locality Outcome */
+            locality_outcome: string | null;
+            /** Boundary Signal */
+            boundary_signal: string | null;
+            /** Invitation Used */
+            invitation_used: boolean;
+            /** Permission Refused */
+            permission_refused: boolean;
+            /** Mock Provider Detected */
+            mock_provider_detected: boolean;
+            /** Duplicate Suspected */
+            duplicate_suspected: boolean;
         };
         /**
          * ModeratorCaseOut
@@ -703,6 +1980,47 @@ export interface components {
             assessment: components["schemas"]["AssessmentOut"] | null;
             /** Decisions */
             decisions: components["schemas"]["DecisionOut"][];
+            information_request?: components["schemas"]["InformationRequestOut"] | null;
+            /**
+             * Statements
+             * @default []
+             */
+            statements: components["schemas"]["StatementOut"][];
+        };
+        /**
+         * MyEvidenceOut
+         * @description D2: the member's own evidence, per role, factor by factor (FR-T-08, NFR-U-01).
+         */
+        MyEvidenceOut: {
+            /** Roles */
+            roles: components["schemas"]["RoleEvidenceOut"][];
+            /** Note */
+            note: string;
+        };
+        /** MyListingOut */
+        MyListingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Value Band */
+            value_band: string;
+            /** Deposit Amount */
+            deposit_amount: number;
+            /** Status */
+            status: string;
+            /** Condition */
+            condition: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Photo Url */
+            photo_url?: string | null;
         };
         /** MyRequestOut */
         MyRequestOut: {
@@ -732,6 +2050,30 @@ export interface components {
             assurance_state: string | null;
         };
         /**
+         * NotificationOut
+         * @description One in-app notification. The app writes the sentence from `type` and `payload`.
+         */
+        NotificationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Type */
+            type: string;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Read At */
+            read_at: string | null;
+        };
+        /**
          * PathOut
          * @description One community path from the lender to the borrower, by display name only (no user ids).
          */
@@ -740,6 +2082,26 @@ export interface components {
             via: string[];
             /** Strength */
             strength: number;
+        };
+        /**
+         * RegisterIn
+         * @description UC-A1 step 2: the form. The e-mail format and the password rules are checked by the
+         *     registration rules, so the reply can say what to fix without echoing the password.
+         */
+        RegisterIn: {
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+            /** Accepted Terms */
+            accepted_terms: boolean;
+        };
+        /** RegisterOut */
+        RegisterOut: {
+            /** Message */
+            message: string;
         };
         /** ReportOut */
         ReportOut: {
@@ -760,6 +2122,16 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Photos
+             * @default 0
+             */
+            photos: number;
+            /**
+             * Reduced Evidence
+             * @default true
+             */
+            reduced_evidence: boolean;
         };
         /** RequestIn */
         RequestIn: {
@@ -822,6 +2194,154 @@ export interface components {
              * @default []
              */
             moderator_safeguards: unknown[];
+        };
+        /**
+         * ReviewIn
+         * @description One rating per dimension of the other party's role (config `reviews_d1.dimensions`).
+         */
+        ReviewIn: {
+            /** Ratings */
+            ratings: {
+                [key: string]: number;
+            };
+            /** Comment */
+            comment?: string | null;
+        };
+        /**
+         * ReviewOut
+         * @description The review was stored. Flags are not returned to the reviewer (sequence (f)).
+         */
+        ReviewOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reviewee Role */
+            reviewee_role: string;
+            /**
+             * Editable Until
+             * Format: date-time
+             */
+            editable_until: string;
+        };
+        /** RoleEvidenceOut */
+        RoleEvidenceOut: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "BORROWER" | "LENDER";
+            /** Factors */
+            factors: components["schemas"]["FactorOut"][];
+        };
+        /** SearchOut */
+        SearchOut: {
+            /** Query Id */
+            query_id: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "HYBRID" | "KEYWORD_ONLY";
+            /** Total */
+            total: number;
+            /** Results */
+            results: components["schemas"]["SearchResultOut"][];
+        };
+        /**
+         * SearchResultOut
+         * @description One result: the listing, whether it is in the member's community, and a reason line in
+         *     plain words. Scores are kept for evaluation and never returned (FR-S-01, NFR-U-01).
+         */
+        SearchResultOut: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Title */
+            title: string;
+            /** Condition */
+            condition: string | null;
+            /** Value Band */
+            value_band: string;
+            /** Deposit Amount */
+            deposit_amount: number;
+            /** Category Name */
+            category_name: string;
+            /** Community Name */
+            community_name: string;
+            /** Owner Name */
+            owner_name: string;
+            /** Same Community */
+            same_community: boolean;
+            /** Available */
+            available: boolean | null;
+            /** Reason */
+            reason: string;
+            lender_evidence?: components["schemas"]["LenderEvidenceOut"] | null;
+            /** Photo Url */
+            photo_url?: string | null;
+        };
+        /** StatementCreatedOut */
+        StatementCreatedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Case Status */
+            case_status: string;
+        };
+        /** StatementIn */
+        StatementIn: {
+            /** Statement */
+            statement: string;
+        };
+        /**
+         * StatementOut
+         * @description A party's response on a case. The author is named and given by role, never by id.
+         */
+        StatementOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Author Role */
+            author_role: string;
+            /** Author Name */
+            author_name: string;
+            /** Statement */
+            statement: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * TimedFixIn
+         * @description One of several fixes taken a second or so apart, with the time the device took it.
+         */
+        TimedFixIn: {
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Accuracy M */
+            accuracy_m: number;
+            /**
+             * Mock Provider
+             * @default false
+             */
+            mock_provider: boolean;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
         };
         /** TokenOut */
         TokenOut: {
@@ -910,6 +2430,39 @@ export interface operations {
             };
         };
     };
+    register_account_api_v1_auth_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_item_api_v1_items__item_id__get: {
         parameters: {
             query?: never;
@@ -928,6 +2481,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_listing_api_v1_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingOut"];
                 };
             };
             /** @description Validation Error */
@@ -1041,6 +2629,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BrowseItemOut"][];
+                };
+            };
+        };
+    };
+    create_listing_api_v1_items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1519,6 +3140,1026 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inbox_api_v1_notifications_get: {
+        parameters: {
+            query?: {
+                unread?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_read_api_v1_notifications_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MarkReadIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkReadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    communities_api_v1_communities_get: {
+        parameters: {
+            query?: {
+                query?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityListOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    location_challenge_api_v1_communities__community_id__location_challenge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                community_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationChallengeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    join_api_v1_communities__community_id__join_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                community_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invite_api_v1_communities__community_id__invitations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                community_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    membership_queue_api_v1_moderation_memberships_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipQueueOut"][];
+                };
+            };
+        };
+    };
+    decide_membership_api_v1_moderation_memberships__membership_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembershipDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipDecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    categories_api_v1_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"][];
+                };
+            };
+        };
+    };
+    my_listings_api_v1_me_items_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyListingOut"][];
+                };
+            };
+        };
+    };
+    request_information_api_v1_moderation_cases__case_id__information_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InformationRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InformationRequestedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_statement_api_v1_cases__case_id__statements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementCreatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_due_jobs_api_v1_internal_jobs_run_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["JobRunIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_extension_api_v1_transactions__txn_id__extension_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtensionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_extension_api_v1_transactions__txn_id__extension_approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_extension_api_v1_transactions__txn_id__extension_decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DeclineIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    counter_offer_api_v1_requests__txn_id__counter_offer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterOfferIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_counter_offer_api_v1_requests__txn_id__counter_offer_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_counter_offer_api_v1_requests__txn_id__counter_offer_decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_review_api_v1_transactions__txn_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    file_appeal_api_v1_cases__case_id__appeal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppealIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppealFiledOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_appeal_api_v1_moderation_cases__case_id__appeal_decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppealDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppealDecidedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reverse_decision_api_v1_moderation_decisions__decision_id__reversal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppealIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppealDecidedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_item_photo_api_v1_items__item_id__photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["ItemPhotoForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_loan_photo_api_v1_transactions__txn_id__photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["LoanPhotoForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attachment_url_api_v1_attachments__attachment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentUrlOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_click_api_v1_search__query_id__clicks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                query_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClickIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClickOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_v1_search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                category?: number | null;
+                community?: string | null;
+                from?: string | null;
+                to?: string | null;
+                max_deposit?: number | null;
+                condition?: ("NEW" | "GOOD" | "FAIR" | "WORN") | null;
+                sort?: "relevance" | "evidence" | "newest";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_log_api_v1_admin_audit_get: {
+        parameters: {
+            query?: {
+                actor?: string | null;
+                target?: string | null;
+                action?: string | null;
+                result?: ("SUCCESS" | "REJECTED") | null;
+                from?: string | null;
+                to?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmask_entry_api_v1_admin_audit__source___entry_id__unmask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source: "event" | "audit";
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditUnmaskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_evidence_api_v1_me_evidence_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyEvidenceOut"];
+                };
+            };
+        };
+    };
+    me_api_v1_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
                 };
             };
         };
