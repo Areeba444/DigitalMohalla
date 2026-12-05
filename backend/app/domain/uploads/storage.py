@@ -1,16 +1,16 @@
 """StoragePort: where photo files live (ADR-0014; plan item M4).
 
-Files never live in the database or on the API's own disk when deployed (Render's free disk does not
-survive a redeploy). The port has three operations, `put`, `signed_url` and `get`, and two adapters
-here:
+Files never live on the API's own disk when deployed (Render's free disk does not survive a
+redeploy). The port has three operations, `put`, `signed_url` and `get`, and three adapters:
 
-- LocalDiskStorage for development and tests: files under a directory; a signed URL points back to
-  the API (`GET /api/v1/files/{key}`) with an expiry time and an HMAC signature;
+- LocalDiskStorage for development and tests: files under a directory;
+- DatabaseStorage (infra/db/photos.py) when deployed: the re-encoded bytes in the `photo_blob` table,
+  with a total size cap (ADR-0014 amendment, 6 December 2026);
 - UnavailableStorage when no storage is configured: every upload is refused with 503, and the
   handover or return goes on as checklist-only with a "reduced evidence" mark (FR-B-11).
 
-An S3-compatible adapter for deployment follows the same port once the team has chosen a provider
-by its free tier and terms, recorded on Form 13 with its secret in Render's settings (ADR-0014).
+A signed URL points back to the API (`GET /api/v1/files/{key}`) with an expiry time and an HMAC
+signature. An S3-compatible adapter can follow the same port if photo volume outgrows the database.
 Keys are random; the original file name is never used. Files are never public.
 """
 
@@ -43,16 +43,10 @@ def new_key(mime: str) -> str:
     return f"{secrets.token_hex(16)}.{ext}"
 
 
-class LocalDiskStorage:
-    def __init__(self, root: Path, secret: str) -> None:
-        self.root = root
-        self.secret = secret.encode()
-        self.root.mkdir(parents=True, exist_ok=True)
+class SignedLinks:
+    """Short-lived links back to the API, signed with HMAC; the signature is the authorisation."""
 
-    def put(self, data: bytes, mime: str) -> str:
-        key = new_key(mime)
-        (self.root / key).write_bytes(data)
-        return key
+    secret: bytes
 
     def signed_url(self, key: str, ttl_seconds: int) -> tuple[str, int]:
         exp = int(time.time()) + ttl_seconds
@@ -63,6 +57,18 @@ class LocalDiskStorage:
 
     def verify(self, key: str, exp: int, sig: str) -> bool:
         return exp >= int(time.time()) and hmac.compare_digest(self.signature(key, exp), sig)
+
+
+class LocalDiskStorage(SignedLinks):
+    def __init__(self, root: Path, secret: str) -> None:
+        self.root = root
+        self.secret = secret.encode()
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    def put(self, data: bytes, mime: str) -> str:
+        key = new_key(mime)
+        (self.root / key).write_bytes(data)
+        return key
 
     def get(self, key: str) -> bytes:
         path = (self.root / key).resolve()
