@@ -34,7 +34,7 @@ def build(proposed_adr_0010: bool = False) -> Diagram:
     """proposed_adr_0010: draw the rule order proposed in ADR-0010 (R4 before R3, review DM09), for review only;
     the accepted v1.2 order stays the default until ADR-0010 is accepted and config, schema and code change."""
     d = Diagram("Decision policy activity (A5)", 1600, 1890)
-    version = ("v1.4 PROPOSED: R4 tested before R3 (ADR-0010 pending, DA-13, Student 3)" if proposed_adr_0010
+    version = ("v1.4 ACCEPTED: R4 tested before R3 (ADR-0010, accepted 6 Dec 2026; DM09, DA-13, Student 3)" if proposed_adr_0010
                else "v1.3")
     d.text("<b>Digital Mohalla &#8212; Decision policy (Algorithm 4) as a UML activity diagram</b> &#8212; design step "
            f"A5, Student 2, {version}", 30, 10, 1400, 24, size=15, check=False)
