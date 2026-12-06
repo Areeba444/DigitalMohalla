@@ -4,7 +4,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="v1" value="&lt;b&gt;Digital Mohalla &amp;#8212; Membership state machine&lt;/b&gt; (Membership, design artefact DA-08, v1.1, iteration 2)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=16;fontStyle=0;fontColor=#1d1d1d;spacing=2;overflow=visible;" vertex="1" parent="1">
+        <mxCell id="v1" value="&lt;b&gt;Digital Mohalla &amp;#8212; Membership state machine&lt;/b&gt; (Membership, design artefact DA-08, v1.2, iteration 2; timed-fix challenge)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=16;fontStyle=0;fontColor=#1d1d1d;spacing=2;overflow=visible;" vertex="1" parent="1">
           <mxGeometry x="40" y="12" width="1100" height="24" as="geometry" />
         </mxCell>
         <mxCell id="v2" value="States are the six values of &lt;i&gt;membership_status&lt;/i&gt; (schema v2.3). Sources: UC-A3, UC-A4, FR-A-08 to FR-A-11, FR-M-01, locality design A11, schema v2.4 (community.join_policy). Transition IDs M01&amp;#8211;M09 are rows of the table in Membership_State_Machine.md." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontStyle=0;fontColor=#4A5560;spacing=2;overflow=visible;" vertex="1" parent="1">
@@ -40,7 +40,7 @@
         <mxCell id="fin_r" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=#000000;" vertex="1" parent="1">
           <mxGeometry x="1333" y="330" width="24" height="24" as="geometry" />
         </mxCell>
-        <mxCell id="e3" value="join_requested [contact verified; no live membership&lt;br&gt;in this community; community active; invitation&lt;br&gt;code valid] / one coarse GPS check and the invitation&lt;br&gt;evaluated in memory; coordinates discarded &amp;nbsp;&lt;b&gt;M01&lt;/b&gt;" style="html=1;rounded=0;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#1d1d1d;endSize=8;strokeColor=#1F5FA8;fontColor=#1F5FA8;endArrow=open;endFill=0;strokeWidth=1.6;;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0" edge="1" parent="1" source="m_init" target="PENDING">
+        <mxCell id="e3" value="join_requested [contact verified; no live membership&lt;br&gt;in this community; community active; invitation&lt;br&gt;code valid] / a one-time challenge answered by 3 to 8 timed fixes,&lt;br&gt;checked with the invitation in memory; fixes discarded &amp;nbsp;&lt;b&gt;M01&lt;/b&gt;" style="html=1;rounded=0;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#1d1d1d;endSize=8;strokeColor=#1F5FA8;fontColor=#1F5FA8;endArrow=open;endFill=0;strokeWidth=1.6;;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0" edge="1" parent="1" source="m_init" target="PENDING">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="0" y="-4" as="offset" />
           </mxGeometry>

@@ -1,183 +1,197 @@
-"""Generates deployment_diagram.drawio: the deployment diagram as built in iteration 2 and checked on the hosted
-instance on 6 December 2026 (v1.2, DA-17, Student 3). v1.1 (7 November 2026) drew the iteration 2 additions as
-planned; v1.2 states what was built and what was checked: the scheduler (ADR-0012), photos kept in PostgreSQL instead
-of object storage (ADR-0014 amendment), pgvector and pg_trgm (ADR-0016), migrations 0001 to 0006, the smoke test
-(TC-91) and the redeploy rehearsal (TC-62). The Android device test (TC-73) is still open and is drawn as open.
+"""Deployment view of the December 2026 release (DA-17 v1.4), portrait layout, as a draw.io file.
 
-The provisional Part A design (one AWS EC2 host with Docker Compose and GHCR, design step A13, v0.9/0.10)
-is kept in archive_v1/ (deployment_diagram_v0.9_partA_provisional.drawio and its generator).
-
-Sources (commit 4743639, 6 December 2026): render.yaml, backend/Dockerfile, .github/workflows/ci.yml,
-.github/workflows/scheduled-jobs.yml, .github/workflows/mobile-deploy.yml, infra/deploy/README.md,
-backend/app/main.py, backend/config/engine.json, backend/alembic/versions/0001 to 0006, and the results in
-docs/handoff/Predefense_Hosted_Results_2026-12-06.md (hosted checks of that day, synthetic data). Requirements: NFR-S-01, NFR-D-03, NFR-D-04, NFR-PR-01, NFR-S-07.
-Run: python 04_deployment/generate_deployment.py
+v1.4 = v1.3 with UML artifact notation (box with document icon, not a note shape).
+v1.3 = the v1.2 content (PR #90, merged as 8a75af3) redrawn upright on one A4 page, with the
+supervisor's corrections of 6 December: schema v2.5, separate API / web / EAS delivery paths,
+the fourth CI job, the manual scheduler run kept apart from the cron trigger, and the exact scope
+of each hosted check. Times and test detail are in the report's release-evidence table.
 """
-import os
-import sys
+import html, os
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "_tools"))
-from drawio import Diagram, EDGE_BASE  # noqa: E402
-
-NODE = ("shape=cube;whiteSpace=wrap;html=1;size=14;darkOpacity=0.04;darkOpacity2=0.08;align=left;verticalAlign=top;"
-        "spacingLeft=10;spacingTop=16;fontSize=15;strokeColor=#46535F;fontColor=#1F2D3A;")
-ENV = ("rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=14;"
-       "strokeColor=#5B6B7A;fontColor=#1F2D3A;")
-ART = ("rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;spacingRight=24;"
-       "fontSize=13;fillColor=#FFFFFF;strokeColor=#6A7A8A;fontColor=#1F2D3A;")
-DOC_ICON = "shape=note;size=5;html=1;fillColor=#FFFFFF;strokeColor=#6A7A8A;"
-COMMENT = ("shape=note;size=14;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontSize=13;spacingLeft=8;"
-           "spacingTop=4;spacingRight=10;")
-PLANNED = ("shape=note;size=14;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontSize=13;spacingLeft=8;"
-           "spacingTop=4;spacingRight=10;dashed=1;fillColor=#F4F4F4;strokeColor=#7A7A7A;fontColor=#3A3A3A;")
-# communication paths are associations (no arrowheads), labelled with protocol and port
-LINK = EDGE_BASE + "endArrow=none;strokeColor=#2F4F6F;strokeWidth=1.6;fontSize=13;"
-# deployment by Render from GitHub: a dependency (dashed, open arrow) labelled with the trigger
-DEPLOY = EDGE_BASE + "endArrow=open;endSize=12;dashed=1;strokeColor=#5B3E86;strokeWidth=1.6;fontSize=13;"
-# planned (iteration 2) communication path: grey dashed, arrow from the caller
-PLANNED_LINK = EDGE_BASE + "endArrow=open;endSize=10;dashed=1;strokeColor=#7A7A7A;strokeWidth=1.6;fontSize=13;"
-# built (iteration 2) call from the scheduler: solid, open arrow from the caller
-CALL_LINK = EDGE_BASE + "endArrow=open;endSize=10;strokeColor=#2F4F6F;strokeWidth=1.6;fontSize=13;"
-PLANNED_NODE = ("shape=cube;whiteSpace=wrap;html=1;size=14;align=left;verticalAlign=top;spacingLeft=10;spacingTop=16;"
-                "fontSize=15;dashed=1;fillColor=#F4F4F4;strokeColor=#7A7A7A;fontColor=#3A3A3A;")
+OBS, CONF, PEND, BLUE, INK = '#2E7D32', '#B26A00', '#7A7A7A', '#1F5FA8', '#1D1D1D'
+cells = []
+n = [0]
 
 
-def artifact(d, label, x, y, w, h):
-    """UML artifact: rectangle with the keyword and a document icon in the top-right corner."""
-    a = d.node(label, x, y, w, h, ART)
-    d.node("", x + w - 19, y + 7, 12, 15, DOC_ICON, check=False)
+def nid():
+    n[0] += 1
+    return f'c{n[0]}'
+
+
+def esc(t):
+    return html.escape(t, quote=True)
+
+
+def box(label, x, y, w, h, style, cid=None):
+    cid = cid or nid()
+    cells.append(f'<mxCell id="{cid}" value="{esc(label)}" style="{style}" vertex="1" parent="1">'
+                 f'<mxGeometry x="{x}" y="{y}" width="{w}" height="{h}" as="geometry" /></mxCell>')
+    return cid
+
+
+def stroke(status):
+    col = {'o': OBS, 'c': CONF, 'p': PEND, None: '#46535F'}[status]
+    dash = 'dashed=1;dashPattern=8 4;' if status == 'p' else ''
+    return f'strokeColor={col};{dash}'
+
+
+def node(label, x, y, w, h, status=None, cid=None):
+    st = ('shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.04;darkOpacity2=0.08;'
+          'size=12;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontSize=15;fillColor=#FFFFFF;strokeWidth=2;'
+          + stroke(status))
+    return box(label, x, y, w, h, st, cid)
+
+
+def env(label, x, y, w, h, status=None, cid=None):
+    st = ('rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;fontSize=14;'
+          'fillColor=#F7F9FB;strokeWidth=2;' + stroke(status))
+    return box(label, x, y, w, h, st, cid)
+
+
+def art(label, x, y, w, h, status=None, cid=None):
+    """UML artifact: rectangle with the keyword and a small document icon in the top-right corner
+    (a folded-corner box would be a UML comment)."""
+    st = ('rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;spacingRight=22;'
+          'fontSize=13.5;fillColor=#FFFFFF;strokeWidth=1.5;' + stroke(status))
+    a = box(label, x, y, w, h, st, cid)
+    box("", x + w - 18, y + 6, 11, 14, 'shape=note;size=4;html=1;fillColor=#FFFFFF;strokeColor=#6A7A8A;')
     return a
 
 
-def st(fill):
-    return f"fillColor={fill};"
+def text(label, x, y, w, h, size=13.5, color=INK):
+    return box(label, x, y, w, h, f'text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize={size};'
+                                  f'fontColor={color};spacing=2;overflow=hidden;')
 
 
-def build():
-    d = Diagram("Deployment diagram (iteration 2 as built, checked 6 December 2026)", 1640, 1290)
-    d.text("<b>Digital Mohalla &#8212; deployment diagram: iteration 2 as built, checked on the hosted instance on 6 December 2026</b> "
-           "(v1.2, DA-17)", 30, 12, 1580, 26,
-           size=18, check=False)
-    d.text("UML 2.5 deployment notation: 3-D box = node (&#171;device&#187; or &#171;cloud service&#187;); plain box = "
-           "&#171;executionEnvironment&#187;; box with document icon = &#171;artifact&#187;; folded note = comment; "
-           "solid line = communication path with protocol and port; dashed arrow = deployment trigger; "
-           "grey dashed note = still open, not yet done.", 30, 44, 1580, 40, size=13, color="#4A5560", check=False)
-
-    # ---------------------------------------------------------------- clients
-    phone = d.node("&#171;device&#187;<br><b>Android phone</b> [*]: residents, lenders, moderators", 30, 100, 380, 250,
-                   NODE + st("#EAF2FB"))
-    d.mark_container(phone, pass_through=True)
-    rn = d.node("&#171;executionEnvironment&#187;<br><b>Expo runtime</b> (Expo Go / development build)",
-                50, 168, 340, 166, ENV + st("#F7FAFE"))
-    d.mark_container(rn, pass_through=True)
-    artifact(d, "&#171;artifact&#187; <b>digital-mohalla-app</b><br>one app, screens by role (W1&#8211;W7); "
-                "API address set at build time", 66, 226, 308, 92)
-
-    browser = d.node("&#171;device&#187;<br><b>Computer or phone with a web browser</b> [*]", 440, 100, 370, 250,
-                     NODE + st("#EAF2FB"))
-    d.mark_container(browser, pass_through=True)
-    benv = d.node("&#171;executionEnvironment&#187;<br><b>Web browser</b>", 460, 168, 330, 166, ENV + st("#F7FAFE"))
-    d.mark_container(benv, pass_through=True)
-    artifact(d, "&#171;artifact&#187; <b>web app</b><br>the same Expo app, exported for the web and loaded from "
-                "the static site", 476, 226, 298, 92)
-
-    # ---------------------------------------------------------------- GitHub
-    gh = d.node("&#171;cloud service&#187;<br><b>GitHub</b>", 850, 100, 360, 430, NODE + st("#F3EEF9"))
-    d.mark_container(gh, pass_through=True)
-    artifact(d, "&#171;artifact&#187; <b>repository</b> Areeba444/DigitalMohalla<br><i>main</i> = deployed, "
-                "<i>develop</i> = integration; <i>render.yaml</i>", 870, 162, 320, 100)
-    act = d.node("&#171;executionEnvironment&#187; <b>GitHub Actions runner</b><br>&#171;artifact&#187; <i>ci.yml</i> "
-                 "on every push and pull request: Backend (ruff, mypy, bandit, pytest on a PostgreSQL 16 service "
-                 "container), Frontend (tsc, ESLint, Jest), API client in sync<br>&#171;artifact&#187; <i>scheduled-jobs.yml</i>: "
-                 "cron every 15 min calls POST /api/v1/internal/jobs/run with the secret <i>JOB_TOKEN</i>; "
-                 "one hosted run succeeded on 6 Dec 2026<br>&#171;artifact&#187; <i>mobile-deploy.yml</i>: "
-                 "publishes the Android update with EAS", 870, 280, 320, 230, ENV + st("#FFFFFF"))
-    d.mark_container(act, pass_through=True)
-
-    # ---------------------------------------------------------------- Render
-    render = d.node("&#171;cloud service&#187;<br><b>Render</b>", 30, 430, 780, 500, NODE + st("#FFF9F0"))
-    d.mark_container(render, pass_through=True)
-    d.text("free plan, region Singapore;<br>HTTPS :443 ends at Render's edge<br>(NFR-S-01)", 232, 438, 226, 58,
-           size=13, color="#8A4B12", check=False)
-    web = d.node("&#171;executionEnvironment&#187;<br><b>Web service</b> <i>digitalmohalla-api</i>: Docker "
-                 "container (sleeps after about 15 min idle)", 50, 500, 360, 410, ENV + st("#FFFFFF"))
-    d.mark_container(web, pass_through=True)
-    artifact(d, "&#171;artifact&#187; <b>API image</b> (<i>backend/Dockerfile</i>)<br>Python 3.12, FastAPI + "
-                "Uvicorn, modular monolith; search model BAAI/bge-small-en-v1.5 built into the image<br>start-up: <i>alembic upgrade head</i>, "
-                "then Uvicorn (one worker)<br>REST <i>/api/v1</i>; <i>GET /health</i>, <i>GET /version</i>", 66, 578, 328, 162)
-    artifact(d, "&#171;artifact&#187; <i>config/engine.json</i><br>config_version 1.3.8-iteration2-draft (read from <i>/version</i>, 6 Dec)",
-             66, 752, 328, 62)
-    d.node("Secrets in Render settings: <i>DATABASE_URL</i>, <i>JWT_SECRET</i> (generated), <i>JOB_TOKEN</i> "
-           "(set 6 Dec); <i>CORS_ORIGINS</i> = the web app only", 66, 826, 328, 72, COMMENT + "fillColor=#FFF3E0;strokeColor=#C77700;")
-
-    static = d.node("&#171;executionEnvironment&#187;<br><b>Static site</b> <i>digitalmohalla-web</i> on "
-                    "Render's CDN (does not sleep)", 480, 500, 310, 230, ENV + st("#FFFFFF"))
-    d.mark_container(static, pass_through=True)
-    artifact(d, "&#171;artifact&#187; <b>Expo web export</b> (<i>frontend/dist</i>)<br>every path rewritten to "
-                "<i>index.html</i>; API address built in", 496, 578, 278, 136)
-    d.node("Render builds <i>main</i> only after the CI checks pass, and only when <i>backend/</i> or "
-           "<i>frontend/</i> changed. A new API version goes live only if <i>/health</i> answers; otherwise the "
-           "previous one stays. Rehearsed on 6 Dec (TC-62): redeploy of the previous commit, then of <i>main</i>, about 1 min each. "
-           "Render's Rollback button also reverts newer variables (<i>JOB_TOKEN</i>) and a specific-commit deploy turns "
-           "Auto-Deploy off (NFR-D-03, NFR-D-04).",
-           480, 746, 310, 164, COMMENT + "fillColor=#FFF3E0;strokeColor=#C77700;")
-
-    # ---------------------------------------------------------------- Neon
-    neon = d.node("&#171;cloud service&#187;<br><b>Neon</b>", 30, 1010, 780, 250, NODE + st("#EEF7EE"))
-    d.mark_container(neon, pass_through=True)
-    d.text("free plan, AWS ap-southeast-1 (Singapore), the same region as the API", 250, 1030, 540, 24,
-           size=13, color="#2E5E1E", check=False)
-    pg = d.node("&#171;executionEnvironment&#187; <b>PostgreSQL 16</b> with <i>btree_gist</i>; direct endpoint "
-                "(not the pooler); suspends when idle, wakes on connect; extensions <i>btree_gist</i>, <i>pg_trgm</i>, <i>vector</i> (ADR-0016)", 50, 1074, 740, 170, ENV + st("#FFFFFF"))
-    d.mark_container(pg, pass_through=True)
-    artifact(d, "&#171;artifact&#187; <b>schema <i>dm</i></b> v2.4 (Alembic migrations 0001 to 0006; head 0006 confirmed on the live "
-                "database, 6 Dec 2026): event store (append-only, hash-chained), projections, bookings (EXCLUDE), "
-                "assessments, cases, moderator decisions, audit log, item embeddings, photo bytes (cap 300 MB). "
-                "No coordinates, addresses or CNIC (suite 14).", 66, 1132, 708, 96)
-
-    # ---------------------------------------------------------------- right column
-    lap = d.node("&#171;device&#187;<br><b>Team laptop</b>: development and demo fallback", 850, 620, 360, 230,
-                 NODE + st("#F1F1F1"))
-    d.mark_container(lap, pass_through=True)
-    d.node("&#171;executionEnvironment&#187; <b>local run</b><br>PostgreSQL 16, Uvicorn API, Expo dev server; "
-           "synthetic seed data. Used if the hosted service is unavailable during the demo.",
-           870, 688, 320, 144, ENV + st("#FAFAFA"))
-    d.node("<b>Checked on the hosted instance, 6 December 2026</b> (synthetic data, commit 4743639): smoke test TC-91 "
-           "passed (sign-in, browse, search mode HYBRID, evidence, one request to ASSESSED, cancelled); photo kept "
-           "across a redeploy (same file and checksum); scheduler run succeeded; migration head 0006; redeploy "
-           "rehearsal TC-62 done. Free plan shows no memory use, only the 512 MB limit. Plan: "
-           "14_testing/Test_Deployment_Rollback_Handover_Plan.md.", 1250, 100, 360, 250,
-           COMMENT + "fillColor=#EEF7EE;strokeColor=#5E8F4E;")
-    d.node("<b>Still open</b>: Android device test (TC-73): the update has not yet been run on a phone. "
-           "Optional: a paid tier or small host for the pilot if free-tier sleep affects users.", 1250, 380, 360, 110,
-           PLANNED.replace("spacingRight=10", "spacingRight=24"))
-    d.node("<b>Why</b>: managed services give HTTPS, TLS to the database, health-gated deploys and rollback "
-           "without server administration. Serves NFR-S-01, NFR-D-03, NFR-D-04, NFR-PR-01, NFR-S-07. "
-           "The Part A design (one AWS host) is kept for reference.", 1250, 1062, 360, 198,
-           COMMENT + "fillColor=#FFFFFF;strokeColor=#B0BAC4;")
-
-    d.node("<b>Photos are kept in PostgreSQL, not in object storage</b> (ADR-0014 amendment): the free web service has "
-           "no lasting disk and no object store was chosen. The API checks type and size and strips EXIF, stores the "
-           "bytes in Neon (cap 300 MB, then uploads answer 503) and serves them through short-lived signed URLs. "
-           "Verified on 6 Dec 2026: the same file and checksum after a redeploy.", 1250, 640, 360, 260,
-           COMMENT + "fillColor=#FFFFFF;strokeColor=#B0BAC4;")
-
-    # ---------------------------------------------------------------- communication paths
-    d.edge(phone, web, "HTTPS :443<br>REST /api/v1 (JSON)", style=LINK, exit=(0.5, 1), entry=(0.4722, 0),
-           label_x=-0.55)
-    d.edge(browser, static, "HTTPS :443<br>static files", style=LINK, exit=(0.6, 1), entry=(0.5871, 0),
-           label_x=-0.55)
-    d.edge(browser, web, "HTTPS :443<br>REST /api/v1<br>(CORS)", style=LINK, exit=(0.0784, 1), entry=(1, 0.1463),
-           points=[(469, 560)], label_x=-0.62)
-    d.edge(web, pg, "PostgreSQL protocol over TLS :5432<br>(sslmode=require)", style=LINK, exit=(0.5, 1),
-           entry=(0.2432, 0), label_x=0.05, label_dy=-34)
-    d.edge(gh, render, "push to main, CI passed:<br>build and deploy", style=DEPLOY, exit=(0.5, 1),
-           entry=(1, 0.26), points=[(1030, 560)], label_x=0.35)
-    d.edge(act, web, "HTTPS :443 POST run-due-jobs<br>(cron, token; ADR-0012)", style=CALL_LINK, exit=(1, 0.8),
-           entry=(0.3, 1), points=[(1230, 464), (1230, 985), (158, 985)], label_x=0.45, label_dy=14)
-    return d
+def note(label, x, y, w, h, fill, line):
+    return box(label, x, y, w, h, f'shape=note;size=14;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;'
+                                  f'spacingTop=4;fontSize=13.5;fillColor={fill};strokeColor={line};strokeWidth=1.5;')
 
 
-if __name__ == "__main__":
-    build().save(os.path.join(HERE, "deployment_diagram.drawio"))
+def edge(src, tgt, label, kind='run', ex=None, ey=None, nx=None, ny=None, pts=None, lx=None, ly=None):
+    if kind == 'run':
+        st = f'endArrow=block;endFill=1;strokeColor={INK};strokeWidth=1.8;fontColor={INK};'
+    elif kind == 'sched':
+        st = f'endArrow=block;endFill=1;strokeColor={OBS};strokeWidth=2.2;fontColor={OBS};'
+    elif kind == 'pend':
+        st = f'endArrow=block;endFill=1;dashed=1;dashPattern=3 3;strokeColor={PEND};strokeWidth=1.8;fontColor=#555555;'
+    else:  # deploy
+        st = f'endArrow=open;endFill=0;dashed=1;dashPattern=8 4;strokeColor={BLUE};strokeWidth=1.8;fontColor={BLUE};'
+    st += 'html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;fontSize=13;labelBackgroundColor=#FFFFFF;'
+    if ex is not None:
+        st += f'exitX={ex};exitY={ey};exitDx=0;exitDy=0;'
+    if nx is not None:
+        st += f'entryX={nx};entryY={ny};entryDx=0;entryDy=0;'
+    geo = '<mxGeometry relative="1" as="geometry"' + (f' x="{lx}"' if lx is not None else '') + (f' y="{ly}"' if ly is not None else '') + '>'
+    if pts:
+        geo += '<Array as="points">' + ''.join(f'<mxPoint x="{a}" y="{b}" />' for a, b in pts) + '</Array>'
+    geo += '</mxGeometry>'
+    cells.append(f'<mxCell id="{nid()}" value="{esc(label)}" style="{st}" edge="1" parent="1" source="{src}" target="{tgt}">{geo}</mxCell>')
+
+
+S = "<span style='font-size:12px;color:#5A6570'>"
+E = "</span>"
+G = f"<span style='color:{OBS}'><b>Observed:</b></span> "
+C = f"<span style='color:{CONF}'><b>Configured:</b></span> "
+P = "<span style='color:#555555'><b>Pending:</b></span> "
+
+# ---------------- title ----------------
+text("<b style='font-size:22px'>Digital Mohalla &#8212; Deployment diagram, December 2026 release</b><br>"
+     "<span style='font-size:15px'>UML 2.5 &#183; DA-17 v1.4, 6 December 2026 &#183; API <code>4743639</code> (tag v0.2.0-final1) &#183; "
+     "web <code>815be70</code> &#183; config 1.3.8-iteration2-draft &#183; schema v2.5</span>", 20, 10, 1000, 62)
+
+# ---------------- row A: clients ----------------
+browser = node(f"{S}&#171;device&#187;{E}<br><b>Web browser [*]</b> {S}laptop or phone{E}", 20, 90, 470, 200, 'o')
+b_art = art(f"{S}&#171;artifact&#187;{E}<br><b>web bundle</b> (Expo web export)<br>"
+            f"{G}borrower request and lender decision screens run on web <code>10813a4</code>", 40, 148, 430, 126, 'o')
+
+android = node(f"{S}&#171;device&#187;{E}<br><b>Android phone [*]</b> {S}residents, lenders, moderators{E}", 530, 90, 490, 200, 'p')
+a_env = env(f"{S}&#171;executionEnvironment&#187;{E}<br><b>Installed build</b> (runtime 1.0.0)", 550, 148, 450, 126, 'p', cid='aenv')
+text(f"JS bundle from the EAS production channel<br>{P}receipt on an installed device (TC-73)", 562, 200, 430, 66, 13)
+
+# ---------------- row B: Render ----------------
+render = node(f"{S}&#171;cloud service&#187;{E}<br><b>Render</b> {S}free plan, Singapore &#183; Blueprint render.yaml{E}", 20, 340, 1000, 385)
+api = env(f"{S}&#171;executionEnvironment&#187;{E}<br><b>Web service digitalmohalla-api</b> {S}docker &#183; WEB_CONCURRENCY = 1{E}",
+          40, 400, 580, 305, 'o', cid='api')
+art(f"{S}&#171;artifact&#187;{E}<br><b>API image</b> (backend/Dockerfile)<br>"
+    f"{S}FastAPI + Uvicorn &#183; embedding model bge-small-en-v1.5 packaged &#183; PHOTO_STORAGE = database{E}", 58, 455, 545, 92, 'o')
+text("<b>Start-up:</b> alembic upgrade head &#8594; Uvicorn &#8594; GET /health", 60, 555, 545, 24)
+text(f"{G}live commit <code>4743639</code> (GET /version) &#183; /health 200 &#183; signed-in smoke TC-91 passed &#183; "
+     f"search mode <b>HYBRID observed</b><br>{C}512 MB limit &#183; <b>host memory unmeasured</b> (free plan hides it)", 60, 585, 545, 110)
+web = env(f"{S}&#171;executionEnvironment&#187;{E}<br><b>Static site digitalmohalla-web</b>", 640, 400, 360, 305, 'o', cid='web')
+art(f"{S}&#171;artifact&#187;{E}<br><b>frontend/dist</b><br>{S}npx expo export --platform web; every path to index.html{E}", 658, 455, 325, 92, 'o')
+text(f"{G}live web <code>815be70</code> (PR #89, 6 Dec)<br>earlier screen check ran on <code>10813a4</code><br>"
+     f"{G}signed-in check on <code>815be70</code> (team-recorded)", 660, 560, 325, 130)
+
+# ---------------- row C: Neon and EAS ----------------
+neon = node(f"{S}&#171;cloud service&#187;{E}<br><b>Neon</b> {S}AWS Singapore{E}", 20, 785, 420, 300, 'o')
+db = env(f"{S}&#171;executionEnvironment&#187;{E}<br><b>PostgreSQL 16</b>", 40, 843, 380, 225, 'o', cid='db')
+art(f"{S}&#171;artifact&#187;{E}<br><b>schema dm v2.5</b> &#183; migration head <code>0006</code><br>"
+    f"{S}btree_gist &#183; pg_trgm &#183; pgvector (384) &#183; photo_blob, cap 300 MB{E}", 56, 895, 350, 92, 'o')
+text(f"{G}head 0006 by Neon query &#183; <b>one listing JPEG</b> kept across a redeploy<br>"
+     f"{P}handover and dispute photo routes", 58, 990, 350, 78)
+
+eas = node(f"{S}&#171;cloud service&#187;{E}<br><b>Expo EAS Update</b>", 780, 785, 240, 300, 'o', cid='eas')
+art(f"{S}&#171;artifact&#187;{E}<br><b>update group</b><br>{S}production &#8592; main<br>preview &#8592; develop<br>to installed builds on runtime 1.0.0 (appVersion policy){E}",
+    796, 843, 210, 130, 'o')
+text(f"{G}production update published<br>{P}device receipt (TC-73); new update with the hosted API address (note)", 796, 978, 212, 105, 12.5)
+
+# ---------------- row D: GitHub ----------------
+gh = node(f"{S}&#171;cloud service&#187;{E}<br><b>GitHub</b> {S}Areeba444/DigitalMohalla &#183; Actions{E}", 20, 1140, 1000, 300)
+repo = env(f"{S}&#171;executionEnvironment&#187;{E}<br><b>Branch main</b>", 40, 1198, 220, 225, 'o', cid='repo')
+text("merges by pull request<br>tag v0.2.0-final1 on <code>4743639</code><br>PR #89 &#8594; <code>815be70</code>", 52, 1255, 200, 100)
+ci = art(f"{S}&#171;artifact&#187;{E}<br><b>ci.yml</b><br>{S}four jobs:{E}<br>Backend<br>Frontend<br>API client in sync<br><b>API image builds</b><br>"
+         f"{G}run 47564157575 on <code>4743639</code>, all passed; required before a Render deploy", 280, 1198, 220, 225, 'o', cid='ci')
+sch = art(f"{S}&#171;artifact&#187;{E}<br><b>scheduled-jobs.yml</b><br>"
+          f"{C}cron every 15 min (nominal)<br>{G}<b>manual run</b> 47652976641<br>{P}a successful <b>scheduled</b> run",
+          520, 1198, 220, 225, 'c', cid='sch')
+mob = art(f"{S}&#171;artifact&#187;{E}<br><b>mobile-deploy.yml</b><br>{S}push under frontend/** to main or develop &#8594; eas update{E}<br>"
+          f"{G}publication runs succeeded", 760, 1198, 240, 225, 'o', cid='mob')
+
+# ---------------- runtime edges ----------------
+edge(b_art, 'api', 'HTTPS 443 &#183; JSON /api/v1', ex=0.88, ey=1, nx=0.65, ny=0, lx=0.45)
+edge('aenv', 'api', 'HTTPS 443 &#183; JSON /api/v1 &#183; bearer token', ex=0.05, ey=1, nx=0.95, ny=0, lx=-0.7)
+edge('web', b_art, 'HTTPS &#183; bundle', ex=0.5, ey=0, nx=1, ny=0.75, pts=[(820, 318), (500, 318), (500, 242)])
+edge('api', 'db', 'PostgreSQL over TLS &#183; 5432', ex=0.3, ey=1, nx=0.42, ny=0)
+edge('eas', 'aenv', 'HTTPS &#183; update', kind='pend', ex=1, ey=0.2, nx=1, ny=0.5, pts=[(1040, 845), (1040, 211)])
+edge('sch', 'api', 'POST /api/v1/internal/<br>jobs/run &#183; Bearer JOB_TOKEN<br>manual run verified', kind='sched',
+     ex=0.6, ey=0, nx=0.97, ny=1, pts=[(652, 1120), (603, 1120)])
+# ---------------- delivery edges ----------------
+edge('repo', 'api', '', kind='deploy', ex=0, ey=0.3, nx=0, ny=0.85, pts=[(8, 1265), (8, 659)])
+box(f"<span style='color:{BLUE}'>&#171;deploy&#187; checks pass &#183; backend/** &#8594; <b>4743639</b></span>", -152, 950, 320, 22, 'text;html=1;align=center;verticalAlign=middle;fontSize=13;rotation=-90;labelBackgroundColor=#FFFFFF;')
+edge('repo', 'web', '&#171;deploy&#187; checks pass &#183; frontend/** &#8594; <b>815be70</b>', kind='deploy', ex=0.8, ey=0, nx=0.2, ny=1,
+     pts=[(216, 1112), (500, 1112), (500, 750), (712, 750)], lx=-0.62)
+edge('mob', 'eas', '&#171;eas update&#187;', kind='deploy', ex=0.5, ey=0, nx=0.55, ny=1)
+edge('ci', 'repo', '', kind='deploy', ex=0, ey=0.5, nx=1, ny=0.5)
+
+# ---------------- notes ----------------
+note("<b>Rollback (runbook infra/deploy/README.md, TC-62)</b><br>"
+     f"{G}an earlier commit was redeployed and then <code>4743639</code> again, checked by /health and /version only.<br>"
+     f"{P}the full rollback workflow (sign-in and a request on the older API).<br>"
+     "A dashboard rollback restores the target deploy's environment variables and turns auto-deploy off; a specific-commit deploy "
+     "also turns it off (set back to &#8220;After CI checks pass&#8221;). <code>JOB_TOKEN</code> may be absent on a deploy older than that "
+     "setting. Migrations are forward-only: check an older image against schema v2.5.",
+     20, 1470, 640, 165, '#FFFDE7', '#8A8A8A')
+note("<b>Android update address</b><br>The updates published so far were built before the workflow passed "
+     "<code>EXPO_PUBLIC_API_URL</code> (added on 6 December, <code>b9382ec</code>); a new update must be published before TC-73.",
+     680, 1470, 340, 165, '#FFF3E0', CONF)
+laptop = node(f"{S}&#171;device&#187;{E}<br><b>Team laptop: local fallback</b>", 20, 1660, 1000, 115, 'c')
+text("same API and web build run locally (Uvicorn, PostgreSQL 16 with pgvector, seeded synthetic data); used for the demo only if Render or Neon is unavailable",
+     40, 1725, 960, 45)
+
+# ---------------- legend ----------------
+box('', 20, 1795, 1000, 112, 'rounded=0;html=1;fillColor=#FFFFFF;strokeColor=#B0BAC4;')
+text(f"<b>Legend</b> &#183; 3-D box = node &#183; plain box = &#171;executionEnvironment&#187; &#183; box with document icon = &#171;artifact&#187; &#183; folded note = comment<br>"
+     f"solid black = run-time path (protocol, port) &#183; dashed blue = delivery trigger &#183; <span style='color:{OBS}'><b>green</b></span> arrow = scheduler call &#183; grey dotted = pending path<br>"
+     f"Border: <span style='color:{OBS}'><b>green</b></span> observed on the hosted instance or in a GitHub record &#183; "
+     f"<span style='color:{CONF}'><b>amber</b></span> configured, not yet observed &#183; <b>grey dashed</b> pending &#183; dark grey = container only.<br>"
+     "Secret values are never shown. Times and test detail: release-evidence table, Chapter 7.", 30, 1800, 980, 105, 13)
+
+xml = ('<mxfile host="Electron" agent="Digital Mohalla report generator" version="24.7.17" type="device">'
+       '<diagram id="deployment_dec_2026" name="Deployment, December 2026 (DA-17 v1.4)">'
+       '<mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" '
+       'pageScale="1" pageWidth="1060" pageHeight="1930" math="0" shadow="0">'
+       '<root><mxCell id="0" /><mxCell id="1" parent="0" />' + ''.join(cells) + '</root></mxGraphModel></diagram></mxfile>')
+open('deployment_diagram.drawio', 'w', encoding='utf-8', newline='\n').write(xml)
+print('written', len(cells), 'cells')

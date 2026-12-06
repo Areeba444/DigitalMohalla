@@ -1,12 +1,12 @@
-# Digital Mohalla: Architecture Decision Records (ADR-0001 to ADR-0016)
+# Digital Mohalla: Architecture Decision Records (ADR-0001 to ADR-0017)
 
 | Field | Value |
 | :--- | :--- |
 | Document | Architecture Decision Records, design step A1 |
-| Version | 1.3 draft (iteration 2: ADR-0009 and ADR-0014 by Student 3; ADR-0011, 0012, 0013, 0015 and 0016 by Student 1; ADR-0010 reserved for Student 2) |
-| Date | 2026-11-12 (v1.0: 2026-10-10; v1.1 and v1.2: 2026-10-11; v1.3 draft: 2026-11-07 to 2026-11-12) |
+| Version | 1.4 (6 December 2026: ADR-0010 written; ADR-0007 to ADR-0017 signed by all three students). 1.3 draft: iteration 2, ADR-0009 and ADR-0014 by Student 3; ADR-0011, 0012, 0013, 0015 and 0016 by Student 1 |
+| Date | 2026-12-06 (v1.0: 2026-10-10; v1.1 and v1.2: 2026-10-11; v1.3 draft: 2026-11-07 to 2026-11-12; v1.4: 2026-12-06) |
 | Authors | Team Digital Mohalla (drafted with Claude; reviewed by: Fatima Khursheed, Areeba Javed, Minahil Kashif) |
-| Status | ADR-0001 to ADR-0005 Accepted on 2026-10-11 after team discussion; ADR-0006 Accepted as experimental on 2026-10-13 (see `00_management/Team_Decisions_2026-10-13.md`, D10); ADR-0007 and ADR-0008 Accepted for integration on 2026-10-11 by Student 1 as integration lead, awaiting the initials of Students 2 and 3 (see `00_management/Integration_Decisions_2026-10-11.md`). Members initial the sign-off table. |
+| Status | All seventeen ADRs Accepted. ADR-0001 to ADR-0005 on 2026-10-11 after team discussion; ADR-0006 as experimental on 2026-10-13 (`00_management/Team_Decisions_2026-10-13.md`, D10); ADR-0007 and ADR-0008 for integration on 2026-10-11, initialled by all three students on 2026-12-06; ADR-0009 to ADR-0017 on 2026-12-06 after the team's review of iteration 2, signed by all three students. ADR-0010 records the supervisor's DM09 decision (R4 before R3). |
 | Applies to | `01_requirements/DigitalMohalla_Use_Cases_Ver1.md` v1.3, `01_requirements/DigitalMohalla_FR_NFR_Ver1.md` v1.3 |
 
 An ADR records one design decision, the reason for it and what it changes. Later ADRs may supersede earlier ones, but none is edited after acceptance.
@@ -125,7 +125,7 @@ A request that is held again after clearance (for example, the re-run assessment
 
 ## ADR-0007: A manipulation hold needs corroborated evidence; S4 is active in iteration 1
 
-**Status:** Accepted for integration, 2026-10-11 (decision D10 in `00_management/Integration_Decisions_2026-10-11.md`). Student 2 and Student 3 to initial.
+**Status:** Accepted for integration, 2026-10-11 (decision D10 in `00_management/Integration_Decisions_2026-10-11.md`). Initialled by Students 2 and 3 on 2026-12-06.
 
 **Context.** FR-T-06, UC-B5 extension 5b, UC-D3/4/5 extension 4a, transition T06 and the database check `assessment_risk_hold_ck` said that a manipulation risk of 60 or more *always* holds the request. Student 2's Algorithm 3 adds a false-positive guard: level 4 needs at least two signals with a normalised value of 0.5 or more, and an uncorroborated score is capped at level 3 (request verification). That guard is what keeps a dense family or friend group, which naturally produces reciprocal ratings, out of moderator review (test suite 12, Overview §5.6). The two rules contradict each other. In addition, iteration 1 activated only S1 (reciprocal clustering) and the retaliation check, so with the guard no request could ever reach level 4. ES-04 (colluding group → HELD_FOR_REVIEW) could not pass. The ES-04 fixture had quietly used S4 as well, and its score was miscalculated (86.8 instead of 96.8).
 
@@ -142,7 +142,7 @@ A request that is held again after clearance (for example, the re-run assessment
 
 ## ADR-0008: Community paths lift sparse direct evidence from INSUFFICIENT to REVIEW_RECOMMENDED
 
-**Status:** Accepted for integration, 2026-10-11 (decision D11). Student 2 to initial; closes Q6 of `11_assurance_engine/Edge_Weight_Rule_Student2_Confirmation.md`.
+**Status:** Accepted for integration, 2026-10-11 (decision D11). Initialled by Student 2 on 2026-12-06; closes Q6 of `11_assurance_engine/Edge_Weight_Rule_Student2_Confirmation.md`.
 
 **Context.** In Student 2's decision table, ρ (indirect reliability) appeared only in rule R3: "no verified direct history **and** ρ < 0.3 → INSUFFICIENT_EVIDENCE". Under ADR-0006, an edge into the borrower exists only if someone has confirmed an outcome about the borrower. So a borrower who is reachable by any path always has direct history, R3 can never see ρ ≥ 0.3, and indirect evidence never changes a decision. That is the plan's named risk, "k-hop changes nothing". The ES-13 fixture (no direct history, yet two paths, prior_backed false, estimate 0.651) was impossible for the same reason. UC-D3/4/5 extension 1a also lists ES-12 (sparse or old history) under INSUFFICIENT_EVIDENCE, which no rule produced.
 
@@ -157,7 +157,7 @@ A request that is held again after clearance (for example, the re-run assessment
 
 ## ADR-0009: A resolved dispute closes according to where the item is
 
-**Status:** Proposed, 2026-11-07 (Student 3 drafts with Student 1; review DM14). Needs sign-off from all three students because it adds lifecycle transitions; the `dispute_resolved` event type and the frozen event fields are unchanged.
+**Status:** Accepted, 2026-12-06, signed by all three students (team review of iteration 2). Proposed 2026-11-07 (Student 3 drafts with Student 1; review DM14). Needs sign-off from all three students because it adds lifecycle transitions; the `dispute_resolved` event type and the frozen event fields are unchanged.
 
 **Context.** ADR-0004 sends every resolved dispute to COMPLETED (T25). A dispute can be raised in ACCEPTED, ACTIVE or RETURN_INITIATED, so the item may never have been handed over, may still be with the borrower, may be back with the lender, or may be lost. COMPLETED releases the booking (ADR-0002) and records a return outcome, so today a dispute raised before handover, or about a loan whose item is still out, records a return that never happened and frees dates for an item that is not available. The mid-evaluation review found this in `domain/moderation/decisions.py` (DM14).
 
@@ -181,15 +181,26 @@ A request that is held again after clearance (for example, the re-run assessment
 
 ---
 
-## ADR-0010: Order of rules R3 and R4 for a high-value newcomer (reserved)
+## ADR-0010: Order of rules R3 and R4 for a high-value newcomer
 
-**Status:** To be written by Student 2 (review DM09). Config 1.4.0 (`11_assurance_engine/Assurance_Engine_Config_v1.4.0.json`) already carries the proposal for review: `decision_policy_alg4.rule_order` = R1, R2, **R4, R3**, R5 and so on.
+**Status:** Accepted, 2026-12-06 (supervisor's decision on review finding DM09; written by Student 2, signed by all three students). Built from configuration 1.3.1; the snapshot uses `1.3.8-iteration2-draft`. Config 1.4.0 (`11_assurance_engine/Assurance_Engine_Config_v1.4.0.json`) carries the same order.
+
+**Context.** Algorithm 4 applies its rules in order and stops at the first that fires. In iteration 1 the order was R1, R2, R3, R4: a HIGH-value request from a borrower with no verified history and community support below rho_sup fired R3 (INSUFFICIENT_EVIDENCE, lender review) and never reached R4, the high-value hold. Review finding DM09 showed that the riskiest combination, a high-value item and no evidence, was the one case that bypassed the hold.
+
+**Decision.** `decision_policy_alg4.rule_order` = R1, R2, **R4, R3**, R5, R6, R7, R8, R9. Such a request is held for a moderator (REVIEW_RECOMMENDED, reason `high_value_low_confidence`) instead of reaching the lender as INSUFFICIENT_EVIDENCE. Every other case keeps its state.
+
+**Alternatives considered.** Keep R3 first and let the lender decide with safeguards: it leaves a high-value loan to a lender who sees no evidence at all, with no human check. Merge R3 and R4 into one rule: it would hide which reason applied, and the explanation must name the rule that fired.
+
+**Consequences.**
+- A newcomer's first high-value request waits for a moderator; low- and medium-value requests from newcomers are unchanged (INSUFFICIENT_EVIDENCE is still not a negative finding).
+- Moderator workload rises for this one case; it is measured in the FYP-2 evaluation (hold rate for new users).
+- Tests: TC-39 and the named combined-case test; the decision-policy activity diagram `09_activity_diagrams/decision_policy_activity_diagram_proposed_ADR-0010.drawio` shows the new order, and `decision_policy_activity_diagram.drawio` is kept as the iteration 1 record.
 
 ---
 
 ## ADR-0011: Hosting on Render and Neon
 
-**Status:** Proposed, 2026-11-03 (Student 1; records the as-built decision of iteration 1).
+**Status:** Accepted, 2026-12-06, signed by all three students (team review of iteration 2). Proposed 2026-11-03 (Student 1; records the as-built decision of iteration 1).
 
 **Context.** The A13 deployment design marked one AWS EC2 host as provisional. During iteration 1 the team deployed to Render (API as a Docker web service, web app as a static site) and Neon (PostgreSQL 16, AWS Singapore), each deploying from `main` after CI passes. The mid report and review (DM08) asked for the decision to be recorded.
 
@@ -207,7 +218,7 @@ A request that is held again after clearance (for example, the re-run assessment
 
 ## ADR-0012: Scheduled jobs run from an external trigger, idempotently
 
-**Status:** Proposed, 2026-11-03 (Student 1).
+**Status:** Accepted, 2026-12-06, signed by all three students (team review of iteration 2). Proposed 2026-11-03 (Student 1).
 
 **Context.** FR-B-18 needs request expiry, no-show, reminders, overdue escalation and listing expiry. These must be idempotent, locked, logged and retried, and must never send duplicate notifications (NFR-R-05). An in-process scheduler such as APScheduler does not fire while the Render free service is asleep. A Render cron job is a paid feature.
 
@@ -229,7 +240,7 @@ A request that is held again after clearance (for example, the re-run assessment
 
 ## ADR-0013: In-app notifications as a table polled by the app
 
-**Status:** Proposed, 2026-11-03. Written by Fatima; Areeba builds it (A2) and signs.
+**Status:** Accepted, 2026-12-06, signed by all three students (team review of iteration 2). Proposed 2026-11-03. Written by Fatima; Areeba builds it (A2) and signs.
 
 **Context.** FR-C-02 asks for one `notify(user, type, payload)` service with in-app, email and push channels, duplicate suppression and retry. Iteration 2 needs the in-app channel: lenders must learn of new requests (FR-B-06), parties of disputes and deadlines (FR-B-17), and the scheduler's reminders need somewhere to go.
 
@@ -246,7 +257,7 @@ A request that is held again after clearance (for example, the re-run assessment
 
 ## ADR-0014: Photos and documents are stored through a storage port, outside the database and the API's disk
 
-**Status:** Proposed, 2026-11-07 (Student 3). Closes the iteration 1 deferral D20 when built (M4).
+**Status:** Accepted, 2026-12-06, signed by all three students (team review of iteration 2). Proposed 2026-11-07 (Student 3). Closes the iteration 1 deferral D20 when built (M4).
 
 **Context.** Handover, return and dispute evidence needs photos (FR-B-11, FR-B-16; TC-59, TC-85). The schema already holds only metadata (`attachment`: storage key, SHA-256, MIME type, `metadata_stripped`, which must be true). The API runs on Render's free web service, whose local disk does not survive a redeploy, so files cannot live there. Photos taken on a phone carry EXIF metadata, often including GPS coordinates, which NFR-PR-01 forbids storing.
 
@@ -268,7 +279,7 @@ A request that is held again after clearance (for example, the re-run assessment
 
 ## ADR-0015: Counter-offer as internal transitions of ASSESSED
 
-**Status:** Proposed, 2026-11-03 (Student 1). Adds three event types to the frozen list, so it needs all three signatures.
+**Status:** Accepted, 2026-12-06, signed by all three students (team review of iteration 2). Proposed 2026-11-03 (Student 1). Adds three event types to the frozen list, so it needs all three signatures.
 
 **Context.** FR-B-10 and UC-B6 extension 3b let a lender propose different dates and the borrower accept or decline. Iteration 1 left this out.
 
@@ -285,7 +296,7 @@ A request that is held again after clearance (for example, the re-run assessment
 
 ## ADR-0016: Search technology for Module 4
 
-**Status:** Proposed, 2026-11-03. Written by Fatima (keyword half); Areeba (meaning-based half) signs.
+**Status:** Accepted, 2026-12-06, signed by all three students (team review of iteration 2). Proposed 2026-11-03. Written by Fatima (keyword half); Areeba (meaning-based half) signs.
 
 **Context.** The supervisor added Search and Discovery to iteration 2 (FR-S-01 to S-05). The overview's Tier 1 design uses a 768-dimension BERT encoder and a FAISS index, re-ranked with a weighted formula. The deployment is a Render free web service with 512 MB of memory and a Neon database, at a few hundred listings per community. Issue I-5 notes that filtering after a top-100 retrieval returns thin results.
 
@@ -309,7 +320,7 @@ A request that is held again after clearance (for example, the re-run assessment
 
 ## ADR-0017: A loan is on time when the borrower starts the return by the due date
 
-**Status:** Proposed, 2026-12-06 (review of iteration 2, finding A1). Built in migration 0005; needs all three signatures because it changes when an outcome counts as a success.
+**Status:** Accepted, 2026-12-06, signed by all three students (team review of iteration 2). Proposed 2026-12-06 (review of iteration 2, finding A1). Built in migration 0005; needs all three signatures because it changes when an outcome counts as a success.
 
 **Context.** "On time" was measured three ways. A normal close compared `return_confirmed` with `due_at`; the dispute path compared `return_initiated` with the requested end date; the outcome extractor's documentation said `return_initiated`. `return_confirmed` is written only after the lender's return checklist and the borrower's confirmation, so a lender who checked the item late made the borrower late. The dispute path also ignored approved extensions.
 
@@ -325,7 +336,7 @@ A request that is held again after clearance (for example, the re-run assessment
 
 ## Sign-off
 
-Agreed in team discussion on 2026-10-11 (recorded by Student 1). Each member should add their initials. "Built on `main`" shows what is already implemented, so a pending signature is agreement with work that exists, not with a plan. ADR-0010 (R3/R4 order) waits for the supervisor.
+Agreed in team discussion on 2026-10-11 (recorded by Student 1); ADR-0007 to ADR-0017 signed by all three students on 2026-12-06 after the team's review of iteration 2. "Built on `main`" shows what is implemented. ADR-0010 records the supervisor's decision on DM09.
 
 | ADR | Student 1 | Student 2 | Student 3 | Date accepted | Built on `main` |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -335,13 +346,14 @@ Agreed in team discussion on 2026-10-11 (recorded by Student 1). Each member sho
 | ADR-0004 | agreed | agreed | agreed | 2026-10-11 | yes (iteration 1) |
 | ADR-0005 | agreed | agreed | agreed | 2026-10-11 | yes (iteration 1) |
 | ADR-0006 (experimental) | agreed | agreed | agreed | 2026-10-13 | yes (iteration 1) |
-| ADR-0007 | accepted (integration lead) | pending | pending | 2026-10-11 (for integration) | yes (iteration 1) |
-| ADR-0008 | accepted (integration lead) | pending | pending | 2026-10-11 (for integration) | yes (iteration 1) |
-| ADR-0009 (proposed) | pending | pending | proposed | — | yes (PR #79) |
-| ADR-0011 (proposed) | proposed | pending | pending | — | yes (Render and Neon live) |
-| ADR-0012 (proposed) | proposed | pending | pending | — | yes (PR #79; scheduled-jobs workflow) |
-| ADR-0013 (proposed) | proposed | pending | pending | — | yes (PR #79) |
-| ADR-0014 (proposed) | pending | pending | proposed | — | yes (PR #79; amendment in PR #87) |
-| ADR-0015 (proposed) | proposed | pending | pending | — | yes (PR #79) |
-| ADR-0016 (proposed) | proposed | pending | pending | — | yes (PR #79, #84, #87) |
-| ADR-0017 (proposed) | pending | pending | pending | — | yes (PR #87) |
+| ADR-0007 | agreed | agreed | agreed | 2026-10-11 (integration); initialled 2026-12-06 | yes (iteration 1) |
+| ADR-0008 | agreed | agreed | agreed | 2026-10-11 (integration); initialled 2026-12-06 | yes (iteration 1) |
+| ADR-0009 | agreed | agreed | agreed | 2026-12-06 | yes (PR #79) |
+| ADR-0010 | agreed | agreed | agreed | 2026-12-06 (supervisor decision, DM09) | yes (config 1.3.1 onwards, commit a0bf669, PR #65) |
+| ADR-0011 | agreed | agreed | agreed | 2026-12-06 | yes (Render and Neon live) |
+| ADR-0012 | agreed | agreed | agreed | 2026-12-06 | yes (PR #79; scheduled-jobs workflow) |
+| ADR-0013 | agreed | agreed | agreed | 2026-12-06 | yes (PR #79) |
+| ADR-0014 | agreed | agreed | agreed | 2026-12-06 | yes (PR #79; amendment in PR #87) |
+| ADR-0015 | agreed | agreed | agreed | 2026-12-06 | yes (PR #79) |
+| ADR-0016 | agreed | agreed | agreed | 2026-12-06 | yes (PR #79, #84, #87) |
+| ADR-0017 | agreed | agreed | agreed | 2026-12-06 | yes (PR #87) |

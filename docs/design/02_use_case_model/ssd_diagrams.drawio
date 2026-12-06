@@ -1021,10 +1021,10 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="n1" value="&lt;b&gt;SSD-I4: Resolve escalated case or dispute&lt;/b&gt;&lt;br&gt;&lt;b&gt;Document:&lt;/b&gt; behaviour design, step A9 (S3)&lt;br&gt;&lt;b&gt;Version:&lt;/b&gt; 1.0; &lt;b&gt;Date:&lt;/b&gt; 2026-10-11&lt;br&gt;&lt;b&gt;Author:&lt;/b&gt; Student 3 (S3), drafted with Claude; reviewed by: Fatima Khursheed, Areeba Javed&lt;br&gt;&lt;b&gt;Status:&lt;/b&gt; Draft for design gate A14&lt;br&gt;&lt;b&gt;Based on:&lt;/b&gt; Use Cases v1.3 (UC-I4, with D6), FR/NFR v1.3, ADR-0003, ADR-0004&lt;br&gt;&lt;b&gt;Package:&lt;/b&gt; Module 9 (cases and decisions)" style="rounded=0;fillColor=#fffbe6;strokeColor=#999999;html=1;verticalAlign=top;align=left;spacing=8;fontSize=11;whiteSpace=wrap;" vertex="1" parent="1">
+        <mxCell id="n1" value="&lt;b&gt;SSD-I4: Resolve escalated case or dispute&lt;/b&gt;&lt;br&gt;&lt;b&gt;Document:&lt;/b&gt; behaviour design, step A9 (S3)&lt;br&gt;&lt;b&gt;Version:&lt;/b&gt; 1.1 (2026-12-06: possession exits of ADR-0009); first issued 2026-10-11&lt;br&gt;&lt;b&gt;Author:&lt;/b&gt; Student 3 (S3), drafted with Claude; reviewed by: Fatima Khursheed, Areeba Javed&lt;br&gt;&lt;b&gt;Status:&lt;/b&gt; Draft for design gate A14&lt;br&gt;&lt;b&gt;Based on:&lt;/b&gt; Use Cases v1.3 (UC-I4, with D6), FR/NFR v1.3, ADR-0003, ADR-0004, ADR-0009&lt;br&gt;&lt;b&gt;Package:&lt;/b&gt; Module 9 (cases and decisions)" style="rounded=0;fillColor=#fffbe6;strokeColor=#999999;html=1;verticalAlign=top;align=left;spacing=8;fontSize=11;whiteSpace=wrap;" vertex="1" parent="1">
           <mxGeometry x="10" y="10" width="400" height="200" as="geometry" />
         </mxCell>
-        <mxCell id="n2" value="&lt;b&gt;FRs realised:&lt;/b&gt; FR-T-11 (also FR-T-10 for the case, FR-B-08 for the resulting state).&lt;br&gt;&lt;b&gt;Rationale:&lt;/b&gt; The moderator works on one case at a time, so the SSD shows opening, an optional request for more information, a decision and a confirmation. The decision step has three outcomes (rejected, escalated to Admin, accepted for confirmation), and the confirmation then branches by case type, following the exit rules of ADR-0004 for disputes and ADR-0003 for holds. The hold reason decides whether a hold returns to LOCALITY_CHECKED or ASSESSED, so it is part of what the system shows at step 1.&lt;br&gt;&lt;b&gt;Not shown:&lt;/b&gt; Appeal to a second moderator (4b) and later reversal (4c) belong to the case state machine (A3). Engine-failure holds cannot take safeguards (3c, ADR-0003)." style="rounded=0;fillColor=#fffbe6;strokeColor=#999999;html=1;verticalAlign=top;align=left;spacing=8;fontSize=10;whiteSpace=wrap;" vertex="1" parent="1">
+        <mxCell id="n2" value="&lt;b&gt;FRs realised:&lt;/b&gt; FR-T-11 (also FR-T-10 for the case, FR-B-08 for the resulting state).&lt;br&gt;&lt;b&gt;Rationale:&lt;/b&gt; The moderator works on one case at a time, so the SSD shows opening, an optional request for more information, a decision and a confirmation. The decision step has three outcomes (rejected, escalated to Admin, accepted for confirmation), and the confirmation then branches by case type, following the exit rules of ADR-0004 for disputes and ADR-0003 for holds. The hold reason decides whether a hold returns to LOCALITY_CHECKED or ASSESSED, so it is part of what the system shows at step 1. A resolved dispute does not always complete the loan: the item&amp;#39;s possession sets the exit (NOT_HANDED_OVER &amp;#8594; NO_SHOW with the dates released; WITH_BORROWER &amp;#8594; ACTIVE with the dates held; RETURNED or LOST &amp;#8594; COMPLETED), and only stages where that possession fits accept it. The case ends DECIDED either way; a withdrawal instead restores the saved previous state.&lt;br&gt;&lt;b&gt;Not shown:&lt;/b&gt; Appeal to a second moderator (4b) and later reversal (4c) belong to the case state machine (A3). Engine-failure holds cannot take safeguards (3c, ADR-0003)." style="rounded=0;fillColor=#fffbe6;strokeColor=#999999;html=1;verticalAlign=top;align=left;spacing=8;fontSize=10;whiteSpace=wrap;" vertex="1" parent="1">
           <mxGeometry x="420" y="10" width="490" height="200" as="geometry" />
         </mxCell>
         <mxCell id="n3" value="&lt;b&gt;Legend&lt;/b&gt; (UML 2.5.1 sequence notation; SSD convention after Larman)&lt;br&gt;Stick figure: actor outside the system. Box: the system as one black box, no internals.&lt;br&gt;Solid line, filled head: system event. Dashed line, open head: return. Solid line, open head: asynchronous notification.&lt;br&gt;alt / opt / par / ref: combined fragments. Replies that carry no data are omitted. Numbers follow the use case steps; the right margin gives the step or extension." style="rounded=0;fillColor=#ffffff;strokeColor=#999999;html=1;verticalAlign=top;align=left;spacing=8;fontSize=10;whiteSpace=wrap;" vertex="1" parent="1">
@@ -1258,7 +1258,7 @@
             <mxPoint x="170" y="1255" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="n62" value="state = COMPLETED; resolved outcome recorded as evidence" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=top;whiteSpace=wrap;overflow=hidden;fontSize=11;fontColor=#000000;spacing=2;" vertex="1" parent="1">
+        <mxCell id="n62" value="state = NO_SHOW | ACTIVE | COMPLETED (by possession)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=top;whiteSpace=wrap;overflow=hidden;fontSize=11;fontColor=#000000;spacing=2;" vertex="1" parent="1">
           <mxGeometry x="176" y="1236" width="408" height="18" as="geometry" />
         </mxCell>
         <mxCell id="n63" value="step 4; ADR-0004" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;overflow=hidden;fontSize=9;fontColor=#666666;spacing=2;" vertex="1" parent="1">
@@ -1359,7 +1359,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="v1" value="&lt;b&gt;SSD-A3: Select neighbourhood and request community membership&lt;/b&gt;&lt;br&gt;&lt;b&gt;Document:&lt;/b&gt; behaviour design, iteration 2, DA-12 (Student 3), v1.0 draft&lt;br&gt;&lt;b&gt;FRs realised:&lt;/b&gt; FR-A-06, FR-A-07, FR-A-08, FR-A-09, NFR-PR-01.&lt;br&gt;&lt;b&gt;Rationale:&lt;/b&gt; The member sees only coarse outcomes. One GPS fix and the invitation code are checked inside the system and discarded, so no coordinate ever appears in a reply, a log or a stored row (A11, D13). Every uncertain outcome still creates a request for a moderator; nothing is rejected automatically." style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#F7F9FC;strokeColor=#9AA5B1;fontSize=10.5;fontColor=#1D1D1D;" vertex="1" parent="1">
+        <mxCell id="v1" value="&lt;b&gt;SSD-A3: Select neighbourhood and request community membership&lt;/b&gt;&lt;br&gt;&lt;b&gt;Document:&lt;/b&gt; behaviour design, iteration 2, DA-12 (Student 3), v1.1, 6 December 2026 (timed fixes; OPEN + VERIFIED approval; OTP deferral)&lt;br&gt;&lt;b&gt;FRs realised:&lt;/b&gt; FR-A-06, FR-A-07, FR-A-08, FR-A-09, NFR-PR-01.&lt;br&gt;&lt;b&gt;Rationale:&lt;/b&gt; The member sees only coarse outcomes. The answer to a one-time challenge (3 to 8 timed fixes) and the invitation code are checked inside the system and discarded, so no coordinate ever appears in a reply, a log or a stored row (A11, D13). In an OPEN community a VERIFIED request is approved at once (M09, TC-170); every other request waits for a moderator, and nothing is rejected automatically. Until OTP is built (FR-A-02) a newly registered account may ask to join." style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#F7F9FC;strokeColor=#9AA5B1;fontSize=10.5;fontColor=#1D1D1D;" vertex="1" parent="1">
           <mxGeometry x="30" y="12" width="1040" height="92" as="geometry" />
         </mxCell>
         <mxCell id="v2" value="Member" style="shape=umlLifeline;participant=umlActor;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;verticalAlign=top;spacingTop=36;size=42;fontSize=11;fontStyle=1;" vertex="1" parent="1">
@@ -1408,7 +1408,7 @@
         <mxCell id="v11" value="step 2" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10;fontStyle=0;fontColor=#5F6B76;spacing=2;overflow=visible;" vertex="1" parent="1">
           <mxGeometry x="670" y="316" width="330" height="18" as="geometry" />
         </mxCell>
-        <mxCell id="e12" value="3: checkLocality(oneCoarseFix?, invitationCode)" style="html=1;rounded=0;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#1d1d1d;endSize=8;endArrow=block;endFill=1;strokeColor=#1D1D1D;fontSize=10.5" edge="1" parent="1">
+        <mxCell id="e12" value="3: checkLocality(challenge, timedFixes[3..8]?, invitationCode)" style="html=1;rounded=0;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#1d1d1d;endSize=8;endArrow=block;endFill=1;strokeColor=#1D1D1D;fontSize=10.5" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="125" y="362" as="sourcePoint" />
             <mxPoint x="555" y="362" as="targetPoint" />
@@ -1470,7 +1470,7 @@
             <mxPoint x="1040" y="494" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="v25" value="[permission refused, boundary home or weak fix (3a, 3b)]" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10.5;fontStyle=0;fontColor=#33404D;spacing=2;overflow=visible;" vertex="1" parent="1">
+        <mxCell id="v25" value="[permission refused, boundary home, weak fix or fixes failing the challenge check (3a, 3b)]" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10.5;fontStyle=0;fontColor=#33404D;spacing=2;overflow=visible;" vertex="1" parent="1">
           <mxGeometry x="70" y="498" width="600" height="18" as="geometry" />
         </mxCell>
         <mxCell id="e26" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#5F6B76" edge="1" parent="1">
@@ -1501,7 +1501,7 @@
         <mxCell id="v31" value="step 4" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10;fontStyle=0;fontColor=#5F6B76;spacing=2;overflow=visible;" vertex="1" parent="1">
           <mxGeometry x="670" y="748" width="330" height="18" as="geometry" />
         </mxCell>
-        <mxCell id="e32" value="request PENDING; moderators notified (M01)" style="html=1;rounded=0;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#1d1d1d;endSize=8;endArrow=open;endFill=0;dashed=1;strokeColor=#46535F;fontColor=#33404D;fontSize=10.5" edge="1" parent="1">
+        <mxCell id="e32" value="OPEN and VERIFIED: membership APPROVED (M09); otherwise request PENDING, moderators notified (M01)" style="html=1;rounded=0;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#1d1d1d;endSize=8;endArrow=open;endFill=0;dashed=1;strokeColor=#46535F;fontColor=#33404D;fontSize=10.5" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="555" y="860" as="sourcePoint" />
             <mxPoint x="125" y="860" as="targetPoint" />
