@@ -108,9 +108,8 @@ def build():
                 "then Uvicorn (one worker)<br>REST <i>/api/v1</i>; <i>GET /health</i>, <i>GET /version</i>", 66, 578, 328, 162)
     artifact(d, "&#171;artifact&#187; <i>config/engine.json</i><br>config_version 1.3.8-iteration2-draft (read from <i>/version</i>, 6 Dec)",
              66, 752, 328, 62)
-    d.node("Secrets in Render settings: <i>DATABASE_URL</i>, <i>JWT_SECRET</i> (generated); "
-           "<i>CORS_ORIGINS</i> = the web app only, <i>JOB_TOKEN</i> (set 6 Dec); settings <i>PHOTO_STORAGE</i> = database, "
-           "<i>WEB_CONCURRENCY</i> = 1", 66, 826, 328, 72, COMMENT + "fillColor=#FFF3E0;strokeColor=#C77700;")
+    d.node("Secrets in Render settings: <i>DATABASE_URL</i>, <i>JWT_SECRET</i> (generated), <i>JOB_TOKEN</i> "
+           "(set 6 Dec); <i>CORS_ORIGINS</i> = the web app only", 66, 826, 328, 72, COMMENT + "fillColor=#FFF3E0;strokeColor=#C77700;")
 
     static = d.node("&#171;executionEnvironment&#187;<br><b>Static site</b> <i>digitalmohalla-web</i> on "
                     "Render's CDN (does not sleep)", 480, 500, 310, 230, ENV + st("#FFFFFF"))
@@ -150,8 +149,9 @@ def build():
            "rehearsal TC-62 done. Free plan shows no memory use, only the 512 MB limit. Plan: "
            "14_testing/Test_Deployment_Rollback_Handover_Plan.md.", 1250, 100, 360, 250,
            COMMENT + "fillColor=#EEF7EE;strokeColor=#5E8F4E;")
-    d.node("<b>Still open</b>: Android device test (TC-73): the update has not yet been received and run on a phone. "
-           "A paid tier or small host for the pilot if free-tier sleep affects users.", 1250, 380, 360, 110, PLANNED)
+    d.node("<b>Still open</b>: Android device test (TC-73): the update has not yet been run on a phone. "
+           "Optional: a paid tier or small host for the pilot if free-tier sleep affects users.", 1250, 380, 360, 110,
+           PLANNED.replace("spacingRight=10", "spacingRight=24"))
     d.node("<b>Why</b>: managed services give HTTPS, TLS to the database, health-gated deploys and rollback "
            "without server administration. Serves NFR-S-01, NFR-D-03, NFR-D-04, NFR-PR-01, NFR-S-07. "
            "The Part A design (one AWS host) is kept for reference.", 1250, 1062, 360, 198,
@@ -171,7 +171,7 @@ def build():
     d.edge(browser, web, "HTTPS :443<br>REST /api/v1<br>(CORS)", style=LINK, exit=(0.0784, 1), entry=(1, 0.1463),
            points=[(469, 560)], label_x=-0.62)
     d.edge(web, pg, "PostgreSQL protocol over TLS :5432<br>(sslmode=require)", style=LINK, exit=(0.5, 1),
-           entry=(0.2432, 0), label_x=0.05)
+           entry=(0.2432, 0), label_x=0.05, label_dy=-34)
     d.edge(gh, render, "push to main, CI passed:<br>build and deploy", style=DEPLOY, exit=(0.5, 1),
            entry=(1, 0.26), points=[(1030, 560)], label_x=0.35)
     d.edge(act, web, "HTTPS :443 POST run-due-jobs<br>(cron, token; ADR-0012)", style=CALL_LINK, exit=(1, 0.8),
