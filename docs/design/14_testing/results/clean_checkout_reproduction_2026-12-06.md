@@ -25,4 +25,5 @@
 
 - The release builds and passes its backend checks from the public repository and the lock files alone, with the same test count and coverage as CI, so the CI result does not depend on a CI-only setting.
 - The one frontend failure appeared only on the first run, with a cold transform cache, and did not recur in three runs; it is recorded as a flaky local case, not a defect of the release. The local Jest loading failure of 3 December (report Table 7.4) did not occur on this clean checkout.
-- Not covered: running the API and web app against the full standard dataset, meaning-based search with the semantic extra (`uv sync --extra semantic`), and the latency and k-hop scripts.
+- After the run: the standard synthetic dataset was loaded with `uv run python ../scripts/load_dataset.py ../data/derived/standard --allow-non-test --reset --demo-logins`, and the API (port 8000) and the exported web app (port 8081) were run on it. Three screens were captured for the report's user manual (keyword search, a lender's evidence report, the moderator console); search showed the keyword-only notice because the semantic extra was not installed.
+- Not covered: meaning-based search with the semantic extra (`uv sync --extra semantic`), and the latency and k-hop scripts.
