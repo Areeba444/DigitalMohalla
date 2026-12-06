@@ -127,7 +127,6 @@ api.use({
     // A 401 on our own token means the session is over. Login, and calls with their own token, are not.
     if (response.status === 401 && !request.url.includes('/auth/login') && request.headers.get('Authorization') === `Bearer ${memoryToken}`)
       sessionLost();
-    return response;
   },
 });
 
