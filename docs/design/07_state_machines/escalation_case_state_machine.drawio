@@ -7,7 +7,7 @@
         <mxCell id="v1" value="&lt;b&gt;Digital Mohalla &amp;#8212; Escalation case state machine&lt;/b&gt; (EscalationCase, DA-07, v3.0, iteration 2)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=16;fontStyle=0;fontColor=#1d1d1d;spacing=2;overflow=visible;" vertex="1" parent="1">
           <mxGeometry x="40" y="12" width="1100" height="24" as="geometry" />
         </mxCell>
-        <mxCell id="v2" value="Case types: dispute (loan DISPUTED) and non-dispute hold (request HELD_FOR_REVIEW). Sources: UC-D6, UC-I4, FR-T-10, FR-T-11, ADR-0003, ADR-0004, ADR-0009 (proposed). Transition IDs C01&amp;#8211;C11: State_Machine_Design.md section 4." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontStyle=0;fontColor=#4A5560;spacing=2;overflow=visible;" vertex="1" parent="1">
+        <mxCell id="v2" value="Case types: dispute (loan DISPUTED) and non-dispute hold (request HELD_FOR_REVIEW). Sources: UC-D6, UC-I4, FR-T-10, FR-T-11, ADR-0003, ADR-0004, ADR-0009 (accepted). Transition IDs C01&amp;#8211;C11: State_Machine_Design.md section 4." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontStyle=0;fontColor=#4A5560;spacing=2;overflow=visible;" vertex="1" parent="1">
           <mxGeometry x="40" y="36" width="1400" height="20" as="geometry" />
         </mxCell>
         <mxCell id="UNDECIDED" value="UNDECIDED" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=3;fontStyle=1;fontSize=13;fillColor=#F7F9FC;strokeColor=#7A8A9A;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">

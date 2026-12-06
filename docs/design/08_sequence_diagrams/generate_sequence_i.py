@@ -2,7 +2,7 @@
 
     python generate_sequence_i.py   ->  sequence_i_search.drawio
 
-UC-B3 and UC-B4 (Use Cases v1.4); FR-S-01 to S-05; NFR-R-04. Retrieval follows ADR-0016 (proposed, Student 1):
+UC-B3 and UC-B4 (Use Cases v1.4); FR-S-01 to S-05; NFR-R-04. Retrieval follows ADR-0016 (accepted, Student 1):
 Postgres full-text search for keywords, pgvector exact search for meaning, eligibility filters inside the same
 query. Ranking weights are DA-22 (Students 1 and 2) and are not set here. Endpoints are proposals for the DA-10
 REST table (Student 1), marked "proposed".

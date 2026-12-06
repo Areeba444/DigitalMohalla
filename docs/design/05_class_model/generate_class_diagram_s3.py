@@ -8,7 +8,7 @@ helpers of generate_class_model.py, so all class diagrams share one notation.
 
 v2.0 adds what iteration 2 builds in Student 3's modules:
   Module 9   information requests (C02 to C04), appeal (C08 to C10), reversal with flagged evidence (C11),
-             the item's possession on dispute closure (ADR-0009, proposed), audit filters, masking and the
+             the item's possession on dispute closure (ADR-0009, accepted), audit filters, masking and the
              concentration highlight (UC-I6 v1.4);
   uploads    StoragePort with local disk and object storage, type and size checks, metadata stripped (ADR-0014);
   Module 4   search logging without location (FR-S-05);
@@ -85,7 +85,7 @@ def class_diagram_s3() -> Diagram:
            "as boundary interfaces (blue S1, orange S2).",
            40, 36, 2400, 20, size=11, color="#4A5560", check=False)
     pkg(d, "p_mod", "moderation  (Module 9)", 30, 70, 1340, 1800, "#FBF8FE")
-    pkg(d, "p_up", "uploads  (ADR-0014, proposed)", 1400, 70, 620, 660, "#FBF8FE")
+    pkg(d, "p_up", "uploads  (ADR-0014, accepted)", 1400, 70, 620, 660, "#FBF8FE")
     pkg(d, "p_log", "search logging  (Module 4)", 1400, 760, 620, 380, "#FBF8FE")
     pkg(d, "p_eval", "evaluation  (Module 10)", 2050, 70, 620, 1070, "#FBF8FE")
     pkg(d, "p_bnd", "boundary: other modules", 1400, 1170, 1270, 700, "#F7F7F7")
@@ -226,7 +226,7 @@ def class_diagram_s3() -> Diagram:
     K("IEvt", "IEventQuery", bx[1], 1220, 280, [], ["load_stream(id)", "replay(id)", "verify_chain(id)"],
       frs="Student 1, Module 3", stereo="interface", owner="S1")
     K("IJobs", "JobRunner", bx[2], 1220, 280, [], ["register(job: Job)", "run_due_jobs(now)"],
-      frs="Student 1, ADR-0012 (proposed)", stereo="application service", owner="S1")
+      frs="Student 1, ADR-0012 (accepted)", stereo="application service", owner="S1")
     K("ISearch", "ISearch", bx[3], 1220, 280, [], ["search(member, query, filters, sort): SearchResults"],
       frs="Student 1 (SearchService), ADR-0016", stereo="interface", owner="S1")
     K("INotify", "INotify", bx[0], 1450, 280, [], ["notify(user, type, payload, dedupe_key)"], frs="Module 7 (Student 2)",
@@ -300,7 +300,7 @@ def class_diagram_s3() -> Diagram:
           "(one writer of lifecycle events, A8). A reversal or an overturned appeal never rewinds the loan: "
           "ReversalService flags the outcomes that came from the reversed decision through IOutcomeFlags, and the next "
           "assessment no longer counts them (ES-11).<br>&#8226; Possession is offered only when the stored previous "
-          "state allows it (ADR-0009, proposed): ACCEPTED &#8594; NOT_HANDED_OVER; ACTIVE or RETURN_INITIATED "
+          "state allows it (ADR-0009, accepted): ACCEPTED &#8594; NOT_HANDED_OVER; ACTIVE or RETURN_INITIATED "
           "&#8594; WITH_BORROWER, RETURNED or LOST.<br>&#8226; Timer values (response window, appeal window) "
           "are configuration, proposed in FR/NFR v1.4.<br>&#8226; The evidence trail is derived from the event log, "
           "never stored separately (UC-D6). Search and ranking are Student 1's and Student 2's; Student 3 only logs and "
