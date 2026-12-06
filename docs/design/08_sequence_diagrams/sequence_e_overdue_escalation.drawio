@@ -4,10 +4,10 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="v1" value="&lt;b&gt;Digital Mohalla &amp;#8212; Sequence diagram (e): scheduled jobs, an overdue loan becomes a dispute (UC-B13, T24)&lt;/b&gt; &amp;#8212; iteration 2, DA-12, Student 1, v1.0" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=15;fontStyle=0;fontColor=#1d1d1d;spacing=2;overflow=visible;" vertex="1" parent="1">
+        <mxCell id="v1" value="&lt;b&gt;Digital Mohalla &amp;#8212; Sequence diagram (e): scheduled jobs, an overdue loan becomes a dispute (UC-B13, T24)&lt;/b&gt; &amp;#8212; iteration 2, DA-12, Student 1, v1.1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=15;fontStyle=0;fontColor=#1d1d1d;spacing=2;overflow=visible;" vertex="1" parent="1">
           <mxGeometry x="30" y="12" width="1600" height="24" as="geometry" />
         </mxCell>
-        <mxCell id="v2" value="ADR-0012: an external schedule calls the API every 15 minutes; every job claims its work in job_run, so a second run changes nothing (NFR-R-05). Timers come from config scheduler_b13. The same pattern runs every job." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontStyle=0;fontColor=#4A5560;spacing=2;overflow=visible;" vertex="1" parent="1">
+        <mxCell id="v2" value="ADR-0012: an external schedule calls the API, nominally every 15 minutes (GitHub may delay or skip scheduled runs); every job claims its work in job_run, so a second run changes nothing (NFR-R-05). Timers come from config scheduler_b13. The same pattern runs every job." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontStyle=0;fontColor=#4A5560;spacing=2;overflow=visible;" vertex="1" parent="1">
           <mxGeometry x="30" y="36" width="1640" height="20" as="geometry" />
         </mxCell>
         <mxCell id="ll_GHA" value="GitHub&lt;br&gt;schedule" style="shape=umlLifeline;participant=umlActor;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;verticalAlign=top;spacingTop=36;size=42;fontSize=11;fontStyle=1;" vertex="1" parent="1">
@@ -31,7 +31,7 @@
         <mxCell id="ll_NOT" value=":NotificationService&lt;br&gt;(M7)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;size=56;fontSize=11;fillColor=#FDEBDD;strokeColor=#46535F;" vertex="1" parent="1">
           <mxGeometry x="1130" y="80" width="160" height="1192" as="geometry" />
         </mxCell>
-        <mxCell id="v3" value="&lt;b&gt;Every 15 minutes&lt;/b&gt; (FR-B-18)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontStyle=0;fontColor=#1F4E79;spacing=2;overflow=visible;" vertex="1" parent="1">
+        <mxCell id="v3" value="&lt;b&gt;Nominally every 15 minutes&lt;/b&gt; (FR-B-18)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontStyle=0;fontColor=#1F4E79;spacing=2;overflow=visible;" vertex="1" parent="1">
           <mxGeometry x="30" y="152" width="900" height="18" as="geometry" />
         </mxCell>
         <mxCell id="e4" value="&lt;b&gt;1&lt;/b&gt; POST /internal/jobs/run  [Authorization: job token]" style="html=1;rounded=0;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#1d1d1d;endSize=8;endArrow=block;endFill=1;strokeColor=#1D1D1D;fontSize=10.5" edge="1" parent="1">

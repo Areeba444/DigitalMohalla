@@ -4,6 +4,8 @@
 
 > **Iteration 2 additions (v1.1, 7 November 2026, DA-17, Student 3, drafted with Claude Code; review pending).** The diagram now also shows, grey and dashed as planned: the scheduler trigger from a GitHub Actions cron to the API (ADR-0012, proposed), object storage for photos (ADR-0014, proposed), and the `vector` extension with migration 0002 on Neon (ADR-0016, DA-09). Defect severities, release criteria, the deployment and rollback procedure and the handover are in `14_testing/Test_Deployment_Rollback_Handover_Plan.md`.
 
+> **December release (v1.2 to v1.4, 6 December 2026, DA-17).** v1.2 (PR #90, merge `8a75af3`) recorded the hosted checks of 6 December. v1.3 redrew it upright on one A4 page with schema v2.5, separate API, web and EAS delivery paths, the fourth CI job (API image builds) and the manual scheduler run kept apart from the cron trigger. v1.4 draws each artifact as a box with a document icon (UML 2.5; a folded-corner box is a comment) and marks the signed-in check on web `815be70` as observed. Source of truth: `generate_deployment.py` (`python generate_deployment.py`, then `python ../_tools/export_png.py 04_deployment`). Each element is marked observed, configured or pending; times and test detail are in the FYP-1 final report, Tables 7.8 to 7.10.
+
 | Field | Value |
 |---|---|
 | Document | Design step A13: provisional deployment diagram, environments, communication paths, CD and rollback |

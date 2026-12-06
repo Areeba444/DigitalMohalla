@@ -4,7 +4,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="v1" value="&lt;b&gt;Digital Mohalla &amp;#8212; Joining a community: locality check and membership decision (UML activity diagram)&lt;/b&gt; &amp;#8212; DA-13, Student 3, v1.2 draft (iteration 2)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=15;fontStyle=0;fontColor=#1d1d1d;spacing=2;overflow=visible;" vertex="1" parent="1">
+        <mxCell id="v1" value="&lt;b&gt;Digital Mohalla &amp;#8212; Joining a community: locality check and membership decision (UML activity diagram)&lt;/b&gt; &amp;#8212; DA-13, Student 3, v1.3 (6 Dec 2026)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=15;fontStyle=0;fontColor=#1d1d1d;spacing=2;overflow=visible;" vertex="1" parent="1">
           <mxGeometry x="30" y="10" width="1400" height="24" as="geometry" />
         </mxCell>
         <mxCell id="v2" value="Locality rule from Locality_Design_A11.md (geofence + invitation, moderator for anything uncertain). Membership states M01&amp;#8211;M05, M09: membership_state_machine.drawio. No outcome is ever an automatic rejection (FR-A-08); only a VERIFIED result in an OPEN community is approved without a moderator (UC-A3 4a)." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontStyle=0;fontColor=#4A5560;spacing=2;overflow=visible;" vertex="1" parent="1">
@@ -28,10 +28,10 @@
         <mxCell id="v8" value="" style="rhombus;html=1;fillColor=#FFFFFF;strokeColor=#33404D;" vertex="1" parent="1">
           <mxGeometry x="160" y="250" width="40" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="v9" value="Allow one coarse location fix (optional) and enter an invitation code (optional)" style="rounded=1;arcSize=24;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#33404D;spacing=4;fillColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="v9" value="Answer the one-time challenge and allow 3 to 8 timed location fixes (optional); enter an invitation code (optional)" style="rounded=1;arcSize=24;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#33404D;spacing=4;fillColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="80" y="320" width="200" height="64" as="geometry" />
         </mxCell>
-        <mxCell id="v10" value="Evaluate the fix against the community's coarse boundary and the invitation in memory (A11 rule); discard the coordinates" style="rounded=1;arcSize=24;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#33404D;spacing=4;fillColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="v10" value="Evaluate the fixes against the community&amp;#39;s boundary and the invitation in memory (A11 rule); discard the raw coordinates and accuracy (never stored)" style="rounded=1;arcSize=24;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#33404D;spacing=4;fillColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="520" y="316" width="250" height="72" as="geometry" />
         </mxCell>
         <mxCell id="v11" value="" style="rhombus;html=1;fillColor=#FFFFFF;strokeColor=#33404D;" vertex="1" parent="1">
@@ -61,13 +61,13 @@
         <mxCell id="v19" value="Show the existing request or membership; nothing new is created (UC-A3 4b)" style="rounded=1;arcSize=24;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#33404D;spacing=4;fillColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="345" y="790" width="170" height="64" as="geometry" />
         </mxCell>
-        <mxCell id="v20" value="Store only the coarse outcome and flags; create the request PENDING (M01); notify the community's moderators" style="rounded=1;arcSize=24;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#33404D;spacing=4;fillColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="v20" value="Store only the coarse outcome and flags; create the join request (M01)" style="rounded=1;arcSize=24;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#33404D;spacing=4;fillColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="520" y="880" width="250" height="76" as="geometry" />
         </mxCell>
         <mxCell id="v21" value="" style="rhombus;html=1;fillColor=#FFFFFF;strokeColor=#33404D;" vertex="1" parent="1">
           <mxGeometry x="850" y="898" width="40" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="v22" value="APPROVED by the system: role MEMBER, decided_at, audit entry; moderators notified (M09)" style="rounded=1;arcSize=24;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#33404D;spacing=4;fillColor=#E3F4E3;" vertex="1" parent="1">
+        <mxCell id="v22" value="APPROVED at once by the system (M09; membership_auto_approved in the audit log): role MEMBER, verification COMMUNITY_VERIFIED; no moderator step" style="rounded=1;arcSize=24;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#33404D;spacing=4;fillColor=#E3F4E3;" vertex="1" parent="1">
           <mxGeometry x="770" y="980" width="190" height="76" as="geometry" />
         </mxCell>
         <mxCell id="v23" value="" style="rhombus;html=1;fillColor=#FFFFFF;strokeColor=#33404D;" vertex="1" parent="1">
@@ -103,7 +103,7 @@
         <mxCell id="v33" value="" style="rhombus;html=1;fillColor=#FFFFFF;strokeColor=#33404D;" vertex="1" parent="1">
           <mxGeometry x="625" y="1430" width="40" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="v34" value="APPROVED: role MEMBER, decided_at, audit entry, applicant notified (M04)" style="rounded=1;arcSize=24;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#33404D;spacing=4;fillColor=#E3F4E3;" vertex="1" parent="1">
+        <mxCell id="v34" value="APPROVED: role MEMBER, decided_at, audit entry, applicant notified (M04); verification COMMUNITY_VERIFIED" style="rounded=1;arcSize=24;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#33404D;spacing=4;fillColor=#E3F4E3;" vertex="1" parent="1">
           <mxGeometry x="720" y="1500" width="230" height="64" as="geometry" />
         </mxCell>
         <mxCell id="v35" value="REJECTED: reason, decided_at, audit entry, applicant notified (M05)" style="rounded=1;arcSize=24;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#33404D;spacing=4;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -211,7 +211,7 @@
         <mxCell id="e57" value="" style="html=1;rounded=0;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#1d1d1d;endSize=8;endArrow=open;endFill=0;strokeColor=#1D1D1D;fontSize=10.5;;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0" edge="1" parent="1" source="v20" target="v21">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e58" value="[community not OPEN&lt;br&gt;or outcome not VERIFIED]" style="html=1;rounded=0;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#1d1d1d;endSize=8;endArrow=open;endFill=0;strokeColor=#1D1D1D;fontSize=10.5;;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0" edge="1" parent="1" source="v21" target="v23">
+        <mxCell id="e58" value="[community not OPEN or outcome not VERIFIED]&lt;br&gt;request stays PENDING; the community&amp;#39;s moderators are notified" style="html=1;rounded=0;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#1d1d1d;endSize=8;endArrow=open;endFill=0;strokeColor=#1D1D1D;fontSize=10.5;;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0" edge="1" parent="1" source="v21" target="v23">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="0" y="-22" as="offset" />
           </mxGeometry>
@@ -328,7 +328,7 @@
         <mxCell id="e79" value="" style="html=1;rounded=0;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#1d1d1d;endSize=8;endArrow=open;endFill=0;strokeColor=#1D1D1D;fontSize=10.5;;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0" edge="1" parent="1" source="v37" target="v38">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="v80" value="&lt;b&gt;Why this flow&lt;/b&gt;&lt;br&gt;The locality check produces evidence, never a verdict: every outcome creates a request for a human, except a VERIFIED result in a community whose join policy is OPEN (schema v2.4). Only an unusable invitation code stops the flow, and the applicant can retry. The decision is applied only while the request is still undecided, so a second moderator or a withdrawal cannot be overwritten. The applicant's answer to an information request is drawn in sequence (g) and SSD-A4. Every path ends at the one activity final." style="shape=note;whiteSpace=wrap;html=1;size=14;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFDF2;strokeColor=#B8A660;fontSize=10.5;fontColor=#33404D;" vertex="1" parent="1">
+        <mxCell id="v80" value="&lt;b&gt;Why this flow&lt;/b&gt;&lt;br&gt;The locality check produces evidence, never a verdict: every outcome creates a request for a human, except a VERIFIED result in a community whose join policy is OPEN (schema v2.4; TC-170). Only an unusable invitation code stops the flow, and the applicant can retry. The decision is applied only while the request is still undecided, so a second moderator or a withdrawal cannot be overwritten. The applicant's answer to an information request is drawn in sequence (g) and SSD-A4. Every path ends at the one activity final.&lt;br&gt;&lt;b&gt;After approval:&lt;/b&gt; revoking a member&amp;#39;s last approved membership lowers the verification level to CONTACT_VERIFIED (PR #88, TC-337). Contact verification by OTP is deferred in FYP-1 (registration by e-mail)." style="shape=note;whiteSpace=wrap;html=1;size=14;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFDF2;strokeColor=#B8A660;fontSize=10.5;fontColor=#33404D;" vertex="1" parent="1">
           <mxGeometry x="40" y="1430" width="260" height="230" as="geometry" />
         </mxCell>
       </root>

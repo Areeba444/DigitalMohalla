@@ -4,7 +4,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="v1" value="&lt;b&gt;Digital Mohalla &amp;#8212; Decision policy (Algorithm 4) as a UML activity diagram&lt;/b&gt; &amp;#8212; design step A5, Student 2, v1.4 PROPOSED: R4 tested before R3 (ADR-0010 pending, DA-13, Student 3)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=15;fontStyle=0;fontColor=#1d1d1d;spacing=2;overflow=visible;" vertex="1" parent="1">
+        <mxCell id="v1" value="&lt;b&gt;Digital Mohalla &amp;#8212; Decision policy (Algorithm 4) as a UML activity diagram&lt;/b&gt; &amp;#8212; design step A5, Student 2, v1.4 ACCEPTED: R4 tested before R3 (ADR-0010, accepted 6 Dec 2026; DM09, DA-13, Student 3)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=15;fontStyle=0;fontColor=#1d1d1d;spacing=2;overflow=visible;" vertex="1" parent="1">
           <mxGeometry x="30" y="10" width="1400" height="24" as="geometry" />
         </mxCell>
         <mxCell id="v2" value="First matching rule wins. Thresholds from config 1.1.0-iteration1-draft (&amp;#964;&lt;sub&gt;&amp;#956;&lt;/sub&gt; 0.75, &amp;#964;&lt;sub&gt;L&lt;/sub&gt; 0.60, n&lt;sub&gt;min&lt;/sub&gt; 3, &amp;#961;&lt;sub&gt;sup&lt;/sub&gt; 0.3, similarity floor 0.5, value bands). Rule matrix: Decision_Policy_Activity_Diagram.md &amp;#167;3." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontStyle=0;fontColor=#4A5560;spacing=2;overflow=visible;" vertex="1" parent="1">
