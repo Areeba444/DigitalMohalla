@@ -7,7 +7,7 @@
         <mxCell id="v1" value="&lt;b&gt;Digital Mohalla &amp;#8212; Sequence diagram (i): search, ranking, fallbacks and logging&lt;/b&gt; &amp;#8212; DA-24, Student 3, v1.1 draft (iteration 2)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=15;fontStyle=0;fontColor=#1d1d1d;spacing=2;overflow=visible;" vertex="1" parent="1">
           <mxGeometry x="30" y="12" width="1600" height="24" as="geometry" />
         </mxCell>
-        <mxCell id="v2" value="Precondition: the borrower is logged in with an APPROVED membership (UC-B3). Retrieval: ADR-0016 (proposed). Ranking weights: DA-22 (not set here). Endpoints are proposals for the DA-10 REST table. No location or coordinates are sent, stored or logged at any step (NFR-PR-01)." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontStyle=0;fontColor=#4A5560;spacing=2;overflow=visible;" vertex="1" parent="1">
+        <mxCell id="v2" value="Precondition: the borrower is logged in with an APPROVED membership (UC-B3). Retrieval: ADR-0016 (accepted). Ranking weights: DA-22 (not set here). Endpoints are proposals for the DA-10 REST table. No location or coordinates are sent, stored or logged at any step (NFR-PR-01)." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontStyle=0;fontColor=#4A5560;spacing=2;overflow=visible;" vertex="1" parent="1">
           <mxGeometry x="30" y="36" width="1600" height="34" as="geometry" />
         </mxCell>
         <mxCell id="ll_B" value="Borrower" style="shape=umlLifeline;participant=umlActor;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;verticalAlign=top;spacingTop=36;size=42;fontSize=11;fontStyle=1;" vertex="1" parent="1">

@@ -3,7 +3,7 @@
     python generate_escalation_case_state_machine.py   ->  escalation_case_state_machine.drawio
 
 v3.0 adds the build detail for information requests (C02 to C05) and for appeal and reversal (C08 to C11), and
-records the item's possession when a dispute is decided (ADR-0009, proposed). v2.0 was drawn by
+records the item's possession when a dispute is decided (ADR-0009, accepted). v2.0 was drawn by
 generate_state_machines.py (A3); this diagram now has its own generator so that the lifecycle state machine
 (Student 1, DA-06) and this one can change independently.
 Sources: UC-D6, UC-I4, FR-T-10, FR-T-11, ADR-0003, ADR-0004, ADR-0009; sequence diagrams (c), (g) and (h).
@@ -51,7 +51,7 @@ def escalation_case() -> Diagram:
     d.text("<b>Digital Mohalla &#8212; Escalation case state machine</b> (EscalationCase, DA-07, v3.0, iteration 2)",
            40, 12, 1100, 24, size=16, check=False)
     d.text("Case types: dispute (loan DISPUTED) and non-dispute hold (request HELD_FOR_REVIEW). Sources: UC-D6, UC-I4, "
-           "FR-T-10, FR-T-11, ADR-0003, ADR-0004, ADR-0009 (proposed). Transition IDs C01&#8211;C11: "
+           "FR-T-10, FR-T-11, ADR-0003, ADR-0004, ADR-0009 (accepted). Transition IDs C01&#8211;C11: "
            "State_Machine_Design.md section 4.", 40, 36, 1400, 20, size=11, color="#4A5560", check=False)
 
     U = d.node("UNDECIDED", 50, 110, 500, 640, COMPOSITE, id="UNDECIDED")

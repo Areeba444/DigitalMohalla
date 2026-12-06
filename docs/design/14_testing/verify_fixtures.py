@@ -158,7 +158,7 @@ def manipulation(signals, weights, guard):
 
 
 # --------------------------------------------------------------------------- Algorithm 4 (decision table)
-# In the order decide() tests them (config rule_order; R4 before R3 since config 1.3.1, ADR-0010 proposed)
+# In the order decide() tests them (config rule_order; R4 before R3 since config 1.3.1, ADR-0010 accepted)
 RULES = {"R1": ("ESCALATE", "ACTIVE_DISPUTE", None), "R2": ("ESCALATE", "REVIEW_RECOMMENDED", "manipulation_risk"),
          "R4": ("RESTRICT_HIGH_VALUE", "REVIEW_RECOMMENDED", "high_value_low_confidence"),
          "R3": ("REQUEST_VERIFICATION", "INSUFFICIENT_EVIDENCE", None),
@@ -171,7 +171,7 @@ RULES = {"R1": ("ESCALATE", "ACTIVE_DISPUTE", None), "R2": ("ESCALATE", "REVIEW_
 
 def decide(direct, rho, level, ctx, th, similarity_floor):
     """First match wins (Algorithm doc §6 as amended by ADR-0007, ADR-0008, decision D12 and, from
-    engine config 1.3.1, ADR-0010 (proposed): R4 is checked before R3, so a high-value newcomer is held)."""
+    engine config 1.3.1, ADR-0010 (accepted): R4 is checked before R3, so a high-value newcomer is held)."""
     if ctx["open_dispute"]:
         return "R1"
     if level == 4:
