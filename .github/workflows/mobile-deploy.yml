@@ -60,5 +60,7 @@ jobs:
           fi
 
       - name: Publish update
+        env:
+          EXPO_PUBLIC_API_URL: https://digitalmohalla-api.onrender.com
         run: |
           eas update --auto --channel ${{ steps.channel.outputs.channel }} --non-interactive
