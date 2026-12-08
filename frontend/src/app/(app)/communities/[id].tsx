@@ -12,8 +12,17 @@ import { Timeline } from '@/ui/data';
 import { Field, FormError } from '@/ui/form';
 import { Empty, ErrorView, Screen, Section, SkeletonList } from '@/ui/layout';
 
-/** W9, W10, A3/A4: join a community. The app asks for a one-time challenge, takes a few location
- *  fixes about a second apart and sends them once; they are never stored (NFR-PR-01). The server checks
+/** Each fix must be a fresh reading. By default expo-location's web code accepts any cached position
+ *  (maximumAge Infinity) and its Android code one up to 2 s old, so fixes taken a second apart came
+ *  back as the same reading and failed the server's "spread in time" / "frozen" checks (INCONCLUSIVE).
+ *  maximumAge 0 (web) and timeInterval 0 (Android max update age) ask for a new reading each time. */
+const FRESH_FIX = { accuracy: Location.Accuracy.High, timeInterval: 0, maximumAge: 0 } as Location.LocationOptions;
+const MIN_GAP_MS = 2500; // three fixes then span more than the server's min_span_s (2 s)
+const REPEAT_RETRIES = 3; // if a fix still repeats the previous timestamp, wait and read again
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** W9, W10, A3/A4: join a community. The app asks for a one-time challenge, takes a few fresh location
+ *  fixes a few seconds apart and sends them once; they are never stored (NFR-PR-01). The server checks
  *  the challenge and that the fixes look like a real phone before the geofence rule (A11 hardening).
  *  An invitation code can stand in or add to it. The result is VERIFIED, INCONCLUSIVE or CONFLICTING;
  *  nothing is ever auto-rejected: unclear results go to a moderator. */
@@ -49,9 +58,15 @@ export default function JoinCommunity() {
         else {
           const ch = await challenge.mutateAsync().catch(() => null);
           const fixes: NonNullable<JoinIn['fixes']> = [];
+          let prev: number | null = null;
           for (let i = 0; i < (ch?.min_fixes ?? 1); i++) {
-            if (i > 0) await new Promise((r) => setTimeout(r, ch?.interval_ms ?? 1000));
-            const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+            if (i > 0) await sleep(Math.max(ch?.interval_ms ?? 1000, MIN_GAP_MS));
+            let pos = await Location.getCurrentPositionAsync(FRESH_FIX);
+            for (let t = 0; prev !== null && pos.timestamp <= prev && t < REPEAT_RETRIES; t++) {
+              await sleep(1000);
+              pos = await Location.getCurrentPositionAsync(FRESH_FIX);
+            }
+            prev = pos.timestamp;
             fixes.push({
               lat: pos.coords.latitude,
               lng: pos.coords.longitude,
