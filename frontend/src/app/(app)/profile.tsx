@@ -4,7 +4,7 @@ import { Bell, FlaskConical, LayoutDashboard, LogOut, Package, ScrollText, Shiel
 import { useNotifications } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthProvider';
 import { useTheme, type ThemeChoice } from '@/theme/ThemeProvider';
-import { space } from '@/theme/tokens';
+import { space, type PaletteName } from '@/theme/tokens';
 import { Avatar, Badge, Button, Card, Icon, ListRow, Row, Stack, T } from '@/ui/core';
 import { Segmented } from '@/ui/form';
 import { Screen, Section } from '@/ui/layout';
@@ -12,7 +12,7 @@ import { Screen, Section } from '@/ui/layout';
 /** Account, shortcuts, appearance and sign-out. */
 export default function Profile() {
   const { user, role, canModerate, signOut } = useAuth();
-  const { choice, setChoice } = useTheme();
+  const { choice, setChoice, palette, setPalette } = useTheme();
   const n = useNotifications();
   const admin = role === 'ADMIN';
   return (
@@ -85,6 +85,15 @@ export default function Profile() {
       </Section>
 
       <Section title="Appearance">
+        <Segmented<PaletteName>
+          label="Colour palette"
+          value={palette}
+          onChange={setPalette}
+          options={[
+            ['rose', 'Rose courtyard'],
+            ['moss', 'Moss & cream'],
+          ]}
+        />
         <Segmented<ThemeChoice>
           label="Theme"
           value={choice}

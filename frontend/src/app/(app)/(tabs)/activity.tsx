@@ -86,7 +86,7 @@ export default function Activity() {
             gap: 20,
           }}>
           <Row justify="space-between" align="flex-end" wrap gap={12} style={{ paddingTop: wide ? 32 : 8 }}>
-            <View>
+            <View style={{ flexShrink: 1, maxWidth: '100%' }}>
               <T
                 accessibilityRole="header"
                 style={{

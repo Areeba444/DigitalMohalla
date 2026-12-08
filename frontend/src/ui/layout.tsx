@@ -25,6 +25,7 @@ import { font, motion, radius, space, type Tone } from '@/theme/tokens';
 
 import { Button, Card, IconButton, Row, T, ToneIcon } from './core';
 import { ConsoleSidebar } from './ConsoleSidebar';
+import { Logo } from './Logo';
 import { ASIDE, PAGE, useLayout } from './responsive';
 import type { LucideIcon } from 'lucide-react-native';
 
@@ -98,6 +99,7 @@ export function Screen({
   const { wide, twoCol, gutter } = useLayout();
   const split = twoCol && !!(aside || asideHead);
   const width = PAGE[size ?? (aside || asideHead ? 'lg' : 'sm')];
+  const topPadding = (back || headerRight) && !wide ? space.sm : space.lg;
 
   const head = (
     <View
@@ -106,7 +108,7 @@ export function Screen({
         marginBottom: wide ? space.x3 - 4 : space.xl,
         paddingTop: wide ? space.xl : 0,
       }}>
-      {back ? (
+      {wide && back ? (
         <Pressable
           accessibilityRole="link"
           onPress={() => goBack(backFallback)}
@@ -142,7 +144,7 @@ export function Screen({
       ) : null}
       {eyebrow}
       <Row align="flex-end" justify="space-between" gap={space.md} wrap>
-        <View style={{ flex: 1, minWidth: 240, gap: 6 }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 240, minWidth: 0, gap: 6 }}>
           {title ? (
             <T
               v="title"
@@ -248,7 +250,7 @@ export function Screen({
     <ScrollView
       style={{ flex: 1 }}
       contentContainerStyle={{
-        paddingTop: (back || headerRight) && !wide ? space.sm : space.lg,
+        paddingTop: topPadding,
         paddingBottom: space.x4 + bottomInset + (wide ? 40 : 0),
       }}
       keyboardShouldPersistTaps="handled"
@@ -258,7 +260,7 @@ export function Screen({
       {main}
     </ScrollView>
   ) : (
-    <View style={{ flex: 1 }}>{main}</View>
+    <View style={{ flex: 1, paddingTop: topPadding }}>{main}</View>
   );
 
   return (
@@ -276,6 +278,9 @@ export function Screen({
                 width: '100%',
               }}>
               {back ? <IconButton icon={ArrowLeft} label="Back" onPress={() => goBack(backFallback)} /> : <View />}
+              <View pointerEvents="none" style={{ position: 'absolute', left: '50%', marginLeft: -13 }}>
+                <Logo size={26} />
+              </View>
               <Row gap={2}>{headerRight}</Row>
             </View>
           ) : null}
@@ -325,7 +330,7 @@ export function Section({ title, action, children, gap = space.md }: { title?: s
   return (
     <View style={{ marginTop: space.xxl, gap }}>
       {title || action ? (
-        <Row justify="space-between">
+        <Row justify="space-between" wrap>
           {title ? (
             <T v="h2" accessibilityRole="header">
               {title}

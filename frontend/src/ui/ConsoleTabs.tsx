@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -21,11 +21,10 @@ export function ConsoleTabs({ active }: { active: 'cases' | 'members' | 'audit' 
     ...(role === 'ADMIN' ? ([['jobs', 'Scheduled jobs', '/console/jobs']] as [typeof active, string, string][]) : []),
   ];
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={{ flexGrow: 0, flexShrink: 0 }}
-      contentContainerStyle={{
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
         gap: space.sm,
         paddingBottom: space.lg,
         alignItems: 'center',
@@ -53,6 +52,6 @@ export function ConsoleTabs({ active }: { active: 'cases' | 'members' | 'audit' 
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }

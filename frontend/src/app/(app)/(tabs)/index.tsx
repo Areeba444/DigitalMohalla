@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { ArrowRight, BellRing, ChevronDown, MapPin, Plus, Search, ShieldCheck, Ticket, UsersRound } from 'lucide-react-native';
 import { useMemo } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { useItems, useMyEvidence, useMyRequests } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthProvider';
@@ -229,6 +229,14 @@ export default function Home() {
             ) : null}
           </Row>
 
+          <View style={{ marginTop: 16, height: wide ? 196 : 138, borderRadius: 24, overflow: 'hidden', backgroundColor: c.surface2 }}>
+            <Image
+              source={{ uri: 'https://images.unsplash.com/photo-1631446486689-b687b4373e72?auto=format&fit=crop&w=1400&q=85' }}
+              accessibilityLabel="Tree-lined neighbourhood street with homes"
+              resizeMode="cover"
+              style={{ width: '100%', height: '100%' }}
+            />
+          </View>
           <View style={{ marginTop: 16 }}>
             <Bento>
               {[

@@ -132,7 +132,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
           height: 66,
           padding: 6,
           borderRadius: 22,
-          backgroundColor: scheme === 'dark' ? 'rgba(18,20,19,0.86)' : 'rgba(255,255,255,0.86)',
+          backgroundColor: c.surface,
           borderWidth: 1,
           borderColor: c.border,
           ...Platform.select({
