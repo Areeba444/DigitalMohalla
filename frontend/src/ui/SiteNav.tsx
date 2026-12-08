@@ -14,7 +14,7 @@ import { font, radius, space } from '@/theme/tokens';
 
 import { Avatar, Button, IconButton, T } from './core';
 import { Logo } from './Logo';
-import { NAV_H, PAGE } from './responsive';
+import { NAV_H, PAGE, useLayout } from './responsive';
 
 const LINKS: [string, string, (p: string) => boolean][] = [
   ['Home', '/', (p) => p === '/'],
@@ -27,6 +27,7 @@ export function SiteNav() {
   const { c, scheme, setChoice } = useTheme();
   const { user, canModerate } = useAuth();
   const path = usePathname();
+  const { twoCol, gutter } = useLayout();
   const n = useNotifications();
   const unread = n.data?.unread_count ?? 0;
   const inConsole = path.startsWith('/console');
@@ -55,10 +56,10 @@ export function SiteNav() {
           width: '100%',
           maxWidth: inConsole ? undefined : PAGE.lg,
           alignSelf: 'center',
-          paddingHorizontal: space.xl,
+          paddingHorizontal: gutter,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 18,
+          gap: twoCol ? 18 : 10,
         }}>
         <Pressable
           accessibilityRole="link"
@@ -86,7 +87,7 @@ export function SiteNav() {
                   onPress={() => router.push(href as never)}
                   style={(s) => ({
                     height: 38,
-                    paddingHorizontal: 14,
+                    paddingHorizontal: twoCol ? 14 : 10,
                     borderRadius: 10,
                     justifyContent: 'center',
                     backgroundColor: (s as { hovered?: boolean }).hovered ? c.surface2 : 'transparent',
@@ -103,8 +104,8 @@ export function SiteNav() {
                     <View
                       style={{
                         position: 'absolute',
-                        left: 14,
-                        right: 14,
+                        left: twoCol ? 14 : 10,
+                        right: twoCol ? 14 : 10,
                         bottom: -13,
                         height: 2,
                         borderRadius: 2,
@@ -125,28 +126,32 @@ export function SiteNav() {
             alignItems: 'center',
             gap: space.sm,
           }}>
-          <Pressable
-            accessibilityRole="search"
-            accessibilityLabel="Search Digital Mohalla"
-            onPress={() => router.push('/borrow')}
-            style={(s) => ({
-              height: 38,
-              minWidth: 230,
-              paddingLeft: 12,
-              paddingRight: 10,
-              borderRadius: 11,
-              borderWidth: 1,
-              borderColor: (s as { hovered?: boolean }).hovered ? c.border2 : c.border,
-              backgroundColor: c.surface,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-            })}>
-            <Search size={17} color={c.text3} />
-            <T v="small" color="text3" style={{ flex: 1 }}>
-              Search Digital Mohalla
-            </T>
-          </Pressable>
+          {twoCol ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Search Digital Mohalla"
+              onPress={() => router.push('/borrow')}
+              style={(s) => ({
+                height: 38,
+                minWidth: 230,
+                paddingLeft: 12,
+                paddingRight: 10,
+                borderRadius: 11,
+                borderWidth: 1,
+                borderColor: (s as { hovered?: boolean }).hovered ? c.border2 : c.border,
+                backgroundColor: c.surface,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+              })}>
+              <Search size={17} color={c.text3} />
+              <T v="small" color="text3" style={{ flex: 1 }}>
+                Search Digital Mohalla
+              </T>
+            </Pressable>
+          ) : (
+            <IconButton icon={Search} label="Search Digital Mohalla" onPress={() => router.push('/borrow')} />
+          )}
           {canModerate && !inConsole ? <IconButton icon={ShieldCheck} label="Moderator console" onPress={() => router.push('/console')} /> : null}
           {inConsole ? (
             <Button label="Resident app" icon={Home} kind="secondary" size="sm" onPress={() => router.push('/')} />
